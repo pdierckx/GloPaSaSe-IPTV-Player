@@ -118,7 +118,7 @@ class IPTVPlayerUI:
         threading.Thread(target=self._fetch_account, daemon=True).start()
         self.root.after(200, self._show_account)
         
-        # Center: Date & Time (dynamic)
+        # Right: Date & Time (dynamic)
         self.datetime_label = tk.Label(
             footer,
             text="",
@@ -126,11 +126,11 @@ class IPTVPlayerUI:
             bg="#0f0f0f",
             font=self.font_small
         )
-        self.datetime_label.pack(side="left", expand=True)
-        
-        # Right: Version
-        tk.Label(footer, text="v0.92", fg="#666666", bg="#0f0f0f", 
-                font=self.font_small).pack(side="right", padx=15)
+        self.datetime_label.pack(side="right", padx=15)
+
+        # Center: Version
+        tk.Label(footer, text="v0.92", fg="#666666", bg="#0f0f0f",
+                font=self.font_small).pack(side="left", expand=True)
         
         # Start the clock
         self.update_datetime()

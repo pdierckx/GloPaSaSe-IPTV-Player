@@ -1167,12 +1167,13 @@ class IPTVPlayer(ctk.CTk):
         self.top_bar = ctk.CTkFrame(self, height=60)
         self.top_bar.pack(side="top", fill="x", padx=10, pady=8)
 
+        ctk.CTkLabel(self.top_bar, text="📺 My-IPTV", font=ctk.CTkFont(size=24, weight="bold"),
+                     text_color="lightblue").pack(side="left", padx=(10, 0))
+
         ctk.CTkButton(self.top_bar, text="🏠 Home", width=100, height=38,
                       font=ctk.CTkFont(size=14, weight="bold"),
                       fg_color="#2a2a2a", hover_color="#3a3a3a",
-                      command=self.go_home).pack(side="left", padx=(10, 0))
-
-        ctk.CTkLabel(self.top_bar, text="📺 My-IPTV", font=ctk.CTkFont(size=24, weight="bold"), text_color="lightblue").pack(side="left", padx=20)
+                      command=self.go_home).pack(side="left", padx=20)
 
         self.content_buttons = {}
 
