@@ -1,0 +1,1369 @@
+import json
+import os
+import sys
+import threading
+import time
+import subprocess
+from datetime import datetime, timedelta, timezone
+
+import tkinter as tk
+from tkinter import ttk
+import customtkinter as ctk
+import requests
+import vlc
+from PIL import Image
+import io
+
+from recording_scheduler import RecordingScheduler, get_vlc_path
+from epg import GUIDE, EPG_URL
+from playlist_updater import PlaylistUpdater, classify, fetch_account_info, subscription_text
+from poster_grid import PosterGrid
+from series_view import SeriesView
+from series_catalog import group_series
+
+print("🚀 IPTV Player - Fixed Movies detection (movie + vod)")
+
+
+def local_hm(dt):
+    """Aware datetime -> local 'HH:MM'."""
+    return dt.astimezone().strftime("%H:%M")
+
+
+def open_recordings_folder():
+    recordings_dir = os.path.join(os.getcwd(), "Recordings")
+    os.makedirs(recordings_dir, exist_ok=True)
+    if os.name == "nt":
+        os.startfile(recordings_dir)
+
+
+def cancel_pending_afters(widget):
+    """Cancel every pending after() event of this Tk interpreter, so none fires on a
+    destroyed window. Uses Tcl's `after cancel` directly instead of widget.after_cancel():
+    after_cancel() also deletes the Python callback command, and when that callback was
+    registered by a child widget (e.g. customtkinter hover/click animations) the child's
+    later destroy() fails with "can't delete Tcl command". destroy() cleans up the
+    callbacks itself."""
+    for after_id in widget.tk.splitlist(widget.tk.call("after", "info")):
+        try:
+            widget.tk.call("after", "cancel", after_id)
+        except tk.TclError:
+            pass
+
+ctk.set_appearance_mode("dark")
+ctk.set_default_color_theme("blue")
+
+
+class IPTVPlayer(ctk.CTk):
+
+    def on_closing(self):
+        self.running = False
+        if self.player:
+            self.player.stop()
+        if hasattr(self, 'control_window') and self.control_window and self.control_window.winfo_exists():
+            self.control_window.destroy()
+        self.destroy()
+
+    def go_home(self):
+        """Close the player and return to the start screen (see the loop in __main__)."""
+        self.return_home = True
+        if self.is_fullscreen:
+            self.exit_fullscreen()
+        self.running = False
+        if self.player:
+            self.player.stop()
+            self.player.release()
+            self.player = None
+        if self.vlc_instance:
+            self.vlc_instance.release()
+            self.vlc_instance = None
+        if self.control_window and self.control_window.winfo_exists():
+            self.control_window.destroy()
+        cancel_pending_afters(self)
+        self.quit()
+
+    # ====================== LOAD / SAVE ======================
+    def load_favorites(self):
+        if os.path.exists("favorites.json"):
+            try:
+                with open("favorites.json", "r", encoding="utf-8") as f:
+                    self.favorites = set(json.load(f).get("favorites", []))
+            except:
+                self.favorites = set()
+
+    def save_favorites(self):
+        with open("favorites.json", "w", encoding="utf-8") as f:
+            json.dump({"favorites": list(self.favorites)}, f)
+
+    def load_schedules(self):
+        if os.path.exists("schedules.json"):
+            try:
+                with open("schedules.json", "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                for s in data:
+                    if "start_datetime" not in s and "start_time" in s:
+                        today = datetime.now().strftime("%Y-%m-%d")
+                        s["start_datetime"] = f"{today}T{s['start_time']}:00"
+                        if "start_time" in s: del s["start_time"]
+                self.schedules = data
+                self.save_schedules()
+            except:
+                self.schedules = []
+        else:
+            self.schedules = []
+
+    def save_schedules(self):
+        with open("schedules.json", "w", encoding="utf-8") as f:
+            json.dump(self.schedules, f, indent=2)
+
+    def load_last_playlist(self):
+        if os.path.exists("last_playlist.json"):
+            try:
+                with open("last_playlist.json", "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                self.last_playlist_path = data.get("playlist")
+                self.last_epg_path = data.get("epg")
+            except:
+                pass
+
+    def save_last_playlist(self, playlist="", epg=""):
+        try:
+            current = {}
+            if os.path.exists("last_playlist.json"):
+                with open("last_playlist.json", "r", encoding="utf-8") as f:
+                    current = json.load(f)
+            if playlist: current["playlist"] = playlist
+            if epg: current["epg"] = epg
+            with open("last_playlist.json", "w", encoding="utf-8") as f:
+                json.dump(current, f)
+        except Exception as e:
+            print("Failed to save paths:", e)
+
+    def safe_after(self, delay, func):
+        # Worker threads may finish after the window is gone (closed or Home pressed)
+        if not self.running:
+            return
+        try:
+            self.after(delay, func)
+        except (RuntimeError, tk.TclError):
+            pass
+
+    # ====================== PLAYLIST & EPG ======================
+    def _delayed_auto_load(self):
+        if not self.last_playlist_path: return
+        path = self.last_playlist_path
+        if os.path.isfile(path) and path.lower().endswith(('.m3u', '.m3u8')):
+            threading.Thread(target=self._load_local_file_thread, args=(path,), daemon=True).start()
+        else:
+            threading.Thread(target=self._fetch_playlist, args=(path,), daemon=True).start()
+
+    def load_local_file(self, m3u_filename):
+        path = os.path.join(os.getcwd(), m3u_filename)
+
+        if not os.path.exists(path) or not path.lower().endswith(('.m3u', '.m3u8')):
+            self.show_auto_message("Error", f"File does not exist or is not a valid M3U file: {path}")
+            return
+
+        threading.Thread(target=self._load_local_file_thread, args=(path,), daemon=True).start()
+        
+    def _load_local_file_thread(self, file_path):
+        try:
+            with open(file_path, encoding="utf-8", errors="ignore") as f:
+                text = f.read()
+            self.safe_after(0, lambda t=text: self.parse_and_show_channels(t))
+            self.save_last_playlist(playlist=file_path)
+        except Exception as e:
+            #self.safe_after(0, lambda err=str(e): self.show_auto_message("Error", f"Could not load file:\n{err}"))
+            error_message = f"Could not load file:\n{str(e)}"
+            print(error_message)  # Log the exception message
+            self.safe_after(0, lambda err_msg=error_message: self.show_auto_message("Error", err_msg))
+
+
+    def _fetch_playlist(self, url):
+        try:
+            r = requests.get(url, timeout=15)
+            r.raise_for_status()
+            text = r.text
+            self.save_last_playlist(playlist=url)
+            self.safe_after(0, lambda t=text: self.parse_and_show_channels(t))
+        except Exception as e:
+            self.safe_after(0, lambda err=str(e): self.show_auto_message("Error", f"Could not load playlist:\n{err}"))
+
+    def load_epg(self, path_or_url, force=False):
+        """Load the programme guide in the background (shared by all player windows, see epg.py)."""
+        GUIDE.load_async(path_or_url, force=force)
+        self.save_last_playlist(epg=path_or_url)
+
+    def show_auto_message(self, title, message):
+        try:
+            msg = ctk.CTkToplevel(self)
+            msg.title(title)
+            msg.geometry("400x150")
+            ctk.CTkLabel(msg, text=message, wraplength=380).pack(pady=20, padx=20)
+            msg.after(1500, msg.destroy)
+        except:
+            pass
+
+    def epg_updater_loop(self):
+        while self.running:
+            if self.current_channel:
+                self.update_now_playing_with_epg()
+            time.sleep(15)
+
+    def update_now_playing_with_epg(self):
+        """'▶ Channel   |   Now: title (20:00–21:00)   ·   Next 21:00 title' in the bottom bar."""
+        channel = self.current_channel
+        if not channel:
+            return
+        text = f"▶ {channel['name']}"
+        if classify(channel.get("url", "")) != "Live":
+            pass                         # movies/episodes: the programme guide is for live TV only
+        elif GUIDE.state == "loading":
+            text += "   |   EPG loading…"
+        else:
+            current, upcoming = GUIDE.now_next(channel)
+            if current:
+                text += f"   |   Now: {current.title} ({local_hm(current.start)}–{local_hm(current.stop)})"
+            if upcoming:
+                text += f"   ·   Next {local_hm(upcoming.start)} {upcoming.title}"
+        self.safe_after(0, lambda: self.now_playing.configure(text=text))
+
+    def load_playlist_and_epg(self):
+        playlist_input = self.url_entry.get().strip()
+        epg_input = self.epg_entry.get().strip()
+        if playlist_input:
+            if os.path.isfile(playlist_input) and playlist_input.lower().endswith(('.m3u', '.m3u8')):
+                threading.Thread(target=self._load_local_file_thread, args=(playlist_input,), daemon=True).start()
+            else:
+                threading.Thread(target=self._fetch_playlist, args=(playlist_input,), daemon=True).start()
+        if epg_input:
+            self.load_epg(epg_input, force=True)
+
+    # ====================== CONTENT TYPE ======================
+    #def set_content_type(self, content_type):
+    #    self.current_content_type = content_type
+    #    for btn_type, btn in self.content_buttons.items():
+    #        if btn_type == content_type:
+    #           btn.configure(fg_color="#1f6aa5")
+    #        else:
+    #            btn.configure(fg_color="#2a2a2a")
+
+    #    self.update_channel_list_and_filter()
+        
+    def set_content_type(self, content_type):
+        self.current_content_type = content_type
+        if hasattr(self, "poster_grid"):
+            # Until the new .m3u has loaded, self.filtered_channels still holds the previous
+            # type's list: show an empty grid now; filter_channels() fills it after loading.
+            self.open_series = None
+            self.refresh_poster_grid(items=[])
+
+        # Highlight the selected button and dim others
+        for btn_type, btn in self.content_buttons.items():
+            if btn_type == content_type:
+                btn.configure(fg_color="#1f6aa5")
+            else:
+                btn.configure(fg_color="#2a2a2a")
+
+        # Based on the button pressed, load the appropriate M3U file
+        m3u_file_mapping = {
+            "Live": "Live.m3u",
+            "Movies": "Movies.m3u",
+            "Series": "Series.m3u",
+        }
+        selected_m3u_file = m3u_file_mapping.get(content_type)
+
+        if selected_m3u_file and os.path.exists(selected_m3u_file):
+            self.load_local_file(selected_m3u_file)
+        else:
+            # Handle the case where the file does not exist (if necessary)
+            print(f"{selected_m3u_file} does not exist.")
+
+    def channel_matches_content_type(self, ch):
+        url = ch.get("url", "").lower()
+        if self.current_content_type == "Movies":
+            return "movie" in url or "vod" in url          # Fixed: catches "movie" and "vod"
+        elif self.current_content_type == "Series":
+            return "series" in url
+        else:  # Live
+            return "movie" not in url and "vod" not in url and "series" not in url
+
+    # ====================== PLAYBACK ======================
+    def play_selected(self):
+        selection = self.channel_list.curselection()
+        if not selection: return
+        ch = self.filtered_channels[selection[0]]
+        self._play_channel(ch)
+
+    def _play_channel(self, ch):
+        self.current_channel = ch
+        self.current_url = ch["url"]
+
+        self.safe_after(0, self.clear_logo)
+        self.safe_after(0, lambda: self.now_playing.configure(text=f"▶ {ch['name']}"))
+
+        if ch.get("logo"):
+            self.load_and_show_logo(ch["logo"])
+
+        self.update_now_playing_with_epg()
+
+        self.player.stop()
+        media = self.vlc_instance.media_new(ch["url"])
+        buffering_ms = int(self.buffering_var.get() or 800)
+        media.add_option(f":network-caching={buffering_ms}")
+
+        self.player.set_media(media)
+        self.video_active = True
+        self.last_played_url = ch["url"]
+        self.show_video_area()
+        self.player.set_hwnd(self.video_label.winfo_id())
+        self.player.audio_set_volume(self.current_volume)
+        self.player.play()
+
+        print(f"▶ Playing: {ch['name']}")
+
+    def clear_logo(self):
+        try:
+            self.now_playing.configure(image=self.empty_image, compound="left")
+        except:
+            pass
+
+    def load_and_show_logo(self, logo_url):
+        if logo_url in self.logo_cache:
+            self.safe_after(0, lambda img=self.logo_cache[logo_url]: self.now_playing.configure(image=img, compound="left"))
+            return
+        threading.Thread(target=self._download_logo, args=(logo_url,), daemon=True).start()
+
+    def _download_logo(self, logo_url):
+        try:
+            r = requests.get(logo_url, timeout=8)
+            if r.status_code == 200:
+                pil_img = Image.open(io.BytesIO(r.content)).resize((28, 28))
+                ctk_img = ctk.CTkImage(light_image=pil_img, dark_image=pil_img, size=(28, 28))
+                self.logo_cache[logo_url] = ctk_img
+                self.safe_after(0, lambda img=ctk_img: self.now_playing.configure(image=img, compound="left"))
+        except:
+            pass
+
+    # ====================== OTHER METHODS (unchanged but included) ======================
+    def toggle_controls(self):
+        if hasattr(self, 'control_window') and self.control_window and self.control_window.winfo_exists():
+            if self.control_hidden:
+                self.control_window.deiconify()
+                self.control_hidden = False
+                self.show_controls_btn.configure(text="🎛 Hide Controls")
+            else:
+                self.control_window.withdraw()
+                self.control_hidden = True
+                self.show_controls_btn.configure(text="🎛 Show Controls")
+        else:
+            self.show_movie_controls()
+            self.show_controls_btn.configure(text="🎛 Hide Controls")
+
+    def show_movie_controls(self):
+        if hasattr(self, 'control_window') and self.control_window and self.control_window.winfo_exists():
+            if self.control_hidden:
+                self.control_window.deiconify()
+                self.control_hidden = False
+            self.update_controls_title()
+            self.control_window.lift()
+            return
+
+        self.control_window = ctk.CTkToplevel(self)
+        self.control_window.title("🎬 Controls")
+        self.control_window.geometry("540x210")
+        self.control_window.resizable(False, False)
+        self.control_hidden = False
+
+        self.title_label = ctk.CTkLabel(self.control_window, text="", font=ctk.CTkFont(size=14, weight="bold"))
+        self.title_label.pack(pady=10)
+
+        btn_frame = ctk.CTkFrame(self.control_window)
+        btn_frame.pack(pady=8)
+
+        ctk.CTkButton(btn_frame, text="⏪ Rewind 10s", width=120, command=lambda: self.seek_relative(-10)).pack(side="left", padx=6)
+        self.pause_btn = ctk.CTkButton(btn_frame, text="⏸ Pause", width=120, fg_color="#FF9800", command=self.toggle_pause)
+        self.pause_btn.pack(side="left", padx=6)
+        ctk.CTkButton(btn_frame, text="⏩ Forward 10s", width=120, command=lambda: self.seek_relative(10)).pack(side="left", padx=6)
+
+        self.volume_label = ctk.CTkLabel(self.control_window, text=f"Volume: {self.current_volume}%")
+        self.volume_label.pack(pady=5)
+
+        bottom_frame = ctk.CTkFrame(self.control_window)
+        bottom_frame.pack(pady=12)
+
+        ctk.CTkButton(bottom_frame, text="⏹ Stop", fg_color="#f44336", width=140, command=self.stop_playback).pack(side="left", padx=10)
+        ctk.CTkButton(bottom_frame, text="Close Controls", width=140, command=self.hide_controls).pack(side="left", padx=10)
+
+        self.update_controls_title()
+
+    def update_controls_title(self):
+        if hasattr(self, 'control_window') and self.control_window and self.control_window.winfo_exists() and self.title_label:
+            title_text = self.current_channel["name"] if self.current_channel else "Playback"
+            self.title_label.configure(text=title_text)
+
+    def hide_controls(self):
+        if hasattr(self, 'control_window') and self.control_window and self.control_window.winfo_exists():
+            self.control_window.withdraw()
+            self.control_hidden = True
+
+    def toggle_pause(self):
+        if not self.player.get_media(): return
+        if self.player.is_playing():
+            self.player.pause()
+            if hasattr(self, 'pause_btn') and self.pause_btn and self.pause_btn.winfo_exists():
+                self.pause_btn.configure(text="▶ Play", fg_color="#4CAF50")
+        else:
+            self.player.play()
+            if hasattr(self, 'pause_btn') and self.pause_btn and self.pause_btn.winfo_exists():
+                self.pause_btn.configure(text="⏸ Pause", fg_color="#FF9800")
+
+    def seek_relative(self, seconds: int):
+        if not self.player.get_media(): return
+        current = self.player.get_time()
+        new_time = max(0, current + seconds * 1000)
+        self.player.set_time(new_time)
+
+    def show_more_menu(self):
+        """Open the ⋯ More menu just above its button (the bar sits at the bottom of the window)."""
+        self.more_menu.update_idletasks()
+        x = self.more_btn.winfo_rootx()
+        y = self.more_btn.winfo_rooty() - self.more_menu.winfo_reqheight() - 4
+        try:
+            self.more_menu.tk_popup(x, y)
+        finally:
+            self.more_menu.grab_release()
+
+    def stop_playback(self):
+        if self.player:
+            self.player.stop()
+        self.video_active = False
+        # Forget the channel too, otherwise epg_updater_loop puts "▶ name | Now: …" back
+        self.current_channel = None
+        self.current_url = ""
+        self.clear_logo()
+        self.refresh_poster_grid()
+        try:
+            self.now_playing.configure(text="Nothing playing yet")
+        except:
+            pass
+        self.hide_controls()
+
+    def record_in_vlc(self):
+        if not self.current_url or not self.current_channel:
+            self.show_auto_message("Warning", "Play a channel first.")
+            return
+        recordings_dir = os.path.join(os.getcwd(), "Recordings")
+        os.makedirs(recordings_dir, exist_ok=True)
+        safe_name = "".join(c for c in self.current_channel['name'] if c.isalnum() or c in " -_").strip()
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"{safe_name}_{timestamp}.ts"
+        filepath = os.path.join(recordings_dir, filename)
+
+        vlc_path = self.get_vlc_path()
+        if not vlc_path:
+            self.show_auto_message("Error", "VLC executable not found.")
+            return
+        try:
+            cmd = [vlc_path, self.current_url, "--sout", f'#file{{dst="{filepath.replace(os.sep, "/")}"}}', "--sout-keep", "--no-video-title-show", "--quiet"]
+            subprocess.Popen(cmd)
+            self.show_auto_message("Recording Started", f"Recording started!\nFile: {filepath}")
+        except Exception as e:
+            self.show_auto_message("Error", f"Could not start recording:\n{str(e)}")
+
+    def get_vlc_path(self):
+        return get_vlc_path()
+
+    def toggle_favorite(self):
+        if not self.current_channel: return
+        name = self.current_channel["name"]
+        if name in self.favorites:
+            self.favorites.remove(name)
+        else:
+            self.favorites.add(name)
+        self.save_favorites()
+        self.filter_channels()
+
+    def copy_url(self):
+        if self.current_url:
+            self.clipboard_clear()
+            self.clipboard_append(self.current_url)
+            self.show_auto_message("Copied", "Stream URL copied!")
+
+    def epg_unavailable_message(self, channel):
+        """Why there is no guide for this channel, or None if there is one."""
+        if not channel:
+            return "Play a channel first."
+        if GUIDE.state == "loading":
+            return "The programme guide is still loading, try again in a moment."
+        if GUIDE.state == "error":
+            return f"Programme guide could not be loaded:\n{GUIDE.error}"
+        if GUIDE.state != "ready":
+            return "No programme guide loaded (Settings → EPG)."
+        if not GUIDE.programmes(channel):
+            return f"No programme guide for {channel['name']}."
+        return None
+
+    def show_epg(self):
+        channel = self.current_channel
+        problem = self.epg_unavailable_message(channel)
+        if problem:
+            self.show_auto_message("EPG", problem)
+            return
+        modal = ctk.CTkToplevel(self)
+        modal.title(f"EPG - {channel['name']}")
+        modal.geometry("900x700")
+        modal.transient(self)
+        text = tk.Text(modal, wrap="word", font=("Segoe UI", 11), bg="#2b2b2b", fg="white",
+                       relief="flat", padx=15, pady=10, highlightthickness=0)
+        text.pack(fill="both", expand=True, padx=15, pady=15)
+        text.tag_configure("day", font=("Segoe UI", 13, "bold"), foreground="#00d4ff", spacing1=12, spacing3=4)
+        text.tag_configure("time", font=("Consolas", 11), foreground="#bbbbbb")
+        text.tag_configure("title", font=("Segoe UI", 11, "bold"))
+        text.tag_configure("now", background="#1f6aa5")
+        text.tag_configure("desc", foreground="#aaaaaa", lmargin1=110, lmargin2=110, spacing3=6)
+
+        now = datetime.now(timezone.utc)
+        last_day = None
+        for p in GUIDE.upcoming(channel, now):
+            start = p.start.astimezone()
+            day = start.strftime("%A %d %B")
+            if day != last_day:
+                text.insert("end", day + "\n", "day")
+                last_day = day
+            is_now = p.start <= now < p.stop
+            extra = ("now",) if is_now else ()
+            text.insert("end", f"{local_hm(p.start)} – {local_hm(p.stop)}   ", ("time",) + extra)
+            text.insert("end", p.title + ("   ● NOW" if is_now else "") + "\n", ("title",) + extra)
+            if p.desc:
+                text.insert("end", p.desc + "\n", "desc")
+        text.configure(state="disabled")
+
+    def show_graphical_epg(self):
+        channel = self.current_channel
+        problem = self.epg_unavailable_message(channel)
+        if problem:
+            self.show_auto_message("EPG", problem)
+            return
+
+        modal = ctk.CTkToplevel(self)
+        modal.title(f"Graphical EPG - {channel['name']}")
+        modal.geometry("1180x270")
+        modal.transient(self)
+
+        ctk.CTkLabel(modal, text=f"Timeline EPG - {channel['name']}",
+                     font=ctk.CTkFont(size=16, weight="bold")).pack(pady=8)
+
+        canvas_frame = ctk.CTkFrame(modal)
+        canvas_frame.pack(fill="both", expand=True, padx=15, pady=10)
+
+        self.epg_canvas = tk.Canvas(canvas_frame, bg="#1e1e1e", height=350)
+        self.epg_canvas.pack(fill="both", expand=True)
+
+        hbar = tk.Scrollbar(canvas_frame, orient="horizontal", command=self.epg_canvas.xview)
+        hbar.pack(side="bottom", fill="x")
+        self.epg_canvas.configure(xscrollcommand=hbar.set)
+
+        self.draw_epg_timeline(self.epg_canvas, channel)
+
+    def draw_epg_timeline(self, canvas, channel):
+        canvas.delete("all")
+        programs = GUIDE.upcoming(channel)
+        if not programs:
+            canvas.create_text(590, 190, text="No EPG data available", fill="white", font=("Arial", 14))
+            return
+
+        local_now = datetime.now()
+        start_time = local_now - timedelta(minutes=5)
+        end_time = local_now + timedelta(hours=24)
+        px_per_min = 9
+
+        total_minutes = int((end_time - start_time).total_seconds() / 60)
+        canvas_width = max(3600, total_minutes * px_per_min)
+        canvas.configure(scrollregion=(0, 0, canvas_width, 280))
+
+        # Time labels on the hour and half hour
+        first_tick = start_time.replace(second=0, microsecond=0) + timedelta(minutes=-start_time.minute % 30)
+        tick = first_tick
+        while tick <= end_time:
+            x = (tick - start_time).total_seconds() / 60 * px_per_min
+            canvas.create_text(x, 25, text=tick.strftime("%H:%M"), fill="#bbbbbb", font=("Consolas", 10), anchor="n")
+            tick += timedelta(minutes=30)
+
+        now_x = int((local_now - start_time).total_seconds() / 60) * px_per_min
+        canvas.create_line(now_x, 48, now_x, 240, fill="#ff4444", width=3)
+        canvas.create_text(now_x + 30, 38, text="NOW", fill="#ff4444", font=("Arial", 10, "bold"))
+
+        y, bar_height = 85, 78
+        for p in programs:
+            prog_start = p.start.astimezone().replace(tzinfo=None)
+            prog_stop = p.stop.astimezone().replace(tzinfo=None)
+            if prog_start > end_time:
+                break
+            bar_start_x = max(0, int((prog_start - start_time).total_seconds() / 60) * px_per_min)
+            bar_end_x = int((prog_stop - start_time).total_seconds() / 60) * px_per_min
+            bar_width = max(4, bar_end_x - bar_start_x)
+
+            is_current = prog_start <= local_now < prog_stop
+            color = "#4a9eff" if is_current else "#2c6eb0"
+            canvas.create_rectangle(bar_start_x, y, bar_start_x + bar_width, y + bar_height,
+                                    fill=color, outline="#555555", width=2)
+            if bar_width > 60:  # only label bars wide enough for text
+                max_chars = max(4, (bar_width - 20) // 8)
+                title = p.title if len(p.title) <= max_chars else p.title[:max_chars - 1] + "…"
+                canvas.create_text(bar_start_x + 12, y + 24, text=title, fill="white",
+                                   font=("Arial", 10, "bold"), anchor="w")
+                canvas.create_text(bar_start_x + 12, y + 52, text=f"{prog_start:%H:%M} — {prog_stop:%H:%M}",
+                                   fill="#dddddd", font=("Consolas", 9), anchor="w")
+        canvas.xview_moveto(0)
+
+    def parse_and_show_channels(self, m3u_text):
+        self.channels = []
+        current = None
+        for line in m3u_text.splitlines():
+            line = line.strip()
+            if line.startswith("#EXTINF:"):
+                current = {}
+                current["name"] = line.split(",")[-1].strip()
+                logo = line.split('tvg-logo="')[-1].split('"')[0] if 'tvg-logo="' in line else None
+                current["logo"] = logo
+                group = line.split('group-title="')[-1].split('"')[0] if 'group-title="' in line else "Uncategorized"
+                current["group"] = group
+                tvg_id = line.split('tvg-id="')[-1].split('"')[0] if 'tvg-id="' in line else None
+                current["tvg_id"] = tvg_id
+            elif line and not line.startswith("#") and current:
+                current["url"] = line
+                self.channels.append(current)
+                current = None
+        self.safe_after(0, self.update_channel_list_and_filter)
+
+    def update_channel_list_and_filter(self):
+        content_channels = [ch for ch in self.channels if self.channel_matches_content_type(ch)]
+        groups = sorted(set(ch["group"] for ch in content_channels))
+        self.groups = ["All", "Favorites"] + groups
+        self.refresh_category_buttons()
+        self.filter_channels()
+        if getattr(self, "open_scheduler_when_loaded", False) and self.channels:
+            self.open_scheduler_when_loaded = False
+            self.show_scheduler()
+
+    # Shared look of the Categories and Channels lists
+    LIST_STYLE = dict(
+        bg="#2b2b2b", fg="white",
+        selectbackground="#1f6aa5", selectforeground="white",
+        font=("Segoe UI", 11),
+        relief="flat", bd=0, activestyle="none", highlightthickness=0,
+        exportselection=False,  # keep each list's selection when the other one is clicked
+    )
+
+    def create_list_panel(self, parent, title, width):
+        """A titled, scrollable tk.Listbox in the shared LIST_STYLE."""
+        ctk.CTkLabel(parent, text=title, font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", pady=(0, 8))
+        # Bordered box in the list colour, so the text gets some inner padding
+        box = tk.Frame(parent, bg=self.LIST_STYLE["bg"],
+                       highlightthickness=1, highlightbackground="#444444")
+        box.pack(fill="both", expand=True, pady=5)
+        listbox = tk.Listbox(box, width=width, height=28, **self.LIST_STYLE)
+        scrollbar = ctk.CTkScrollbar(box, command=listbox.yview, fg_color=self.LIST_STYLE["bg"])
+        listbox.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y", pady=4)
+        listbox.pack(side="left", fill="both", expand=True, padx=(8, 0), pady=4)
+        return listbox
+
+    def refresh_category_buttons(self):
+        """Fill the Categories list and highlight the current category."""
+        self.category_list.delete(0, tk.END)
+        for group in self.groups:
+            self.category_list.insert(tk.END, group)
+        if self.current_category in self.groups:
+            index = self.groups.index(self.current_category)
+            self.category_list.selection_set(index)
+            self.category_list.see(index)
+
+    def on_category_selected(self, event=None):
+        selection = self.category_list.curselection()
+        if selection:
+            self.select_category(self.groups[selection[0]])
+
+    def select_category(self, category):
+        self.current_category = category
+        self.filter_channels()
+
+    def filter_channels(self):
+        term = self.search_entry.get().lower().strip()
+        cat = self.current_category
+        self.filtered_channels = []
+        labels = []
+        self.channel_list.delete(0, tk.END)
+
+        for ch in self.channels:
+            if not self.channel_matches_content_type(ch):
+                continue
+            if cat == "Favorites" and ch["name"] not in self.favorites:
+                continue
+            if cat != "All" and cat != "Favorites" and ch["group"] != cat:
+                continue
+            if term and term not in ch["name"].lower():
+                continue
+
+            prefix = "⭐ " if ch["name"] in self.favorites else ""
+            self.filtered_channels.append(ch)
+            labels.append(f"{prefix}{ch['name']}")
+        # One insert call: inserting 265k series episodes one by one took ~35 s, in bulk ~4 s
+        if labels:
+            self.channel_list.insert(tk.END, *labels)
+        self.open_series = None          # a new category/search goes back to the series grid
+        self.refresh_poster_grid()
+
+    # ---------- video area: video, poster grid (Movies/Series) or a series page ----------
+    def refresh_poster_grid(self, items=None):
+        """Show what belongs in the video area. While nothing plays: Movies -> movie posters;
+        Series -> one poster per series, or the opened series' page; otherwise the video."""
+        mode = self.current_content_type
+        if self.video_active or mode not in ("Movies", "Series"):
+            self.show_video_area()
+            return
+        if mode == "Series" and self.open_series is not None:
+            self._set_video_area(self.series_view)
+            self.series_view.show(self.open_series, playing_url=self.last_played_url)
+            return
+        self._set_video_area(self.poster_grid)
+        source = self.filtered_channels if items is None else items
+        if mode == "Series":
+            self.poster_grid.show(group_series(source), noun="series")
+        else:
+            self.poster_grid.show(source, noun="movies")
+
+    def show_video_area(self):
+        self._set_video_area(self.video_label)
+
+    def _set_video_area(self, widget):
+        """Pack exactly one of video_label / poster_grid / series_view in the video area."""
+        if self._video_area_widget is widget:
+            return
+        for other in (self.video_label, self.poster_grid, self.series_view):
+            if other is not widget:
+                other.pack_forget()
+        widget.pack(fill="both", expand=True)
+        self._video_area_widget = widget
+        if widget is self.video_label:
+            self.update_idletasks()     # map the label before VLC gets its window handle
+
+    def on_poster_clicked(self, item):
+        if item.get("is_series"):
+            self.open_series = item
+            self.refresh_poster_grid()
+        else:
+            self._play_channel(item)
+
+    def close_series(self):
+        self.open_series = None
+        self.refresh_poster_grid()
+
+    def schedule_filter(self, event=None):
+        """Re-filter shortly after typing stops instead of on every key (big lists take seconds)."""
+        if getattr(self, "_filter_job", None):
+            self.after_cancel(self._filter_job)
+        self._filter_job = self.after(300, self._run_scheduled_filter)
+
+    def _run_scheduled_filter(self):
+        self._filter_job = None
+        self.filter_channels()
+
+    # ====================== SUBTITLES & AUDIO ======================
+    def show_subtitles_menu(self):
+        if not self.player.get_media():
+            self.show_auto_message("Warning", "Play a channel first.")
+            return
+
+        dialog = ctk.CTkToplevel(self)
+        dialog.title("Subtitle Track Selection")
+        dialog.geometry("460x420")
+        dialog.resizable(False, False)
+        dialog.transient(self)
+        dialog.grab_set()
+
+        ctk.CTkLabel(dialog, text="Available Subtitle Tracks", font=ctk.CTkFont(size=18, weight="bold")).pack(pady=15)
+
+        try:
+            tracks = self.player.video_get_spu_description()
+            if not tracks:
+                self.show_auto_message("Info", "No subtitle tracks available")
+                dialog.destroy()
+                return
+
+            listbox = tk.Listbox(dialog, font=("Consolas", 11), height=14)
+            track_map = []
+            for track_id, track_name in tracks:
+                name = track_name.decode('utf-8', errors='ignore') if isinstance(track_name, bytes) else str(track_name)
+                listbox.insert(tk.END, f"Track {track_id}: {name}")
+                track_map.append(track_id)
+            listbox.pack(fill="both", expand=True, padx=20, pady=(0, 15))
+
+            def safe_destroy():
+                try:
+                    dialog.grab_release()
+                except:
+                    pass
+                dialog.after(10, dialog.destroy)
+
+            def select_and_close():
+                sel = listbox.curselection()
+                if sel:
+                    track_id = track_map[sel[0]]
+                    self.player.video_set_spu(track_id)
+                    self.show_auto_message("Info", f"Subtitle track {track_id} selected")
+                safe_destroy()
+
+            listbox.bind("<Double-Button-1>", lambda e: select_and_close())
+
+            btn_frame = ctk.CTkFrame(dialog)
+            btn_frame.pack(pady=15, padx=20, fill="x")
+            ctk.CTkButton(btn_frame, text="Select Subtitle Track", 
+                          font=ctk.CTkFont(size=14, weight="bold"),
+                          height=40, command=select_and_close).pack(fill="x", padx=20)
+
+        except Exception as e:
+            self.show_auto_message("Warning", f"Error getting subtitle tracks:\n{str(e)}")
+            dialog.destroy()
+
+    def show_audio_menu(self):
+        if not self.player.get_media():
+            self.show_auto_message("Warning", "Play a channel first.")
+            return
+
+        menu = ctk.CTkToplevel(self)
+        menu.title("Audio Track Selection")
+        menu.geometry("460x420")
+        menu.resizable(False, False)
+        menu.transient(self)
+        menu.grab_set()
+
+        ctk.CTkLabel(menu, text="Available Audio Tracks", font=ctk.CTkFont(size=18, weight="bold")).pack(pady=15)
+
+        try:
+            tracks = self.player.audio_get_track_description()
+            if not tracks:
+                self.show_auto_message("Info", "No audio tracks available")
+                menu.destroy()
+                return
+
+            listbox = tk.Listbox(menu, font=("Consolas", 11), height=14)
+            track_map = []
+            for track_id, track_name in tracks:
+                name = track_name.decode('utf-8', errors='ignore') if isinstance(track_name, bytes) else str(track_name)
+                listbox.insert(tk.END, f"Track {track_id}: {name}")
+                track_map.append(track_id)
+            listbox.pack(fill="both", expand=True, padx=20, pady=(0, 15))
+
+            def safe_destroy():
+                try:
+                    menu.grab_release()
+                except:
+                    pass
+                menu.after(10, menu.destroy)
+
+            def select_and_close():
+                sel = listbox.curselection()
+                if sel:
+                    track_id = track_map[sel[0]]
+                    self.player.audio_set_track(track_id)
+                    self.show_auto_message("Info", f"Audio track {track_id} selected")
+                safe_destroy()
+
+            listbox.bind("<Double-Button-1>", lambda e: select_and_close())
+
+            btn_frame = ctk.CTkFrame(menu)
+            btn_frame.pack(pady=15, padx=20, fill="x")
+            ctk.CTkButton(btn_frame, text="Select Audio Track", 
+                          font=ctk.CTkFont(size=14, weight="bold"),
+                          height=40, command=select_and_close).pack(fill="x", padx=20)
+
+        except Exception as e:
+            self.show_auto_message("Warning", f"Error getting audio tracks:\n{str(e)}")
+            menu.destroy()
+
+    # ====================== SCHEDULER ======================
+    def show_scheduler(self):
+        if not self.channels:
+            self.show_auto_message("Warning", "Please load your playlist first!")
+            return
+        modal = ctk.CTkToplevel(self)
+        modal.title("Recording Scheduler")
+        modal.geometry("950x680")
+        modal.grab_set()
+
+        ctk.CTkLabel(modal, text="Add New Scheduled Recording", font=ctk.CTkFont(size=16, weight="bold")).pack(pady=10)
+
+        ctk.CTkLabel(modal, text="Channel:").pack(anchor="w", padx=20)
+        channel_names = [ch["name"] for ch in self.channels]
+        self.schedule_channel_var = tk.StringVar()
+        self.schedule_combo = ttk.Combobox(modal, textvariable=self.schedule_channel_var, values=channel_names, state="readonly", width=60)
+        self.schedule_combo.pack(pady=5, padx=20, fill="x")
+
+        ctk.CTkLabel(modal, text="Date (YYYY-MM-DD):").pack(anchor="w", padx=20, pady=(10,0))
+        self.date_entry = ctk.CTkEntry(modal, placeholder_text="2026-04-10")
+        self.date_entry.pack(pady=5, padx=20, fill="x")
+
+        ctk.CTkLabel(modal, text="Time (HH:MM):").pack(anchor="w", padx=20, pady=(10,0))
+        self.start_time_entry = ctk.CTkEntry(modal, placeholder_text="14:30")
+        self.start_time_entry.pack(pady=5, padx=20, fill="x")
+
+        ctk.CTkLabel(modal, text="Duration (minutes):").pack(anchor="w", padx=20, pady=(10,0))
+        self.duration_entry = ctk.CTkEntry(modal, placeholder_text="60")
+        self.duration_entry.pack(pady=5, padx=20, fill="x")
+
+        self.repeat_var = tk.BooleanVar(value=False)
+        ctk.CTkCheckBox(modal, text="Repeat daily (after this date)", variable=self.repeat_var).pack(anchor="w", padx=20, pady=10)
+
+        ctk.CTkButton(modal, text="Add Schedule", command=lambda: self.add_schedule(modal)).pack(pady=15)
+
+        ctk.CTkLabel(modal, text="Scheduled Recordings (Double-click to delete)", font=ctk.CTkFont(size=16, weight="bold")).pack(pady=(20,5))
+        self.schedule_listbox = tk.Listbox(modal, height=15, font=("Consolas", 11))
+        self.schedule_listbox.pack(pady=5, padx=20, fill="both", expand=True)
+        self.schedule_listbox.bind("<Double-Button-1>", lambda e: self.delete_schedule(modal))
+
+        ctk.CTkButton(modal, text="Delete Selected", fg_color="red", command=lambda: self.delete_schedule(modal)).pack(pady=10)
+
+        self.refresh_schedule_list(modal)
+
+    def add_schedule(self, modal):
+        channel_name = self.schedule_channel_var.get()
+        date_str = self.date_entry.get().strip()
+        time_str = self.start_time_entry.get().strip()
+        try:
+            duration = int(self.duration_entry.get().strip())
+        except:
+            self.show_auto_message("Warning", "Duration must be a number")
+            return
+        if not channel_name or not date_str or not time_str:
+            self.show_auto_message("Warning", "Please fill all fields")
+            return
+        try:
+            start_dt = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
+        except:
+            self.show_auto_message("Warning", "Use YYYY-MM-DD HH:MM")
+            return
+
+        schedule = {"channel": channel_name, "start_datetime": start_dt.isoformat(), "duration": duration, "repeat": self.repeat_var.get()}
+        # Store the stream URL so the background scheduler doesn't have to search Live.m3u for it
+        channel = next((ch for ch in self.channels if ch["name"] == channel_name), None)
+        if channel:
+            schedule["url"] = channel["url"]
+        self.schedules.append(schedule)
+        self.save_schedules()
+        self.refresh_schedule_list(modal)
+        self.show_auto_message("Success", f"Scheduled {channel_name} on {date_str} at {time_str}")
+
+    def delete_schedule(self, modal):
+        try:
+            idx = self.schedule_listbox.curselection()[0]
+            deleted = self.schedules.pop(idx)
+            self.save_schedules()
+            self.refresh_schedule_list(modal)
+            self.show_auto_message("Deleted", f"Removed schedule for {deleted['channel']}")
+        except:
+            self.show_auto_message("Warning", "Please select a schedule to delete")
+
+    def refresh_schedule_list(self, modal):
+        self.schedule_listbox.delete(0, tk.END)
+        for s in self.schedules:
+            dt = datetime.fromisoformat(s["start_datetime"])
+            date_time_str = dt.strftime("%Y-%m-%d %H:%M")
+            repeat_text = " (daily)" if s.get("repeat") else ""
+            line = f"{s['channel']}  |  {date_time_str}  |  {s['duration']} min{repeat_text}"
+            self.schedule_listbox.insert(tk.END, line)
+
+    def open_recordings_folder(self):
+        open_recordings_folder()
+
+    # ====================== FULLSCREEN ======================
+    def toggle_fullscreen(self):
+        if self.is_fullscreen:
+            self.exit_fullscreen()
+        else:
+            self.enter_fullscreen()
+
+    def enter_fullscreen(self):
+        if self.is_fullscreen or not self.video_active: return
+        self.is_fullscreen = True
+
+        self.top_bar.pack_forget()
+        self.left_sidebar.pack_forget()
+        self.bottom_bar.pack_forget()
+
+        self.video_label.pack_forget()
+        self.video_label.pack(fill="both", expand=True, padx=0, pady=0)
+
+        self.attributes("-fullscreen", True)
+        self.video_label.bind("<Double-Button-1>", self.on_video_double_click)
+        self.bind("<Escape>", lambda e: self.exit_fullscreen())
+
+    def exit_fullscreen(self):
+        if not self.is_fullscreen: return
+        self.is_fullscreen = False
+        self.attributes("-fullscreen", False)
+
+        self.video_label.pack_forget()
+        for widget in self.winfo_children():
+            widget.pack_forget()
+
+        self.top_bar.pack(side="top", fill="x", padx=10, pady=8)
+        self.main_container.pack(fill="both", expand=True, padx=10, pady=5)
+        self.left_sidebar.pack(in_=self.main_container, side="left", fill="y", padx=(10, 10))
+        self.player_frame.pack(in_=self.main_container, side="left", fill="both", expand=True)
+        self.video_label.pack(in_=self.player_frame, fill="both", expand=True)
+        self.bottom_bar.pack(in_=self.player_frame, side="bottom", fill="x", padx=12, pady=12)
+
+        self.video_label.bind("<Double-Button-1>", self.on_video_double_click)
+
+    def on_video_double_click(self, event):
+        if self.is_fullscreen:
+            self.exit_fullscreen()
+        else:
+            self.show_movie_controls()
+
+    def bind_keyboard_shortcuts(self):
+        self.bind("<space>", lambda e: self.toggle_pause())
+        self.bind("<Left>", lambda e: self.seek_relative(-10))
+        self.bind("<Right>", lambda e: self.seek_relative(10))
+        self.bind("<Up>", lambda e: self.change_volume(5))
+        self.bind("<Down>", lambda e: self.change_volume(-5))
+        self.bind("<Escape>", lambda e: self.exit_fullscreen() if getattr(self, 'is_fullscreen', False) else None)
+
+    def change_volume(self, delta: int):
+        self.current_volume = max(0, min(100, self.current_volume + delta))
+        if self.player:
+            self.player.audio_set_volume(self.current_volume)
+
+    # ====================== SETTINGS ======================
+    def open_settings(self):
+        settings_win = ctk.CTkToplevel(self)
+        settings_win.title("⚙️ Settings")
+        settings_win.geometry("620x560")
+        settings_win.transient(self)
+        settings_win.grab_set()
+
+        ctk.CTkLabel(settings_win, text="Playlist & EPG Configuration", font=ctk.CTkFont(size=18, weight="bold")).pack(pady=(20, 4))
+        account_label = ctk.CTkLabel(settings_win, text="Subscription: checking…", text_color="gray")
+        account_label.pack(pady=(0, 6))
+
+        def fetch_account():
+            try:
+                text, colour = subscription_text(fetch_account_info())
+            except Exception as e:
+                text, colour = f"Subscription: unknown ({type(e).__name__})", "gray"
+            self.safe_after(0, lambda: account_label.winfo_exists() and
+                            account_label.configure(text=text, text_color=colour))
+        threading.Thread(target=fetch_account, daemon=True).start()
+
+        ctk.CTkLabel(settings_win, text="Playlist URL or Local M3U File:").pack(anchor="w", padx=30, pady=(10,0))
+        self.url_entry = ctk.CTkEntry(settings_win, placeholder_text="http://... or C:\\path\\playlist.m3u", width=500)
+        self.url_entry.pack(pady=5, padx=30, fill="x")
+
+        ctk.CTkLabel(settings_win, text="EPG / XMLTV URL or Local File:").pack(anchor="w", padx=30, pady=(15,0))
+        self.epg_entry = ctk.CTkEntry(settings_win, placeholder_text="http://... or C:\\path\\epg.xml", width=500)
+        self.epg_entry.pack(pady=5, padx=30, fill="x")
+
+        ctk.CTkLabel(settings_win, text="Buffering (ms) - Lower = less delay (recommended 800)", 
+                     font=ctk.CTkFont(size=12)).pack(anchor="w", padx=30, pady=(20,5))
+        buffering_frame = ctk.CTkFrame(settings_win)
+        buffering_frame.pack(pady=5, padx=30, fill="x")
+        self.buffering_combo = ctk.CTkComboBox(buffering_frame, 
+                                               values=["800", "1000", "1200", "1500", "2000"],
+                                               variable=self.buffering_var, width=140)
+        self.buffering_combo.pack(side="left", padx=(0,10))
+        ctk.CTkLabel(buffering_frame, text="ms").pack(side="left")
+
+        ctk.CTkButton(settings_win, text="Load Playlist & EPG Now", 
+                      font=ctk.CTkFont(size=14, weight="bold"),
+                      height=40,
+                      command=self.load_playlist_and_epg).pack(pady=25, padx=30, fill="x")
+
+        if self.last_playlist_path:
+            self.url_entry.insert(0, self.last_playlist_path)
+        self.epg_entry.insert(0, self.last_epg_path or EPG_URL)
+
+        ctk.CTkButton(settings_win, text="Close", command=settings_win.destroy).pack(pady=10)
+
+    # ====================== INIT ======================
+    def __init__(self, initial_content="Live", initial_category="All", open_dialog=None):
+        """open_dialog: None, "settings" (opened right away) or "scheduler"
+        (opened once the playlist has loaded, since it lists the channels)."""
+        super().__init__()
+        self.initial_content = initial_content
+        self.title("My IPTV Player")
+        self.geometry("2200x1200")
+        self.minsize(1300, 720)
+
+        self.is_fullscreen = False
+        self.return_home = False
+        self.player = None
+        self.vlc_instance = None
+
+        self.channels = []
+        self.filtered_channels = []
+        self.current_url = ""
+        self.current_channel = None
+        self.logo_cache = {}
+        self.favorites = set()
+        self.schedules = []
+        self.groups = ["All", "Favorites"]
+        self.current_category = initial_category
+        self.current_content_type = initial_content
+
+        self.last_playlist_path = None
+        self.last_epg_path = None
+        self.running = True
+
+        dummy_pil = Image.new("RGB", (28, 28), color=(0, 0, 0))
+        self.empty_image = ctk.CTkImage(light_image=dummy_pil, dark_image=dummy_pil, size=(28, 28))
+
+        self.control_window = None
+        self.control_hidden = True
+        self.title_label = None
+        self.pause_btn = None
+        self.current_volume = 80
+        self.buffering_var = tk.StringVar(value="800")
+
+        self.load_favorites()
+        self.load_schedules()
+        self.load_last_playlist()
+
+        try:
+            vlc_paths = [r"C:\Program Files\VideoLAN\VLC", r"C:\Program Files (x86)\VideoLAN\VLC"]
+            for path in vlc_paths:
+                if os.path.exists(path):
+                    os.add_dll_directory(path)
+                    break
+            self.vlc_instance = vlc.Instance("--quiet", "--no-video-title-show")
+            self.player = self.vlc_instance.media_player_new()
+            self.player.audio_set_volume(self.current_volume)
+        except Exception as e:
+            self.show_auto_message("Error", f"VLC setup failed:\n{str(e)}")
+            sys.exit(1)
+
+        self.create_widgets()
+        self.bind_keyboard_shortcuts()
+        # The playlist for initial_content is loaded by set_content_type() in create_widgets().
+        # Auto-loading last_playlist_path here as well raced with it: the slower (larger)
+        # file could finish last and replace the channels of the chosen content type.
+        if open_dialog == "settings":
+            self.after(300, self.open_settings)
+        self.open_scheduler_when_loaded = open_dialog == "scheduler"
+
+        #self.video_label.bind("<Double-Button-1>", self.on_video_double_click)
+
+        #if self.last_playlist_path:
+        #    self.after(100, self._delayed_auto_load)
+
+        # Online EPG (epg.EPG_URL unless another source was saved in Settings); no-op if already loaded/loading
+        GUIDE.load_async(self.last_epg_path)
+        threading.Thread(target=self.epg_updater_loop, daemon=True).start()
+        # Scheduled recordings are run by recording_scheduler.RecordingScheduler, started in main().
+
+        #self.protocol("WM_DELETE_WINDOW", self.on_closing)
+
+    def create_widgets(self):
+        self.top_bar = ctk.CTkFrame(self, height=60)
+        self.top_bar.pack(side="top", fill="x", padx=10, pady=8)
+
+        ctk.CTkButton(self.top_bar, text="🏠 Home", width=100, height=38,
+                      font=ctk.CTkFont(size=14, weight="bold"),
+                      fg_color="#2a2a2a", hover_color="#3a3a3a",
+                      command=self.go_home).pack(side="left", padx=(10, 0))
+
+        ctk.CTkLabel(self.top_bar, text="📺 My-IPTV", font=ctk.CTkFont(size=24, weight="bold"), text_color="lightblue").pack(side="left", padx=20)
+
+        self.content_buttons = {}
+
+        btn_live = ctk.CTkButton(self.top_bar, text="📡 Live", width=100, height=38,
+                                 font=ctk.CTkFont(size=14, weight="bold"),
+                                 command=lambda: self.set_content_type("Live"))
+        btn_live.pack(side="left", padx=(20, 5))
+        self.content_buttons["Live"] = btn_live
+
+        btn_movies = ctk.CTkButton(self.top_bar, text="🎥 Movies", width=110, height=38,
+                                   font=ctk.CTkFont(size=14, weight="bold"),
+                                   command=lambda: self.set_content_type("Movies"))
+        btn_movies.pack(side="left", padx=5)
+        self.content_buttons["Movies"] = btn_movies
+
+        btn_series = ctk.CTkButton(self.top_bar, text="📺 Series", width=110, height=38,
+                                   font=ctk.CTkFont(size=14, weight="bold"),
+                                   command=lambda: self.set_content_type("Series"))
+        btn_series.pack(side="left", padx=5)
+        self.content_buttons["Series"] = btn_series
+
+        ctk.CTkButton(self.top_bar, text="⚙️ Settings", width=140, height=38,
+                      font=ctk.CTkFont(size=14, weight="bold"),
+                      command=self.open_settings).pack(side="right", padx=20)
+
+        self.main_container = ctk.CTkFrame(self)
+        self.main_container.pack(fill="both", expand=True, padx=10, pady=5)
+
+        self.left_sidebar = ctk.CTkFrame(self.main_container, width=660, border_width=2, border_color="lightyellow") #460
+        self.left_sidebar.pack(side="left", fill="y", padx=(0, 10))
+
+        search_frame = ctk.CTkFrame(self.left_sidebar)
+        search_frame.pack(fill="x", padx=15, pady=(5, 10))
+        ctk.CTkLabel(search_frame, text="🔍 Search").pack(anchor="w", padx=5)
+        self.search_entry = ctk.CTkEntry(search_frame, placeholder_text="Search channels...")
+        self.search_entry.pack(fill="x", padx=5, pady=5)
+        self.search_entry.bind("<KeyRelease>", self.schedule_filter)
+
+        channels_area = ctk.CTkFrame(self.left_sidebar)
+        channels_area.pack(fill="both", expand=True, padx=15, pady=5)
+
+        cat_frame = ctk.CTkFrame(channels_area, fg_color="transparent")
+        cat_frame.pack(side="left", fill="y", padx=(0, 8))
+        self.category_list = self.create_list_panel(cat_frame, "📂 Categories", width=24)
+        self.category_list.bind("<<ListboxSelect>>", self.on_category_selected)
+
+        ch_frame = ctk.CTkFrame(channels_area, fg_color="transparent")
+        ch_frame.pack(side="left", fill="both", expand=True)
+        self.channel_list = self.create_list_panel(ch_frame, "📺 Channels", width=34)
+        self.channel_list.bind("<Double-Button-1>", lambda e: self.play_selected())
+
+        self.player_frame = ctk.CTkFrame(self.main_container)
+        self.player_frame.pack(side="left", fill="both", expand=True)
+
+        self.video_label = ctk.CTkLabel(self.player_frame, text="Select a channel to start watching", 
+                                       font=ctk.CTkFont(size=16), text_color="gray")
+        self.video_label.pack(fill="both", expand=True)
+        # Movies mode: poster grid in the video area while nothing is playing
+        self.poster_grid = PosterGrid(self.player_frame, on_play=self.on_poster_clicked)
+        self.series_view = SeriesView(self.player_frame, image_source=self.poster_grid,
+                                      on_play=self._play_channel, on_back=self.close_series)
+        self.video_active = False
+        self.open_series = None          # Series mode: the series whose page is shown
+        self.last_played_url = None      # marks the episode played last on the series page
+        self._video_area_widget = self.video_label
+
+        self.bottom_bar = ctk.CTkFrame(self.player_frame, height=85)
+        self.bottom_bar.pack(side="bottom", fill="x", padx=12, pady=12)
+
+        self.now_playing = ctk.CTkLabel(self.bottom_bar, text="Nothing playing yet", font=ctk.CTkFont(size=15))
+        self.now_playing.pack(side="left", padx=15, fill="x", expand=True)
+
+        btn_frame = ctk.CTkFrame(self.bottom_bar)
+        btn_frame.pack(side="right", padx=10)
+
+        self.stop_btn = ctk.CTkButton(btn_frame, text="⏹ Stop", width=90, fg_color="#5a5a5a",
+                                      hover_color="#707070", command=self.stop_playback)
+        self.stop_btn.pack(side="left", padx=3)
+
+        self.show_controls_btn = ctk.CTkButton(btn_frame, text="🎛 Controls", width=110, command=self.toggle_controls)
+        self.show_controls_btn.pack(side="left", padx=3)
+
+        self.fav_btn = ctk.CTkButton(btn_frame, text="⭐ Favorite", width=110, command=self.toggle_favorite)
+        self.fav_btn.pack(side="left", padx=3)
+
+        self.rec_btn = ctk.CTkButton(btn_frame, text="⏺ Record", width=100, fg_color="red", hover_color="#cc0000", command=self.record_in_vlc)
+        self.rec_btn.pack(side="left", padx=3)
+
+        self.epg_btn = ctk.CTkButton(btn_frame, text="📅 EPG", width=100, command=self.show_epg)
+        self.epg_btn.pack(side="left", padx=3)
+
+        self.fullscreen_btn = ctk.CTkButton(btn_frame, text="⛶ Fullscreen", width=110, command=self.toggle_fullscreen)
+        self.fullscreen_btn.pack(side="left", padx=3)
+
+        # Less-used actions live in a drop-up menu so the bar fits on smaller screens
+        self.more_btn = ctk.CTkButton(btn_frame, text="⋯ More", width=90, fg_color="#3a3a3a",
+                                      hover_color="#4a4a4a", command=self.show_more_menu)
+        self.more_btn.pack(side="left", padx=3)
+        self.more_menu = tk.Menu(self, tearoff=0, bg="#2b2b2b", fg="white",
+                                 activebackground="#1f6aa5", activeforeground="white",
+                                 font=("Segoe UI", 11), bd=1, relief="solid")
+        for label, command in (
+            ("📊  Graph EPG", self.show_graphical_epg),
+            ("🗓  Schedule recording", self.show_scheduler),
+            ("📁  Recordings folder", self.open_recordings_folder),
+            (None, None),
+            ("📝  Subtitles", self.show_subtitles_menu),
+            ("🔊  Audio track", self.show_audio_menu),
+            (None, None),
+            ("📋  Copy stream URL", self.copy_url),
+        ):
+            if label is None:
+                self.more_menu.add_separator()
+            else:
+                self.more_menu.add_command(label=label, command=command)
+
+        self.set_content_type(self.initial_content)
+
+
+# Launcher choice -> (content type, category, dialog to open on start)
+LAUNCH_OPTIONS = {
+    "Live": ("Live", "All", None),
+    "Movies": ("Movies", "All", None),
+    "Series": ("Series", "All", None),
+    "Favorites": ("Live", "Favorites", None),
+    "Scheduling": ("Live", "All", "scheduler"),
+    "Settings": ("Live", "All", "settings"),
+}
+# Launcher choices handled without leaving the start screen
+LAUNCHER_ACTIONS = {
+    "Recordings": open_recordings_folder,
+}
+
+
+def run_launcher():
+    """Show the start screen from iptv_frontend.py; return the chosen option or None if closed."""
+    from iptv_frontend import IPTVPlayerUI
+
+    choice = {}
+    root = tk.Tk()
+
+    def on_select(value):
+        if value in LAUNCHER_ACTIONS:
+            LAUNCHER_ACTIONS[value]()
+            return
+        choice["value"] = value
+        root.quit()
+
+    IPTVPlayerUI(root, on_select=on_select)
+    root.mainloop()
+    cancel_pending_afters(root)  # stop the clock before destroying
+    root.destroy()
+    return choice.get("value")
+
+
+def main():
+    """Start screen -> player; the player's Home button returns to the start screen.
+    The recording scheduler runs throughout; exiting the app stops recordings in progress."""
+    scheduler = RecordingScheduler()
+    scheduler.start()
+    # Refresh Live.m3u weekly and Movies/Series.m3u daily from the provider (in the background)
+    updater = PlaylistUpdater()
+    updater.start()
+    # Start loading the programme guide while the start screen is shown (takes ~30 s for a big EPG)
+    try:
+        with open("last_playlist.json", "r", encoding="utf-8") as f:
+            GUIDE.load_async(json.load(f).get("epg"))
+    except (OSError, ValueError):
+        pass
+    try:
+        while True:
+            choice = run_launcher()
+            if choice is None:
+                return
+            content, category, dialog = LAUNCH_OPTIONS[choice]
+            app = IPTVPlayer(initial_content=content, initial_category=category, open_dialog=dialog)
+            # Show scheduler messages in the player while it is open (console only otherwise)
+            notify = lambda title, msg, app=app: app.safe_after(0, lambda: app.show_auto_message(title, msg))
+            scheduler.notify = updater.notify = notify
+            app.mainloop()
+            scheduler.notify = updater.notify = None
+            if not app.return_home:
+                return
+            app.destroy()
+    finally:
+        scheduler.shutdown()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as e:
+        print("Critical error:", e)
+        input("\nPress Enter to close...")

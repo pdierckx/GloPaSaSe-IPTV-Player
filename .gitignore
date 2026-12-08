@@ -1,0 +1,23 @@
+# Provider login (Xtream credentials in plain text)
+Provider.conf
+
+# Playlists and data downloaded from the provider: large, regenerated automatically,
+# and every stream URL in them contains the provider username/password
+*.m3u
+*.m3u.tmp
+series_info.json
+series_info.json.tmp
+
+# EPG guide (now downloaded online; local copies are ~650 MB)
+*.xml
+*.xml.gz
+
+# Scheduled recordings store each stream URL, which contains the credentials
+schedules.json
+
+# Recorded video
+Recordings/
+
+# Python
+__pycache__/
+*.pyc
