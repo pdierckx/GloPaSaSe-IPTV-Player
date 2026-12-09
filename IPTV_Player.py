@@ -23,6 +23,12 @@ from series_view import SeriesView
 from series_catalog import group_series
 
 
+def resolution_label(width, height):
+    """'1920×1080 FHD' for the bottom bar."""
+    tag = "4K" if height >= 2000 else "QHD" if height >= 1440 else "FHD" if height >= 1000         else "HD" if height >= 700 else "SD"
+    return f"{width}×{height} {tag}"
+
+
 def local_hm(dt):
     """Aware datetime -> local 'HH:MM'."""
     return dt.astimezone().strftime("%H:%M")
@@ -213,6 +219,9 @@ class IPTVPlayer(ctk.CTk):
         if not channel:
             return
         text = f"▶ {channel['name']}"
+        resolution = self.stream_resolution if channel is self.current_channel else None
+        if resolution:
+            text += f"   ·   {resolution_label(*resolution)}"
         if classify(channel.get("url", "")) != "Live":
             pass                         # movies/episodes: the programme guide is for live TV only
         elif GUIDE.state == "loading":
@@ -318,6 +327,23 @@ class IPTVPlayer(ctk.CTk):
         self.player.set_hwnd(self.video_label.winfo_id())
         self.player.audio_set_volume(self.current_volume)
         self.player.play()
+        self.stream_resolution = None
+        self.safe_after(1000, lambda url=ch["url"]: self._poll_resolution(url))
+
+    def _poll_resolution(self, url):
+        """Read the video size from VLC once the stream has started (it is (0, 0) until the
+        first frame) and keep checking every few seconds: adaptive streams can switch quality."""
+        if not self.video_active or self.current_url != url or not self.player:
+            return
+        try:
+            width, height = self.player.video_get_size(0)
+        except Exception:                     # no video track (yet), e.g. a radio stream
+            width = height = 0
+        size = (width, height) if width and height else None
+        if size and size != self.stream_resolution:
+            self.stream_resolution = size
+            self.update_now_playing_with_epg()
+        self.safe_after(1000 if size is None else 5000, lambda: self._poll_resolution(url))
 
 
     def clear_logo(self):
@@ -476,6 +502,7 @@ class IPTVPlayer(ctk.CTk):
         if self.player:
             self.player.stop()
         self.video_active = False
+        self.stream_resolution = None
         # Forget the channel too, otherwise epg_updater_loop puts "▶ name | Now: …" back
         self.current_channel = None
         self.current_url = ""
@@ -1417,6 +1444,7 @@ class IPTVPlayer(ctk.CTk):
         self.series_view = SeriesView(self.player_frame, image_source=self.poster_grid,
                                       on_play=self._play_channel, on_back=self.close_series)
         self.video_active = False
+        self.stream_resolution = None    # (width, height) of the playing video, from VLC
         self.open_series = None          # Series mode: the series whose page is shown
         self.last_played_url = None      # marks the episode played last on the series page
         self._video_area_widget = self.video_label
@@ -1429,6 +1457,11 @@ class IPTVPlayer(ctk.CTk):
 
         btn_frame = ctk.CTkFrame(self.bottom_bar)
         btn_frame.pack(side="right", padx=10)
+        # Re-pack the text after the buttons: pack gives space in packing order, so a long
+        # "▶ channel · resolution | Now: …" text is cut off instead of pushing buttons out
+        self.now_playing.pack_forget()
+        self.now_playing.configure(anchor="w")        # cut off the end, keep channel + resolution
+        self.now_playing.pack(side="left", padx=15, fill="x", expand=True)
 
         self.stop_btn = ctk.CTkButton(btn_frame, text="⏹ Stop", width=90, fg_color="#5a5a5a",
                                       hover_color="#707070", command=self.stop_playback)
