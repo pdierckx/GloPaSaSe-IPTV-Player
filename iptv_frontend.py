@@ -17,7 +17,7 @@ TILE_BORDER = "#444444"
 class IPTVPlayerUI:
     def __init__(self, root, on_select=None):
         """on_select(choice) is called with "Live", "Movies", "Series", "Favorites",
-        "Recordings", "Scheduling" or "Settings" when a button is clicked."""
+        "Recordings", "Scheduling", "Settings" or "Exit" when a button is clicked."""
         self.root = root
         self.on_select = on_select
         load_language()
@@ -79,6 +79,21 @@ class IPTVPlayerUI:
             command=self.open_settings
         )
         settings_btn.place(relx=1.0, rely=0.5, anchor="e", x=-20)
+
+        # Exit button (top left, mirrors Settings)
+        tk.Button(
+            header,
+            text="⏻  " + T("Exit"),
+            font=self.font_medium,
+            fg="#cccccc",
+            bg=TILE_BG,
+            activebackground="#8b1e1e",
+            activeforeground="white",
+            relief="flat",
+            padx=25,
+            pady=10,
+            command=self.exit_app
+        ).place(relx=0.0, rely=0.5, anchor="w", x=20)
         
         # === MAIN BUTTONS AREA ===
         # Fixed-size tiles, centered in the available space
@@ -209,6 +224,11 @@ class IPTVPlayerUI:
             self.on_select(choice)
             return True
         return False
+
+    def exit_app(self):
+        """Close the start screen without a choice: the app ends the same way as with ✕."""
+        if not self._select("Exit"):
+            self.root.destroy()
 
     def open_settings(self):
         if self._select("Settings"):

@@ -1629,6 +1629,9 @@ def run_launcher():
     root = tk.Tk()
 
     def on_select(value):
+        if value == "Exit":            # no choice -> main() returns and shuts down cleanly
+            root.quit()
+            return
         if value in LAUNCHER_ACTIONS:
             LAUNCHER_ACTIONS[value]()
             return

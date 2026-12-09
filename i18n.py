@@ -19,6 +19,7 @@ TEXTS = {
     "My IPTV Player": ("Mein IPTV-Player", "Mi reproductor IPTV", "Mijn IPTV-speler"),
     "PREMIUM PLAYER": ("PREMIUM-PLAYER", "REPRODUCTOR PREMIUM", "PREMIUM SPELER"),
     "Settings": ("Einstellungen", "Ajustes", "Instellingen"),
+    "Exit": ("Beenden", "Salir", "Afsluiten"),
     "LIVE": ("LIVE", "EN DIRECTO", "LIVE"),
     "MOVIES": ("FILME", "PELÍCULAS", "FILMS"),
     "SERIES": ("SERIEN", "SERIES", "SERIES"),
