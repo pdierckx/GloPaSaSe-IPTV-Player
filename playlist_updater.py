@@ -304,6 +304,36 @@ def subscription_text(info):
     return T(trial + " {status} until {date} ({left})", status=status, date=date, left=left), colour
 
 
+# ---------------------------------------------------------------- movie details
+MOVIE_ID_RE = re.compile(r"/movie/[^/]+/[^/]+/(\d+)\.\w+$")
+_movie_info_cache = {}
+
+
+def movie_stream_id(url):
+    """The Xtream stream id of a movie URL (…/movie/<user>/<pass>/<id>.mkv), or None."""
+    match = MOVIE_ID_RE.search((url or "").strip())
+    return match.group(1) if match else None
+
+
+def fetch_movie_info(stream_id):
+    """The provider's details for one movie (player_api.php?action=get_vod_info): its 'info'
+    dict (plot, cast, director, genre, rating, releasedate, duration, youtube_trailer, video, …).
+    Cached per stream id; raises on network/login errors."""
+    if stream_id in _movie_info_cache:
+        return _movie_info_cache[stream_id]
+    import requests
+    host, user, password = read_provider_login()
+    response = requests.get(f"{host}/player_api.php", timeout=20, headers={"User-Agent": "IPTV-Player"},
+                            params={"username": user, "password": password,
+                                    "action": "get_vod_info", "vod_id": stream_id})
+    response.raise_for_status()
+    data = response.json()
+    info = data.get("info") if isinstance(data, dict) else None
+    info = info if isinstance(info, dict) else {}
+    _movie_info_cache[stream_id] = info
+    return info
+
+
 # ---------------------------------------------------------------- series details
 def series_titles(path):
     titles = set()

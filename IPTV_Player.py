@@ -20,6 +20,7 @@ import playlist_updater
 from playlist_updater import PlaylistUpdater, classify, fetch_account_info, subscription_text
 from poster_grid import PosterGrid
 from series_view import SeriesView
+from movie_view import MovieView
 from series_catalog import group_series
 from i18n import T, format_date
 import i18n
@@ -279,7 +280,7 @@ class IPTVPlayer(ctk.CTk):
         if hasattr(self, "poster_grid"):
             # Until the new .m3u has loaded, self.filtered_channels still holds the previous
             # type's list: show an empty grid now; filter_channels() fills it after loading.
-            self.open_series = None
+            self.open_series = self.open_movie = None
             self.refresh_poster_grid(items=[])
 
         # Highlight the selected button and dim others
@@ -319,7 +320,26 @@ class IPTVPlayer(ctk.CTk):
         selection = self.channel_list.curselection()
         if not selection: return
         ch = self.filtered_channels[selection[0]]
-        self._play_channel(ch)
+        if self.current_content_type == "Movies":
+            self.show_movie_page(ch)        # details first; its page has the Play button
+        else:
+            self._play_channel(ch)
+
+    def on_channel_selected(self, event=None):
+        """Movies: a click (or arrow key) in the channel list shows that movie's page, as long
+        as nothing is playing (a double-click also stops what plays)."""
+        if self.current_content_type != "Movies" or self.video_active:
+            return
+        selection = self.channel_list.curselection()
+        if selection and selection[0] < len(self.filtered_channels):
+            self.show_movie_page(self.filtered_channels[selection[0]])
+
+    def show_movie_page(self, movie):
+        self.open_movie = movie
+        if self.video_active:
+            self.stop_playback()            # also shows the page (refresh_poster_grid)
+        else:
+            self.refresh_poster_grid()
 
     def _play_channel(self, ch):
         self.current_channel = ch
@@ -820,13 +840,14 @@ class IPTVPlayer(ctk.CTk):
         # One insert call: inserting 265k series episodes one by one took ~35 s, in bulk ~4 s
         if labels:
             self.channel_list.insert(tk.END, *labels)
-        self.open_series = None          # a new category/search goes back to the series grid
+        self.open_series = self.open_movie = None    # a new category/search goes back to the grid
         self.refresh_poster_grid()
 
     # ---------- video area: video, poster grid (Movies/Series) or a series page ----------
     def refresh_poster_grid(self, items=None):
-        """Show what belongs in the video area. While nothing plays: Movies -> movie posters;
-        Series -> one poster per series, or the opened series' page; otherwise the video."""
+        """Show what belongs in the video area. While nothing plays: Movies -> movie posters,
+        or the opened movie's page; Series -> one poster per series, or the opened series' page;
+        otherwise the video."""
         mode = self.current_content_type
         if self.video_active or mode not in ("Movies", "Series"):
             self.show_video_area()
@@ -834,6 +855,10 @@ class IPTVPlayer(ctk.CTk):
         if mode == "Series" and self.open_series is not None:
             self._set_video_area(self.series_view)
             self.series_view.show(self.open_series, playing_url=self.last_played_url)
+            return
+        if mode == "Movies" and self.open_movie is not None:
+            self._set_video_area(self.movie_view)
+            self.movie_view.show(self.open_movie, last_played=self.open_movie.get("url") == self.last_played_url)
             return
         self._set_video_area(self.poster_grid)
         source = self.filtered_channels if items is None else items
@@ -846,10 +871,10 @@ class IPTVPlayer(ctk.CTk):
         self._set_video_area(self.video_label)
 
     def _set_video_area(self, widget):
-        """Pack exactly one of video_label / poster_grid / series_view in the video area."""
+        """Pack exactly one of video_label / poster_grid / series_view / movie_view in the video area."""
         if self._video_area_widget is widget:
             return
-        for other in (self.video_label, self.poster_grid, self.series_view):
+        for other in (self.video_label, self.poster_grid, self.series_view, self.movie_view):
             if other is not widget:
                 other.pack_forget()
         widget.pack(fill="both", expand=True)
@@ -862,10 +887,14 @@ class IPTVPlayer(ctk.CTk):
             self.open_series = item
             self.refresh_poster_grid()
         else:
-            self._play_channel(item)
+            self.show_movie_page(item)
 
     def close_series(self):
         self.open_series = None
+        self.refresh_poster_grid()
+
+    def close_movie(self):
+        self.open_movie = None
         self.refresh_poster_grid()
 
     def schedule_filter(self, event=None):
@@ -1487,6 +1516,7 @@ class IPTVPlayer(ctk.CTk):
         ch_frame.pack(side="left", fill="both", expand=True)
         self.channel_list = self.create_list_panel(ch_frame, "📺 " + T("Channels"), width=34)
         self.channel_list.bind("<Double-Button-1>", lambda e: self.play_selected())
+        self.channel_list.bind("<<ListboxSelect>>", self.on_channel_selected)
 
         self.player_frame = ctk.CTkFrame(self.main_container)
         self.player_frame.pack(side="left", fill="both", expand=True)
@@ -1498,9 +1528,13 @@ class IPTVPlayer(ctk.CTk):
         self.poster_grid = PosterGrid(self.player_frame, on_play=self.on_poster_clicked)
         self.series_view = SeriesView(self.player_frame, image_source=self.poster_grid,
                                       on_play=self._play_channel, on_back=self.close_series)
+        self.movie_view = MovieView(self.player_frame, image_source=self.poster_grid,
+                                    on_play=self._play_channel, on_back=self.close_movie,
+                                    run_on_ui=lambda f: self.safe_after(0, f))
         self.video_active = False
         self.stream_resolution = None    # (width, height) of the playing video, from VLC
         self.open_series = None          # Series mode: the series whose page is shown
+        self.open_movie = None           # Movies mode: the movie whose page is shown
         self.last_played_url = None      # marks the episode played last on the series page
         self._video_area_widget = self.video_label
 

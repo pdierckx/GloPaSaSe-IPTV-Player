@@ -297,6 +297,19 @@ TEXTS = {
     "Episode {number}": ("Folge {number}", "Episodio {number}", "Aflevering {number}"),
     "▶ Play": ("▶ Abspielen", "▶ Reproducir", "▶ Afspelen"),
     "● last played": ("● zuletzt gesehen", "● visto por última vez", "● laatst bekeken"),
+    # movie page
+    "◀ All movies": ("◀ Alle Filme", "◀ Todas las películas", "◀ Alle films"),
+    "▶ Play again": ("▶ Erneut abspielen", "▶ Volver a reproducir", "▶ Opnieuw afspelen"),
+    "Trailer": ("Trailer", "Tráiler", "Trailer"),
+    "Loading details…": ("Details werden geladen…", "Cargando detalles…", "Details laden…"),
+    "No details available": ("Keine Details verfügbar", "No hay detalles disponibles", "Geen details beschikbaar"),
+    "Details could not be loaded ({error})": ("Details konnten nicht geladen werden ({error})",
+                                              "No se pudieron cargar los detalles ({error})",
+                                              "Details konden niet geladen worden ({error})"),
+    "Director: {name}": ("Regie: {name}", "Director: {name}", "Regie: {name}"),
+    "Cast: {names}": ("Besetzung: {names}", "Reparto: {names}", "Cast: {names}"),
+    "{hours} h {minutes} min": ("{hours} Std. {minutes} Min.", "{hours} h {minutes} min", "{hours} u {minutes} min"),
+    "{minutes} min": ("{minutes} Min.", "{minutes} min", "{minutes} min"),
 
     # ---- country names (country selector)
     "Africa": ("Afrika", "África", "Afrika"), "Albania": ("Albanien", "Albania", "Albanië"),
