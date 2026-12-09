@@ -537,7 +537,8 @@ class IPTVPlayer(ctk.CTk):
         if code == i18n.get_language():
             return
         i18n.save_language(code)
-        self.reopen_with = (self.current_content_type, self.current_category, "settings")
+        self.reopen_with = (self.current_content_type, self.current_category,
+                            "settings_only" if self.settings_only else "settings")
         self.go_home()
 
     def stop_playback(self):
@@ -1145,7 +1146,15 @@ class IPTVPlayer(ctk.CTk):
         settings_win = ctk.CTkToplevel(self)
         settings_win.title("⚙️ " + T("Settings"))
         settings_win.geometry("700x740")
-        settings_win.transient(self)
+        if self.settings_only:
+            # Opened from the start screen: the player window stays hidden and closing
+            # Settings returns to the start screen.
+            close_settings = self.go_home
+            settings_win.protocol("WM_DELETE_WINDOW", close_settings)
+            settings_win.after(100, lambda: (settings_win.lift(), settings_win.focus_force()))
+        else:
+            close_settings = settings_win.destroy
+            settings_win.transient(self)
         settings_win.grab_set()
 
         ctk.CTkLabel(settings_win, text=T("Playlist & EPG Configuration"), font=ctk.CTkFont(size=18, weight="bold")).pack(pady=(20, 4))
@@ -1192,7 +1201,7 @@ class IPTVPlayer(ctk.CTk):
         self.build_bottom_bar_settings(settings_win)
         self.build_language_settings(settings_win)
 
-        ctk.CTkButton(settings_win, text=T("Close"), command=settings_win.destroy).pack(pady=10)
+        ctk.CTkButton(settings_win, text=T("Close"), command=close_settings).pack(pady=10)
 
     # ---------- Settings: countries in the playlist files ----------
     COUNTRY_COLUMNS = 4
@@ -1336,9 +1345,13 @@ class IPTVPlayer(ctk.CTk):
 
     # ====================== INIT ======================
     def __init__(self, initial_content="Live", initial_category="All", open_dialog=None):
-        """open_dialog: None, "settings" (opened right away) or "scheduler"
-        (opened once the playlist has loaded, since it lists the channels)."""
+        """open_dialog: None, "settings" (opened right away), "settings_only" (only the
+        Settings window, the player window stays hidden) or "scheduler" (opened once the
+        playlist has loaded, since it lists the channels)."""
         super().__init__()
+        self.settings_only = open_dialog == "settings_only"
+        if self.settings_only:
+            self.withdraw()               # before mainloop: CTk then keeps the window hidden
         self.initial_content = initial_content
         self.title(T("My IPTV Player"))
         self.geometry("2200x1200")
@@ -1397,7 +1410,7 @@ class IPTVPlayer(ctk.CTk):
         # The playlist for initial_content is loaded by set_content_type() in create_widgets().
         # Auto-loading last_playlist_path here as well raced with it: the slower (larger)
         # file could finish last and replace the channels of the chosen content type.
-        if open_dialog == "settings":
+        if open_dialog in ("settings", "settings_only"):
             self.after(300, self.open_settings)
         self.open_scheduler_when_loaded = open_dialog == "scheduler"
 
@@ -1613,7 +1626,7 @@ LAUNCH_OPTIONS = {
     "Series": ("Series", "All", None),
     "Favorites": ("Live", "Favorites", None),
     "Scheduling": ("Live", "All", "scheduler"),
-    "Settings": ("Live", "All", "settings"),
+    "Settings": ("Live", "All", "settings_only"),
 }
 # Launcher choices handled without leaving the start screen
 LAUNCHER_ACTIONS = {
