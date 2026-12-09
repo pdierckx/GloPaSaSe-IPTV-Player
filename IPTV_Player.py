@@ -1069,16 +1069,13 @@ class IPTVPlayer(ctk.CTk):
         self.is_fullscreen = False
         self.attributes("-fullscreen", False)
 
-        self.video_label.pack_forget()
-        for widget in self.winfo_children():
-            widget.pack_forget()
-
-        self.top_bar.pack(side="top", fill="x", padx=10, pady=8)
-        self.main_container.pack(fill="both", expand=True, padx=10, pady=5)
-        self.left_sidebar.pack(in_=self.main_container, side="left", fill="y", padx=(10, 10))
-        self.player_frame.pack(in_=self.main_container, side="left", fill="both", expand=True)
-        self.video_label.pack(in_=self.player_frame, fill="both", expand=True)
-        self.bottom_bar.pack(in_=self.player_frame, side="bottom", fill="x", padx=12, pady=12)
+        # Put back only what enter_fullscreen hid, in its original place and with the
+        # create_widgets options. (Forgetting every child of the window, as before, failed
+        # with AttributeError when the Controls window - a CTkToplevel - was open.)
+        self.top_bar.pack(side="top", fill="x", padx=10, pady=8, before=self.main_container)
+        self.left_sidebar.pack(side="left", fill="y", padx=(0, 10), before=self.player_frame)
+        # Before the video area: the bar keeps its height whatever the video area asks for
+        self.bottom_bar.pack(side="bottom", fill="x", padx=12, pady=12, before=self._video_area_widget)
 
         self.video_label.bind("<Double-Button-1>", self.on_video_double_click)
 
