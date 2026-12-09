@@ -16,6 +16,7 @@ import io
 
 from recording_scheduler import RecordingScheduler, get_vlc_path
 from epg import GUIDE, EPG_URL
+import playlist_updater
 from playlist_updater import PlaylistUpdater, classify, fetch_account_info, subscription_text
 from poster_grid import PosterGrid
 from series_view import SeriesView
@@ -1039,7 +1040,7 @@ class IPTVPlayer(ctk.CTk):
     def open_settings(self):
         settings_win = ctk.CTkToplevel(self)
         settings_win.title("⚙️ Settings")
-        settings_win.geometry("620x560")
+        settings_win.geometry("760x900")
         settings_win.transient(self)
         settings_win.grab_set()
 
@@ -1083,7 +1084,126 @@ class IPTVPlayer(ctk.CTk):
             self.url_entry.insert(0, self.last_playlist_path)
         self.epg_entry.insert(0, self.last_epg_path or EPG_URL)
 
+        self.build_country_settings(settings_win)
+
         ctk.CTkButton(settings_win, text="Close", command=settings_win.destroy).pack(pady=10)
+
+    # ---------- Settings: countries in the playlist files ----------
+    COUNTRY_COLUMNS = 4
+
+    def build_country_settings(self, parent):
+        """Checkboxes for the provider's countries; Apply saves the choice and rebuilds
+        Live/Movies/Series.m3u with it (one ~5 min download, in the background)."""
+        section = ctk.CTkFrame(parent)
+        section.pack(fill="both", expand=True, padx=30, pady=(0, 5))
+        ctk.CTkLabel(section, text="Countries in the playlists",
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 0))
+        active_label = ctk.CTkLabel(section, text="", text_color="#7fbf7f", anchor="w", justify="left",
+                                    wraplength=650)
+        active_label.pack(anchor="w", fill="x", padx=12)
+        boxes = ctk.CTkScrollableFrame(section, height=190, fg_color="#232323")
+        boxes.pack(fill="both", expand=True, padx=12, pady=6)
+        loading = ctk.CTkLabel(boxes, text="Loading the provider's countries…", text_color="gray")
+        loading.grid(row=0, column=0, sticky="w", padx=6, pady=6)
+        bottom = ctk.CTkFrame(section, fg_color="transparent")
+        bottom.pack(fill="x", padx=12, pady=(0, 8))
+        apply_btn = ctk.CTkButton(bottom, text="Apply & rebuild playlists", width=200, state="disabled",
+                                  command=lambda: self.apply_country_selection(variables, status, apply_btn,
+                                                                               active_label))
+        apply_btn.pack(side="left")
+        status = ctk.CTkLabel(bottom, text="", text_color="gray", anchor="w", justify="left", wraplength=430)
+        status.pack(side="left", padx=12, fill="x", expand=True)
+        variables = {}
+        self.show_active_countries(active_label)
+        if getattr(self, "_country_rebuild_running", False):
+            status.configure(text="Rebuilding the playlists… (about 5 minutes)")
+
+        def fetch():
+            try:
+                counts = playlist_updater.fetch_country_list()
+                error = None
+            except Exception as e:
+                counts, error = {}, e
+            self.safe_after(0, lambda: fill(counts, error))
+
+        def fill(counts, error):
+            if not boxes.winfo_exists():
+                return
+            loading.destroy()
+            selected = playlist_updater.selected_countries()
+            codes = set(counts) | selected
+            if error:
+                status.configure(text=f"Could not load the country list ({type(error).__name__}); "
+                                      f"only the chosen countries are shown.", text_color="#ffaa33")
+            # Chosen countries first, then by number of categories
+            ordered = sorted(codes, key=lambda c: (c not in selected, -counts.get(c, 0), c))
+            for i, code in enumerate(ordered):
+                var = tk.BooleanVar(value=code in selected)
+                variables[code] = var
+                text = playlist_updater.country_label(code)
+                if counts.get(code):
+                    text += f"  ({counts[code]})"
+                ctk.CTkCheckBox(boxes, text=text, variable=var, width=150, checkbox_width=18,
+                                checkbox_height=18).grid(row=i // self.COUNTRY_COLUMNS,
+                                                         column=i % self.COUNTRY_COLUMNS,
+                                                         sticky="w", padx=6, pady=3)
+            if not getattr(self, "_country_rebuild_running", False):
+                apply_btn.configure(state="normal")
+
+        threading.Thread(target=fetch, daemon=True).start()
+
+    def show_active_countries(self, label):
+        active, since = playlist_updater.active_countries()
+        text = "Active now: " + ", ".join(playlist_updater.country_label(c).replace("  ", " ") for c in sorted(active))
+        if since:
+            text += f"   (playlists built {since.replace('T', ' ')})"
+        selected = playlist_updater.selected_countries()
+        if selected != active:
+            text += "\nChosen, not built yet: " + ", ".join(sorted(selected))
+        try:
+            label.configure(text=text)
+        except tk.TclError:
+            pass
+
+    def apply_country_selection(self, variables, status, apply_btn, active_label):
+        chosen = {code for code, var in variables.items() if var.get()}
+        if not chosen:
+            status.configure(text="Choose at least one country.", text_color="#ff5555")
+            return
+        playlist_updater.save_selected_countries(chosen)
+        if chosen == playlist_updater.active_countries()[0]:
+            status.configure(text="These countries are already active.", text_color="gray")
+            self.show_active_countries(active_label)
+            return
+        apply_btn.configure(state="disabled")
+        status.configure(text="Rebuilding the playlists… (about 5 minutes; you can keep watching)",
+                         text_color="#00d4ff")
+        self.show_active_countries(active_label)
+        self._country_rebuild_running = True
+
+        def rebuild():
+            updater = playlist_updater.RUNNING or PlaylistUpdater()
+            updater.wait_until_idle()            # an hourly update may be running: then go after it
+            counts = updater.update_now(reason="country selection")
+            self.safe_after(0, lambda: done(counts))
+
+        def done(counts):
+            self._country_rebuild_running = False
+            try:
+                if counts:
+                    status.configure(text=f"Done: Live {counts['Live']}, Movies {counts['Movies']}, "
+                                          f"Series {counts['Series']}.", text_color="#7fbf7f")
+                else:
+                    status.configure(text="Rebuild failed; the previous playlists are kept. "
+                                          "It is retried at the next hourly check.", text_color="#ff5555")
+                apply_btn.configure(state="normal")
+            except tk.TclError:
+                pass                             # Settings was closed meanwhile
+            self.show_active_countries(active_label)
+            if counts:
+                self.set_content_type(self.current_content_type)   # reload the visible list
+
+        threading.Thread(target=rebuild, daemon=True).start()
 
     # ====================== INIT ======================
     def __init__(self, initial_content="Live", initial_category="All", open_dialog=None):

@@ -9,11 +9,11 @@ Usage:  python Filter_m3u.py [path-or-url-of-full-playlist]
 import sys
 import time
 
-from playlist_updater import COUNTRIES, update_playlists
+from playlist_updater import selected_countries, update_playlists
 
 if __name__ == "__main__":
     source = sys.argv[1] if len(sys.argv) > 1 else None
     started = time.time()
     counts = update_playlists(source=source)
-    print(f"Countries {sorted(COUNTRIES)}: Live {counts['Live']}, Movies {counts['Movies']}, "
+    print(f"Countries {sorted(selected_countries())}: Live {counts['Live']}, Movies {counts['Movies']}, "
           f"Series {counts['Series']} ({time.time() - started:.0f}s)")

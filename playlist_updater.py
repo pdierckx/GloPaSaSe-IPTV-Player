@@ -2,7 +2,8 @@
 
 The provider only offers one combined playlist (~430 MB, ~1.5M entries, slow server:
 ~5 min), so it is streamed, filtered on the fly and never stored whole. Entries are
-kept when their country (from the group-title or the name prefix) is in COUNTRIES,
+kept when their country (from the group-title or the name prefix) is one of the
+countries chosen in Settings (filter_settings.json; default COUNTRIES),
 and sorted by the stream URL path: /movie/... -> Movies, /series/... -> Series,
 anything else -> Live.
 
@@ -25,7 +26,8 @@ from urllib.parse import parse_qs, urlparse
 import series_catalog
 
 PROVIDER_CONF = "Provider.conf"
-COUNTRIES = {"BE", "NL", "UK", "US", "EN"}   # later: make this a setting
+COUNTRIES = {"BE", "NL", "UK", "US", "EN"}   # default when nothing is chosen in Settings
+FILTER_SETTINGS = "filter_settings.json"     # {"countries": chosen, "active_countries": used for the current files}
 OUTPUTS = {"Live": "Live.m3u", "Movies": "Movies.m3u", "Series": "Series.m3u"}
 MAX_AGE = {"Live": timedelta(days=7), "Movies": timedelta(days=1), "Series": timedelta(days=1)}
 CHECK_EVERY = timedelta(hours=1)             # how often the running app checks whether an update is due
@@ -133,8 +135,85 @@ def _replace(tmp, final, attempts=10):
             time.sleep(2)
 
 
-def update_playlists(source=None, countries=COUNTRIES, folder="."):
-    """Download (or read) the full playlist and rewrite the three filtered files. Returns counts per type."""
+# ---------------------------------------------------------------- country selection
+COUNTRY_NAMES = {
+    "AF": "Africa", "AL": "Albania", "AR": "Arabic", "AT": "Austria", "AU": "Australia", "BE": "Belgium",
+    "BG": "Bulgaria", "BR": "Brazil", "CA": "Canada", "CH": "Switzerland", "CZ": "Czechia", "DE": "Germany",
+    "DK": "Denmark", "EN": "English", "ES": "Spain", "FI": "Finland", "FR": "France", "GR": "Greece",
+    "HR": "Croatia", "HU": "Hungary", "IN": "India", "IR": "Iran", "IS": "Iceland", "IT": "Italy",
+    "JP": "Japan", "LAT": "Latino", "NL": "Netherlands", "NO": "Norway", "NZ": "New Zealand",
+    "PH": "Philippines", "PK": "Pakistan", "PL": "Poland", "PT": "Portugal", "QC": "Québec", "RO": "Romania",
+    "RU": "Russia", "SCA": "Scandinavia", "SE": "Sweden", "TR": "Turkey", "UK": "United Kingdom",
+    "UKR": "Ukraine", "US": "United States",
+}
+
+
+def _read_filter_settings(folder="."):
+    try:
+        with open(os.path.join(folder, FILTER_SETTINGS), "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _write_filter_settings(data, folder="."):
+    path = os.path.join(folder, FILTER_SETTINGS)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+    _replace(path + ".tmp", path)
+
+
+def selected_countries(folder="."):
+    """Countries chosen in Settings (the default set until something is saved)."""
+    return set(_read_filter_settings(folder).get("countries") or COUNTRIES)
+
+
+def active_countries(folder="."):
+    """(countries the current playlist files were built with, when) - before this setting
+    existed the files were built with the default COUNTRIES."""
+    data = _read_filter_settings(folder)
+    return set(data.get("active_countries") or COUNTRIES), data.get("active_since")
+
+
+def save_selected_countries(countries, folder="."):
+    data = _read_filter_settings(folder)
+    data["countries"] = sorted(countries)
+    _write_filter_settings(data, folder)
+
+
+def _mark_active(countries, folder="."):
+    data = _read_filter_settings(folder)
+    data["active_countries"] = sorted(countries)
+    data["active_since"] = datetime.now().isoformat(timespec="minutes")
+    _write_filter_settings(data, folder)
+
+
+def fetch_country_list():
+    """{country code: number of provider categories} from the live, movie and series
+    category lists (three small API calls, ~3 s). Categories without a code are not counted."""
+    import requests
+    host, user, password = read_provider_login()
+    counts = Counter()
+    for action in ("get_live_categories", "get_vod_categories", "get_series_categories"):
+        response = requests.get(f"{host}/player_api.php", timeout=60, headers={"User-Agent": "IPTV-Player"},
+                                params={"username": user, "password": password, "action": action})
+        response.raise_for_status()
+        for category in response.json() or []:
+            code = country_of(category.get("category_name", ""))
+            if code:
+                counts[code] += 1
+    return counts
+
+
+def country_label(code):
+    name = COUNTRY_NAMES.get(code)
+    return f"{code}  {name}" if name else code
+
+
+def update_playlists(source=None, countries=None, folder="."):
+    """Download (or read) the full playlist and rewrite the three filtered files with the
+    entries of these countries (default: the ones chosen in Settings). Returns counts per type."""
+    countries = set(countries or selected_countries(folder))
     source = source or read_provider_url()
     finals = {kind: os.path.join(folder, name) for kind, name in OUTPUTS.items()}
     temps = {kind: path + ".tmp" for kind, path in finals.items()}
@@ -172,7 +251,11 @@ def update_playlists(source=None, countries=COUNTRIES, folder="."):
         if counts[kind]:                      # never replace a playlist with an empty one
             _replace(temps[kind], finals[kind])
         else:
-            os.remove(temps[kind])
+            # Nothing of this type for these countries: an empty file, not the old countries' list
+            with open(temps[kind], "w", encoding="utf-8", newline="\n") as f:
+                f.write("#EXTM3U\n")
+            _replace(temps[kind], finals[kind])
+    _mark_active(countries, folder)
     return counts
 
 
@@ -263,14 +346,20 @@ def update_series_info(folder="."):
 
 # ---------------------------------------------------------------- scheduling
 def due_types(folder=".", now=None):
-    """Content types whose playlist is missing or older than its MAX_AGE."""
+    """Content types whose playlist is missing or older than its MAX_AGE (all of them when
+    the chosen countries differ from the ones the files were built with)."""
     now = now or time.time()
+    if selected_countries(folder) != active_countries(folder)[0]:
+        return list(OUTPUTS)
     due = []
     for kind, name in OUTPUTS.items():
         path = os.path.join(folder, name)
         if not os.path.exists(path) or now - os.path.getmtime(path) > MAX_AGE[kind].total_seconds():
             due.append(kind)
     return due
+
+
+RUNNING = None      # the app's PlaylistUpdater, so Settings can ask it for an update
 
 
 class PlaylistUpdater:
@@ -284,6 +373,8 @@ class PlaylistUpdater:
         self._lock = threading.Lock()
 
     def start(self):
+        global RUNNING
+        RUNNING = self
         threading.Thread(target=self._run, name="PlaylistUpdater", daemon=True).start()
 
     def _run(self):
@@ -296,9 +387,11 @@ class PlaylistUpdater:
             time.sleep(CHECK_EVERY.total_seconds())
 
     def update_now(self, reason="manual"):
+        """Download and rebuild the playlists now. Returns the counts, or None when it failed
+        or another update was already running."""
         with self._lock:
             if self.busy:
-                return
+                return None
             self.busy = True
         started = datetime.now()
         self._message("Updating Playlists", f"Downloading the provider playlist ({reason} due)…")
@@ -311,10 +404,21 @@ class PlaylistUpdater:
                           f"Live {counts['Live']}, Movies {counts['Movies']}, Series {counts['Series']} "
                           f"in {seconds // 60}m{seconds % 60:02d}s.\n"
                           f"Reopen Live / Movies / Series to see the new lists.")
+            return counts
         except Exception as e:
             self._message("Playlist Update Failed", f"{e}\nThe current playlists are kept.")
+            return None
         finally:
             self.busy = False
+
+    def wait_until_idle(self, timeout=None):
+        """Wait for a running update to finish (True) or the timeout to pass (False)."""
+        end = None if timeout is None else time.time() + timeout
+        while self.busy:
+            if end is not None and time.time() > end:
+                return False
+            time.sleep(1)
+        return True
 
     def _update_series_info(self):
         """Series covers/details; a failure only means episode images are used as posters."""
