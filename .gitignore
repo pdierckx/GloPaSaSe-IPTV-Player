@@ -21,3 +21,8 @@ Recordings/
 # Python
 __pycache__/
 *.pyc
+
+# Personal state that changes while the player is used:
+# last opened playlist/EPG, and app settings such as the bottom bar button style
+last_playlist.json
+app_settings.json
