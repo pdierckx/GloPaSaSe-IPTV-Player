@@ -11,10 +11,10 @@ import tkinter as tk
 import customtkinter as ctk
 
 from i18n import T
+from theme import C
 
 MAX_ROWS = 300            # rows put in the list; more matches only show the count
 VISIBLE_ROWS = 12
-LIST_BG = "#2b2b2b"
 
 
 class SearchCombo(ctk.CTkFrame):
@@ -33,12 +33,12 @@ class SearchCombo(ctk.CTkFrame):
         self.popup = tk.Toplevel(self)
         self.popup.withdraw()
         self.popup.overrideredirect(True)
-        box = tk.Frame(self.popup, bg=LIST_BG, highlightthickness=1, highlightbackground="#555555")
+        box = tk.Frame(self.popup, bg=C.panel, highlightthickness=1, highlightbackground=C.border)
         box.pack(fill="both", expand=True)
-        self.count_label = tk.Label(box, text="", bg=LIST_BG, fg="#999999", anchor="w", font=("Segoe UI", 9))
+        self.count_label = tk.Label(box, text="", bg=C.panel, fg=C.text_muted, anchor="w", font=("Segoe UI", 9))
         self.count_label.pack(side="bottom", fill="x", padx=6)
-        self.listbox = tk.Listbox(box, height=VISIBLE_ROWS, bg=LIST_BG, fg="white", relief="flat", bd=0,
-                                  selectbackground="#1f6aa5", selectforeground="white", activestyle="none",
+        self.listbox = tk.Listbox(box, height=VISIBLE_ROWS, bg=C.panel, fg=C.text, relief="flat", bd=0,
+                                  selectbackground=C.accent, selectforeground=C.accent_text, activestyle="none",
                                   highlightthickness=0, font=("Segoe UI", 11), exportselection=False,
                                   takefocus=0)
         scrollbar = tk.Scrollbar(box, command=self.listbox.yview)

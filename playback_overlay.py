@@ -12,6 +12,7 @@ import tkinter as tk
 import customtkinter as ctk
 
 from i18n import T
+from theme import C
 
 BG = "#141414"
 HEIGHT = 118
@@ -56,8 +57,8 @@ class PlaybackOverlay(tk.Toplevel):
         self.elapsed_label = ctk.CTkLabel(bar, text="0:00", width=70, fg_color=BG, text_color="#dddddd")
         self.elapsed_label.pack(side="left")
         self.slider = ctk.CTkSlider(bar, from_=0, to=1000, number_of_steps=1000, height=18,
-                                    fg_color="#3a3a3a", progress_color="#1f6aa5", button_color="#00d4ff",
-                                    button_hover_color="#66e5ff", bg_color=BG, command=self._on_drag)
+                                    fg_color="#3a3a3a", progress_color=C.accent, button_color=C.highlight,
+                                    button_hover_color=C.highlight_hover, bg_color=BG, command=self._on_drag)
         self.slider.set(0)
         self.slider.pack(side="left", fill="x", expand=True, padx=8)
         self.slider.bind("<ButtonRelease-1>", self._on_release)
@@ -71,7 +72,7 @@ class PlaybackOverlay(tk.Toplevel):
         ctk.CTkButton(buttons, text=f"⏪ {SKIP_SECONDS} s", command=lambda: self.skip(-SKIP_SECONDS),
                       **style).pack(side="left", padx=6)
         self.play_button = ctk.CTkButton(buttons, text="⏸ " + T("Pause"), command=self.toggle_play,
-                                         **{**style, "width": 140, "fg_color": "#1f6aa5", "hover_color": "#2b7fc0"})
+                                         **{**style, "width": 140, "fg_color": C.accent, "hover_color": C.accent_hover})
         self.play_button.pack(side="left", padx=6)
         ctk.CTkButton(buttons, text=f"{SKIP_SECONDS} s ⏩", command=lambda: self.skip(SKIP_SECONDS),
                       **style).pack(side="left", padx=6)

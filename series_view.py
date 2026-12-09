@@ -7,16 +7,16 @@ import tkinter as tk
 
 import customtkinter as ctk
 
-from poster_grid import BG, POSTER_H, POSTER_W, display_title
+from poster_grid import POSTER_H, POSTER_W, display_title
 from series_catalog import parse_episode
 from i18n import T
+from theme import C
 
-LIST_BG = "#2b2b2b"
 
 
 class SeriesView(ctk.CTkFrame):
     def __init__(self, master, image_source, on_play, on_back, **kwargs):
-        super().__init__(master, fg_color=BG, **kwargs)
+        super().__init__(master, fg_color=C.surface, **kwargs)
         self.image_source = image_source      # PosterGrid: shared image loading/cache
         self.on_play = on_play
         self.on_back = on_back
@@ -39,12 +39,12 @@ class SeriesView(ctk.CTkFrame):
         side = ctk.CTkFrame(body, fg_color="transparent", width=330)
         side.pack(side="left", fill="y", padx=(0, 16))
         side.pack_propagate(False)
-        self.cover_label = tk.Label(side, image=self._placeholder, bg=BG, bd=0)
+        self.cover_label = tk.Label(side, image=self._placeholder, bg=C.surface, bd=0)
         self.cover_label.pack(anchor="nw", pady=(4, 10))
         self.meta_label = ctk.CTkLabel(side, text="", font=ctk.CTkFont(size=13, weight="bold"),
-                                       text_color="#00d4ff", anchor="w", justify="left", wraplength=320)
+                                       text_color=C.highlight, anchor="w", justify="left", wraplength=320)
         self.meta_label.pack(anchor="w", fill="x")
-        self.plot_label = ctk.CTkLabel(side, text="", font=ctk.CTkFont(size=12), text_color="#cccccc",
+        self.plot_label = ctk.CTkLabel(side, text="", font=ctk.CTkFont(size=12), text_color=C.text_soft,
                                        anchor="nw", justify="left", wraplength=320)
         self.plot_label.pack(anchor="w", fill="x", pady=(8, 0))
 
@@ -55,18 +55,18 @@ class SeriesView(ctk.CTkFrame):
         self.season_bar = ctk.CTkScrollableFrame(episodes, orientation="horizontal", height=34,
                                                  fg_color="transparent")
         self.season_bar.pack(fill="x", pady=(0, 8))
-        box = tk.Frame(episodes, bg=LIST_BG, highlightthickness=1, highlightbackground="#444444")
+        box = tk.Frame(episodes, bg=C.panel, highlightthickness=1, highlightbackground=C.border)
         box.pack(fill="both", expand=True)
-        self.episode_list = tk.Listbox(box, bg=LIST_BG, fg="white", selectbackground="#1f6aa5",
-                                       selectforeground="white", font=("Segoe UI", 12), relief="flat", bd=0,
+        self.episode_list = tk.Listbox(box, bg=C.panel, fg=C.text, selectbackground=C.accent,
+                                       selectforeground=C.accent_text, font=("Segoe UI", 12), relief="flat", bd=0,
                                        activestyle="none", highlightthickness=0, exportselection=False)
-        scrollbar = ctk.CTkScrollbar(box, command=self.episode_list.yview, fg_color=LIST_BG)
+        scrollbar = ctk.CTkScrollbar(box, command=self.episode_list.yview, fg_color=C.panel)
         self.episode_list.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y", pady=4)
         self.episode_list.pack(side="left", fill="both", expand=True, padx=(10, 0), pady=6)
         self.episode_list.bind("<ButtonRelease-1>", self._play_selected)
         self.episode_list.bind("<Return>", self._play_selected)
-        ctk.CTkLabel(episodes, text=T("Click an episode to play it"), text_color="gray",
+        ctk.CTkLabel(episodes, text=T("Click an episode to play it"), text_color=C.text_muted,
                      font=ctk.CTkFont(size=11)).pack(anchor="w", pady=(4, 0))
 
     # ---------- public ----------
@@ -103,7 +103,8 @@ class SeriesView(ctk.CTkFrame):
     def select_season(self, season):
         self.season = season
         for s, button in self._season_buttons.items():
-            button.configure(fg_color="#1f6aa5" if s == season else "#3a3a3a")
+            button.configure(fg_color=C.accent if s == season else C.button,
+                             text_color=C.accent_text if s == season else C.text)
         self.season_episodes = [ep for ep in self.series["episodes"] if parse_episode(ep)[1] == season]
         self.episode_list.delete(0, tk.END)
         labels = []
@@ -129,7 +130,8 @@ class SeriesView(ctk.CTkFrame):
         self._season_buttons = {}
         for season in self.series["seasons"]:
             text = T("Season {number}", number=season) if season else T("Episodes")
-            button = ctk.CTkButton(self.season_bar, text=text, width=90, height=30, fg_color="#3a3a3a",
+            button = ctk.CTkButton(self.season_bar, text=text, width=90, height=30, fg_color=C.button,
+                                   hover_color=C.button_hover, text_color=C.text,
                                    command=lambda s=season: self.select_season(s))
             button.pack(side="left", padx=(0, 6))
             self._season_buttons[season] = button

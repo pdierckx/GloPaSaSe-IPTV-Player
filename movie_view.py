@@ -12,8 +12,9 @@ import webbrowser
 import customtkinter as ctk
 
 from i18n import T
+from theme import C
 from playlist_updater import fetch_movie_info, movie_stream_id
-from poster_grid import BG, POSTER_H, POSTER_W, display_title
+from poster_grid import POSTER_H, POSTER_W, display_title
 
 TEXT_WIDTH = 760          # wraplength of the details next to the cover
 MAX_CAST = 8              # names shown from the cast list
@@ -59,7 +60,7 @@ def _cast(info):
 
 class MovieView(ctk.CTkFrame):
     def __init__(self, master, image_source, on_play, on_back, run_on_ui, **kwargs):
-        super().__init__(master, fg_color=BG, **kwargs)
+        super().__init__(master, fg_color=C.surface, **kwargs)
         self.image_source = image_source      # PosterGrid: shared image loading/cache
         self.on_play = on_play
         self.on_back = on_back
@@ -76,18 +77,18 @@ class MovieView(ctk.CTkFrame):
 
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=12, pady=(0, 10))
-        self.cover_label = tk.Label(body, image=self._placeholder, bg=BG, bd=0)
+        self.cover_label = tk.Label(body, image=self._placeholder, bg=C.surface, bd=0)
         self.cover_label.pack(side="left", anchor="n", padx=(0, 20), pady=4)
 
         details = ctk.CTkFrame(body, fg_color="transparent")
         details.pack(side="left", fill="both", expand=True)
         self.meta_label = ctk.CTkLabel(details, text="", font=ctk.CTkFont(size=14, weight="bold"),
-                                       text_color="#00d4ff", anchor="w", justify="left", wraplength=TEXT_WIDTH)
+                                       text_color=C.highlight, anchor="w", justify="left", wraplength=TEXT_WIDTH)
         self.meta_label.pack(anchor="w", fill="x", pady=(4, 0))
-        self.people_label = ctk.CTkLabel(details, text="", font=ctk.CTkFont(size=12), text_color="#aaaaaa",
+        self.people_label = ctk.CTkLabel(details, text="", font=ctk.CTkFont(size=12), text_color=C.text_muted,
                                          anchor="w", justify="left", wraplength=TEXT_WIDTH)
         self.people_label.pack(anchor="w", fill="x", pady=(6, 0))
-        self.plot_label = ctk.CTkLabel(details, text="", font=ctk.CTkFont(size=13), text_color="#dddddd",
+        self.plot_label = ctk.CTkLabel(details, text="", font=ctk.CTkFont(size=13), text_color=C.text_soft,
                                        anchor="nw", justify="left", wraplength=TEXT_WIDTH)
         self.plot_label.pack(anchor="w", fill="x", pady=(12, 0))
 
@@ -98,8 +99,9 @@ class MovieView(ctk.CTkFrame):
                                          command=lambda: self.movie and self.on_play(self.movie))
         self.play_button.pack(side="left")
         self.trailer_button = ctk.CTkButton(buttons, text="🎬 " + T("Trailer"), width=130, height=40,
-                                            fg_color="#3a3a3a", command=self._open_trailer)
-        self.status_label = ctk.CTkLabel(details, text="", text_color="gray", font=ctk.CTkFont(size=11))
+                                            fg_color=C.button, hover_color=C.button_hover,
+                                            text_color=C.text, command=self._open_trailer)
+        self.status_label = ctk.CTkLabel(details, text="", text_color=C.text_muted, font=ctk.CTkFont(size=11))
         self.status_label.pack(anchor="w", pady=(8, 0))
 
     # ---------- public ----------

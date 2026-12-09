@@ -16,7 +16,6 @@ DEFAULT = "en"
 # English text -> (German, Spanish, Dutch)
 TEXTS = {
     # ---- start screen
-    "My IPTV Player": ("Mein IPTV-Player", "Mi reproductor IPTV", "Mijn IPTV-speler"),
     "PREMIUM PLAYER": ("PREMIUM-PLAYER", "REPRODUCTOR PREMIUM", "PREMIUM SPELER"),
     "Settings": ("Einstellungen", "Ajustes", "Instellingen"),
     "Exit": ("Beenden", "Salir", "Afsluiten"),
@@ -259,6 +258,11 @@ TEXTS = {
     "Load Playlist & EPG Now": ("Wiedergabeliste & EPG jetzt laden", "Cargar lista y EPG ahora", "Afspeellijst & EPG nu laden"),
     "Close": ("Schließen", "Cerrar", "Sluiten"),
     "Language": ("Sprache", "Idioma", "Taal"),
+    "Theme": ("Design", "Tema", "Thema"),
+    "Dark": ("Dunkel", "Oscuro", "Donker"),
+    "Light": ("Hell", "Claro", "Licht"),
+    "Midnight": ("Mitternacht", "Medianoche", "Middernacht"),
+    "Cinema": ("Kino", "Cine", "Bioscoop"),
     "Countries in the playlists": ("Länder in den Wiedergabelisten", "Países en las listas", "Landen in de afspeellijsten"),
     "Choose countries…": ("Länder auswählen…", "Elegir países…", "Landen kiezen…"),
     "Country selection": ("Länderauswahl", "Selección de países", "Landenkeuze"),

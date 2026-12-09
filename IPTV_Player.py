@@ -22,6 +22,8 @@ from poster_grid import PosterGrid, display_title
 from playback_overlay import PlaybackOverlay
 from date_picker import DatePicker
 from search_combo import SearchCombo
+import theme
+from theme import C
 from series_view import SeriesView
 from movie_view import MovieView
 from series_catalog import group_series
@@ -82,8 +84,7 @@ def cancel_pending_afters(widget):
         except tk.TclError:
             pass
 
-ctk.set_appearance_mode("dark")
-ctk.set_default_color_theme("blue")
+theme.load()
 
 
 class IPTVPlayer(ctk.CTk):
@@ -301,9 +302,9 @@ class IPTVPlayer(ctk.CTk):
         # Highlight the selected button and dim others
         for btn_type, btn in self.content_buttons.items():
             if btn_type == content_type:
-                btn.configure(fg_color="#1f6aa5")
+                btn.configure(fg_color=C.accent, hover_color=C.accent_hover, text_color=C.accent_text)
             else:
-                btn.configure(fg_color="#2a2a2a")
+                btn.configure(fg_color=C.inactive, hover_color=C.inactive_hover, text_color=C.text)
 
         # Based on the button pressed, load the appropriate M3U file
         m3u_file_mapping = {
@@ -599,11 +600,34 @@ class IPTVPlayer(ctk.CTk):
             side="left", padx=12, pady=10)
 
     def change_language(self, code):
-        """Save the language and rebuild the player in it: main() opens a new player window
-        in the same mode and category, with Settings open again."""
+        """Save the language and rebuild the player in it."""
         if code == i18n.get_language():
             return
         i18n.save_language(code)
+        self.rebuild_with_settings()
+
+    # ---------- colour theme ----------
+    def build_theme_settings(self, parent):
+        section = ctk.CTkFrame(parent)
+        section.pack(fill="x", padx=30, pady=(0, 8))
+        ctk.CTkLabel(section, text=T("Theme"),
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(side="left", padx=12, pady=10)
+        names = {T(name): name for name in theme.THEMES}       # shown name -> theme key
+        choice = ctk.StringVar(value=T(C.name))
+        ctk.CTkSegmentedButton(section, values=list(names), variable=choice,
+                               command=lambda name: self.change_theme(names[name])).pack(
+            side="left", padx=12, pady=10)
+
+    def change_theme(self, name):
+        """Save the theme and rebuild the player in it (widgets take their colours when created)."""
+        if name == C.name:
+            return
+        theme.save_theme(name)
+        self.rebuild_with_settings()
+
+    def rebuild_with_settings(self):
+        """main() opens a new player window in the same mode and category, with Settings
+        open again (after a language or theme change)."""
         self.reopen_with = (self.current_content_type, self.current_category,
                             "settings_only" if self.settings_only else "settings")
         self.go_home()
@@ -690,14 +714,14 @@ class IPTVPlayer(ctk.CTk):
         modal.title(T("EPG - {channel}", channel=channel["name"]))
         modal.geometry("900x700")
         modal.transient(self)
-        text = tk.Text(modal, wrap="word", font=("Segoe UI", 11), bg="#2b2b2b", fg="white",
+        text = tk.Text(modal, wrap="word", font=("Segoe UI", 11), bg=C.panel, fg=C.text,
                        relief="flat", padx=15, pady=10, highlightthickness=0)
         text.pack(fill="both", expand=True, padx=15, pady=15)
-        text.tag_configure("day", font=("Segoe UI", 13, "bold"), foreground="#00d4ff", spacing1=12, spacing3=4)
-        text.tag_configure("time", font=("Consolas", 11), foreground="#bbbbbb")
+        text.tag_configure("day", font=("Segoe UI", 13, "bold"), foreground=C.highlight, spacing1=12, spacing3=4)
+        text.tag_configure("time", font=("Consolas", 11), foreground=C.text_muted)
         text.tag_configure("title", font=("Segoe UI", 11, "bold"))
-        text.tag_configure("now", background="#1f6aa5")
-        text.tag_configure("desc", foreground="#aaaaaa", lmargin1=110, lmargin2=110, spacing3=6)
+        text.tag_configure("now", background=C.accent, foreground=C.accent_text)
+        text.tag_configure("desc", foreground=C.text_muted, lmargin1=110, lmargin2=110, spacing3=6)
 
         now = datetime.now(timezone.utc)
         last_day = None
@@ -733,7 +757,7 @@ class IPTVPlayer(ctk.CTk):
         canvas_frame = ctk.CTkFrame(modal)
         canvas_frame.pack(fill="both", expand=True, padx=15, pady=10)
 
-        self.epg_canvas = tk.Canvas(canvas_frame, bg="#1e1e1e", height=350)
+        self.epg_canvas = tk.Canvas(canvas_frame, bg=C.surface, height=350)
         self.epg_canvas.pack(fill="both", expand=True)
 
         hbar = tk.Scrollbar(canvas_frame, orient="horizontal", command=self.epg_canvas.xview)
@@ -746,7 +770,7 @@ class IPTVPlayer(ctk.CTk):
         canvas.delete("all")
         programs = GUIDE.upcoming(channel)
         if not programs:
-            canvas.create_text(590, 190, text=T("No EPG data available"), fill="white", font=("Arial", 14))
+            canvas.create_text(590, 190, text=T("No EPG data available"), fill=C.text, font=("Arial", 14))
             return
 
         local_now = datetime.now()
@@ -763,7 +787,7 @@ class IPTVPlayer(ctk.CTk):
         tick = first_tick
         while tick <= end_time:
             x = (tick - start_time).total_seconds() / 60 * px_per_min
-            canvas.create_text(x, 25, text=tick.strftime("%H:%M"), fill="#bbbbbb", font=("Consolas", 10), anchor="n")
+            canvas.create_text(x, 25, text=tick.strftime("%H:%M"), fill=C.text_muted, font=("Consolas", 10), anchor="n")
             tick += timedelta(minutes=30)
 
         now_x = int((local_now - start_time).total_seconds() / 60) * px_per_min
@@ -781,16 +805,16 @@ class IPTVPlayer(ctk.CTk):
             bar_width = max(4, bar_end_x - bar_start_x)
 
             is_current = prog_start <= local_now < prog_stop
-            color = "#4a9eff" if is_current else "#2c6eb0"
+            color = C.accent_hover if is_current else C.accent
             canvas.create_rectangle(bar_start_x, y, bar_start_x + bar_width, y + bar_height,
-                                    fill=color, outline="#555555", width=2)
+                                    fill=color, outline=C.border, width=2)
             if bar_width > 60:  # only label bars wide enough for text
                 max_chars = max(4, (bar_width - 20) // 8)
                 title = p.title if len(p.title) <= max_chars else p.title[:max_chars - 1] + "…"
-                canvas.create_text(bar_start_x + 12, y + 24, text=title, fill="white",
+                canvas.create_text(bar_start_x + 12, y + 24, text=title, fill=C.accent_text,
                                    font=("Arial", 10, "bold"), anchor="w")
                 canvas.create_text(bar_start_x + 12, y + 52, text=f"{prog_start:%H:%M} — {prog_stop:%H:%M}",
-                                   fill="#dddddd", font=("Consolas", 9), anchor="w")
+                                   fill=C.accent_text, font=("Consolas", 9), anchor="w")
         canvas.xview_moveto(0)
 
     def parse_and_show_channels(self, m3u_text):
@@ -823,25 +847,26 @@ class IPTVPlayer(ctk.CTk):
             self.open_scheduler_when_loaded = False
             self.show_scheduler()
 
-    # Shared look of the Categories and Channels lists
-    LIST_STYLE = dict(
-        bg="#2b2b2b", fg="white",
-        selectbackground="#1f6aa5", selectforeground="white",
-        font=("Segoe UI", 11),
-        relief="flat", bd=0, activestyle="none", highlightthickness=0,
-        exportselection=False,  # keep each list's selection when the other one is clicked
-    )
+    @staticmethod
+    def list_style():
+        """Shared look of the Categories and Channels lists, in the active theme."""
+        return dict(
+            bg=C.panel, fg=C.text,
+            selectbackground=C.accent, selectforeground=C.accent_text,
+            font=("Segoe UI", 11),
+            relief="flat", bd=0, activestyle="none", highlightthickness=0,
+            exportselection=False,  # keep each list's selection when the other one is clicked
+        )
 
     def create_list_panel(self, parent, title, width):
-        """A titled, scrollable tk.Listbox in the shared LIST_STYLE."""
+        """A titled, scrollable tk.Listbox in the shared list_style()."""
         title_label = ctk.CTkLabel(parent, text=title, font=ctk.CTkFont(size=15, weight="bold"))
         title_label.pack(anchor="w", pady=(0, 8))
         # Bordered box in the list colour, so the text gets some inner padding
-        box = tk.Frame(parent, bg=self.LIST_STYLE["bg"],
-                       highlightthickness=1, highlightbackground="#444444")
+        box = tk.Frame(parent, bg=C.panel, highlightthickness=1, highlightbackground=C.border)
         box.pack(fill="both", expand=True, pady=5)
-        listbox = tk.Listbox(box, width=width, height=28, **self.LIST_STYLE)
-        scrollbar = ctk.CTkScrollbar(box, command=listbox.yview, fg_color=self.LIST_STYLE["bg"])
+        listbox = tk.Listbox(box, width=width, height=28, **self.list_style())
+        scrollbar = ctk.CTkScrollbar(box, command=listbox.yview, fg_color=C.panel)
         listbox.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y", pady=4)
         listbox.pack(side="left", fill="both", expand=True, padx=(8, 0), pady=4)
@@ -1283,7 +1308,7 @@ class IPTVPlayer(ctk.CTk):
     def open_settings(self):
         settings_win = ctk.CTkToplevel(self)
         settings_win.title("⚙️ " + T("Settings"))
-        settings_win.geometry("700x740")
+        settings_win.geometry("700x800")
         if self.settings_only:
             # Opened from the start screen: the player window stays hidden and closing
             # Settings returns to the start screen.
@@ -1296,14 +1321,14 @@ class IPTVPlayer(ctk.CTk):
         settings_win.grab_set()
 
         ctk.CTkLabel(settings_win, text=T("Playlist & EPG Configuration"), font=ctk.CTkFont(size=18, weight="bold")).pack(pady=(20, 4))
-        account_label = ctk.CTkLabel(settings_win, text=T("Subscription: checking…"), text_color="gray")
+        account_label = ctk.CTkLabel(settings_win, text=T("Subscription: checking…"), text_color=C.text_muted)
         account_label.pack(pady=(0, 6))
 
         def fetch_account():
             try:
                 text, colour = subscription_text(fetch_account_info())
             except Exception as e:
-                text, colour = T("Subscription: unknown ({error})", error=type(e).__name__), "gray"
+                text, colour = T("Subscription: unknown ({error})", error=type(e).__name__), C.text_muted
             self.safe_after(0, lambda: account_label.winfo_exists() and
                             account_label.configure(text=text, text_color=colour))
         threading.Thread(target=fetch_account, daemon=True).start()
@@ -1338,6 +1363,7 @@ class IPTVPlayer(ctk.CTk):
         self.build_country_settings(settings_win)
         self.build_bottom_bar_settings(settings_win)
         self.build_language_settings(settings_win)
+        self.build_theme_settings(settings_win)
 
         ctk.CTkButton(settings_win, text=T("Close"), command=close_settings).pack(pady=10)
 
@@ -1351,7 +1377,7 @@ class IPTVPlayer(ctk.CTk):
         section.pack(fill="x", padx=30, pady=(0, 8))
         ctk.CTkLabel(section, text=T("Countries in the playlists"),
                      font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 0))
-        active_label = ctk.CTkLabel(section, text="", text_color="#7fbf7f", anchor="w", justify="left",
+        active_label = ctk.CTkLabel(section, text="", text_color=C.ok, anchor="w", justify="left",
                                     wraplength=600)
         active_label.pack(anchor="w", fill="x", padx=12)
         self.show_active_countries(active_label)
@@ -1371,12 +1397,12 @@ class IPTVPlayer(ctk.CTk):
         section.pack(fill="both", expand=True, padx=15, pady=15)
         ctk.CTkLabel(section, text=T("Countries in the playlists"),
                      font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 0))
-        active_label = ctk.CTkLabel(section, text="", text_color="#7fbf7f", anchor="w", justify="left",
+        active_label = ctk.CTkLabel(section, text="", text_color=C.ok, anchor="w", justify="left",
                                     wraplength=650)
         active_label.pack(anchor="w", fill="x", padx=12)
-        boxes = ctk.CTkScrollableFrame(section, height=300, fg_color="#232323")
+        boxes = ctk.CTkScrollableFrame(section, height=300, fg_color=C.panel_alt)
         boxes.pack(fill="both", expand=True, padx=12, pady=6)
-        loading = ctk.CTkLabel(boxes, text=T("Loading the provider's countries…"), text_color="gray")
+        loading = ctk.CTkLabel(boxes, text=T("Loading the provider's countries…"), text_color=C.text_muted)
         loading.grid(row=0, column=0, sticky="w", padx=6, pady=6)
         bottom = ctk.CTkFrame(section, fg_color="transparent")
         bottom.pack(fill="x", padx=12, pady=(0, 8))
@@ -1385,7 +1411,7 @@ class IPTVPlayer(ctk.CTk):
                                       variables, status, apply_btn, (active_label, settings_active_label)))
         apply_btn.pack(side="left")
         ctk.CTkButton(bottom, text=T("Close"), width=80, command=win.destroy).pack(side="right")
-        status = ctk.CTkLabel(bottom, text="", text_color="gray", anchor="w", justify="left", wraplength=430)
+        status = ctk.CTkLabel(bottom, text="", text_color=C.text_muted, anchor="w", justify="left", wraplength=430)
         status.pack(side="left", padx=12, fill="x", expand=True)
         variables = {}
         self.show_active_countries(active_label)
@@ -1408,7 +1434,7 @@ class IPTVPlayer(ctk.CTk):
             codes = set(counts) | selected
             if error:
                 status.configure(text=T("Could not load the country list ({error}); only the chosen countries are shown.",
-                                        error=type(error).__name__), text_color="#ffaa33")
+                                        error=type(error).__name__), text_color=C.warn)
             # Chosen countries first, then by number of categories
             ordered = sorted(codes, key=lambda c: (c not in selected, -counts.get(c, 0), c))
             for i, code in enumerate(ordered):
@@ -1444,16 +1470,16 @@ class IPTVPlayer(ctk.CTk):
     def apply_country_selection(self, variables, status, apply_btn, active_labels):
         chosen = {code for code, var in variables.items() if var.get()}
         if not chosen:
-            status.configure(text=T("Choose at least one country."), text_color="#ff5555")
+            status.configure(text=T("Choose at least one country."), text_color=C.error)
             return
         playlist_updater.save_selected_countries(chosen)
         if chosen == playlist_updater.active_countries()[0]:
-            status.configure(text=T("These countries are already active."), text_color="gray")
+            status.configure(text=T("These countries are already active."), text_color=C.text_muted)
             self.show_active_countries(*active_labels)
             return
         apply_btn.configure(state="disabled")
         status.configure(text=T("Rebuilding the playlists… (about 5 minutes; you can keep watching)"),
-                         text_color="#00d4ff")
+                         text_color=C.highlight)
         self.show_active_countries(*active_labels)
         self._country_rebuild_running = True
 
@@ -1468,10 +1494,10 @@ class IPTVPlayer(ctk.CTk):
             try:
                 if counts:
                     status.configure(text=T("Done: Live {live}, Movies {movies}, Series {series}.", live=counts["Live"],
-                                            movies=counts["Movies"], series=counts["Series"]), text_color="#7fbf7f")
+                                            movies=counts["Movies"], series=counts["Series"]), text_color=C.ok)
                 else:
                     status.configure(text=T("Rebuild failed; the previous playlists are kept. "
-                                            "It is retried at the next hourly check."), text_color="#ff5555")
+                                            "It is retried at the next hourly check."), text_color=C.error)
                 apply_btn.configure(state="normal")
             except tk.TclError:
                 pass                             # Settings was closed meanwhile
@@ -1493,7 +1519,7 @@ class IPTVPlayer(ctk.CTk):
         if self.settings_only or self.scheduler_only:
             self.withdraw()               # before mainloop: CTk then keeps the window hidden
         self.initial_content = initial_content
-        self.title(T("My IPTV Player"))
+        self.title("GloPaSaSe IPTV-Player")
         self.geometry("2200x1200")
         self.minsize(1300, 720)
 
@@ -1574,12 +1600,12 @@ class IPTVPlayer(ctk.CTk):
         self.top_bar = ctk.CTkFrame(self, height=60)
         self.top_bar.pack(side="top", fill="x", padx=10, pady=8)
 
-        ctk.CTkLabel(self.top_bar, text="📺 My-IPTV", font=ctk.CTkFont(size=24, weight="bold"),
-                     text_color="lightblue").pack(side="left", padx=(10, 0))
+        ctk.CTkLabel(self.top_bar, text="📺 GloPaSaSe", font=ctk.CTkFont(size=24, weight="bold"),
+                     text_color=C.logo).pack(side="left", padx=(10, 0))
 
         ctk.CTkButton(self.top_bar, text="🏠 " + T("Home"), width=100, height=38,
                       font=ctk.CTkFont(size=14, weight="bold"),
-                      fg_color="#2a2a2a", hover_color="#3a3a3a",
+                      fg_color=C.inactive, hover_color=C.inactive_hover, text_color=C.text,
                       command=self.go_home).pack(side="left", padx=20)
 
         self.content_buttons = {}
@@ -1609,7 +1635,7 @@ class IPTVPlayer(ctk.CTk):
         self.main_container = ctk.CTkFrame(self)
         self.main_container.pack(fill="both", expand=True, padx=10, pady=5)
 
-        self.left_sidebar = ctk.CTkFrame(self.main_container, width=660, border_width=2, border_color="lightyellow") #460
+        self.left_sidebar = ctk.CTkFrame(self.main_container, width=660, border_width=2, border_color=C.sidebar_border) #460
         self.left_sidebar.pack(side="left", fill="y", padx=(0, 10))
 
         search_frame = ctk.CTkFrame(self.left_sidebar)
@@ -1637,7 +1663,7 @@ class IPTVPlayer(ctk.CTk):
         self.player_frame.pack(side="left", fill="both", expand=True)
 
         self.video_label = ctk.CTkLabel(self.player_frame, text=T("Select a channel to start watching"), 
-                                       font=ctk.CTkFont(size=16), text_color="gray")
+                                       font=ctk.CTkFont(size=16), text_color=C.text_muted)
         self.video_label.pack(fill="both", expand=True)
         # Clicks on the video pass through VLC's window (see video_set_mouse_input) to the
         # label's inner canvas, which CTkLabel.bind covers; the frame binding is for its edges.
@@ -1675,8 +1701,8 @@ class IPTVPlayer(ctk.CTk):
         self.now_playing.configure(anchor="w")        # cut off the end, keep channel + resolution
         self.now_playing.pack(side="left", padx=15, fill="x", expand=True)
 
-        self.stop_btn = ctk.CTkButton(btn_frame, text="⏹ Stop", width=90, fg_color="#5a5a5a",
-                                      hover_color="#707070", command=self.stop_playback)
+        self.stop_btn = ctk.CTkButton(btn_frame, text="⏹ Stop", width=90, fg_color=C.neutral,
+                                      hover_color=C.neutral_hover, command=self.stop_playback)
         self.stop_btn.pack(side="left", padx=3)
 
         self.show_controls_btn = ctk.CTkButton(btn_frame, text="🎛 Controls", width=110, command=self.toggle_controls)
@@ -1695,8 +1721,8 @@ class IPTVPlayer(ctk.CTk):
         self.fullscreen_btn.pack(side="left", padx=3)
 
         # Less-used actions live in a drop-up menu so the bar fits on smaller screens
-        self.more_btn = ctk.CTkButton(btn_frame, text="⋯ More", width=90, fg_color="#3a3a3a",
-                                      hover_color="#4a4a4a", command=self.show_more_menu)
+        self.more_btn = ctk.CTkButton(btn_frame, text="⋯ More", width=90, fg_color=C.button,
+                                      hover_color=C.button_hover, text_color=C.text, command=self.show_more_menu)
         self.more_btn.pack(side="left", padx=3)
         # icon, text and width for each style (Settings -> Bottom bar buttons)
         self._bar_buttons = {
@@ -1707,8 +1733,8 @@ class IPTVPlayer(ctk.CTk):
         }
         self._bar_tooltips = {button: Tooltip(button) for button in self._bar_buttons}
         self.apply_bar_style(load_app_settings().get("bottom_bar_style", "both"))
-        self.more_menu = tk.Menu(self, tearoff=0, bg="#2b2b2b", fg="white",
-                                 activebackground="#1f6aa5", activeforeground="white",
+        self.more_menu = tk.Menu(self, tearoff=0, bg=C.panel, fg=C.text,
+                                 activebackground=C.accent, activeforeground=C.accent_text,
                                  font=("Segoe UI", 11), bd=1, relief="solid")
         for label, command in (
             ("📊  Graph EPG", self.show_graphical_epg),
@@ -1763,7 +1789,7 @@ class Tooltip:
         self.tip = tk.Toplevel(self.widget)
         self.tip.wm_overrideredirect(True)
         self.tip.attributes("-topmost", True)
-        tk.Label(self.tip, text=self.text, bg="#2b2b2b", fg="white", font=("Segoe UI", 10),
+        tk.Label(self.tip, text=self.text, bg=C.panel, fg=C.text, font=("Segoe UI", 10),
                  bd=1, relief="solid", padx=6, pady=2).pack()
         self.tip.update_idletasks()
         x = self.widget.winfo_rootx() + (self.widget.winfo_width() - self.tip.winfo_width()) // 2
@@ -1840,6 +1866,7 @@ def main():
                 if choice is None:
                     return
                 content, category, dialog = LAUNCH_OPTIONS[choice]
+            theme.load()                        # it may have been changed in Settings
             app = IPTVPlayer(initial_content=content, initial_category=category, open_dialog=dialog)
             # Show scheduler messages in the player while it is open (console only otherwise)
             notify = lambda title, msg, app=app: app.safe_after(0, lambda: app.show_auto_message(title, msg))

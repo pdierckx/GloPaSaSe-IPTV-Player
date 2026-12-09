@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 import customtkinter as ctk
 
 from i18n import T
+from theme import C
 import requests
 from PIL import Image, ImageTk
 
@@ -30,9 +31,6 @@ PAGE_SIZE = 48
 # ~256 KB block, so caching all ~32k posters there would take ~8 GB instead of ~350 MB.
 CACHE_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "IPTV_Player", "posters")
 MEMORY_CACHE = 600            # PhotoImages kept in memory
-BG = "#1e1e1e"
-TILE_BG = "#2b2b2b"
-TILE_HOVER = "#3a3a3a"
 
 TMDB_SIZE_RE = re.compile(r"(image\.tmdb\.org/t/p/)[^/]+/")
 NAME_PREFIX_RE = re.compile(r"^\s*[A-Za-z0-9+]{2,5}\s*[-|:]\s*")
@@ -50,7 +48,7 @@ def display_title(name):
 
 class PosterGrid(ctk.CTkFrame):
     def __init__(self, master, on_play, **kwargs):
-        super().__init__(master, fg_color=BG, **kwargs)
+        super().__init__(master, fg_color=C.surface, **kwargs)
         self.on_play = on_play
         self.items = []
         self.noun = "movies"
@@ -77,7 +75,7 @@ class PosterGrid(ctk.CTkFrame):
         self.prev_btn = ctk.CTkButton(header, text=T("◀ Prev"), width=90, command=lambda: self.go_page(self.page - 1))
         self.prev_btn.pack(side="right")
 
-        self.scroll = ctk.CTkScrollableFrame(self, fg_color=BG)
+        self.scroll = ctk.CTkScrollableFrame(self, fg_color=C.surface)
         self.scroll.pack(fill="both", expand=True, padx=6, pady=6)
         # Plain tkinter bind: CTkFrame.bind() attaches to an inner canvas, so the frame's own
         # <Configure> (its real width once laid out) would never reach _on_resize.
@@ -182,13 +180,13 @@ class PosterGrid(ctk.CTkFrame):
                 pass
 
     def _make_tile(self, item, row, col):
-        tile = tk.Frame(self.scroll, bg=TILE_BG, cursor="hand2")
+        tile = tk.Frame(self.scroll, bg=C.panel, cursor="hand2")
         tile.grid(row=row, column=col, padx=TILE_PAD, pady=TILE_PAD, sticky="n")
         url = item.get("logo") or ""
         photo = self._photos.get(url)
         if photo:
             self._photos.move_to_end(url)
-        image_label = tk.Label(tile, image=photo or self._placeholder, bg=TILE_BG, bd=0)
+        image_label = tk.Label(tile, image=photo or self._placeholder, bg=C.panel, bd=0)
         image_label.pack(padx=4, pady=(4, 2))
         text = display_title(item.get("name", ""))
         if len(text) > 44:                  # keep the title to two lines under the poster
@@ -201,7 +199,7 @@ class PosterGrid(ctk.CTkFrame):
                 text += "\n" + (T("1 season") if seasons == 1 else T("{count} seasons", count=seasons)) + " · " + episodes
             else:
                 text += "\n" + episodes
-        title = tk.Label(tile, text=text, bg=TILE_BG, fg="white",
+        title = tk.Label(tile, text=text, bg=C.panel, fg=C.text,
                          font=("Segoe UI", 9), wraplength=POSTER_W, justify="center",
                          height=3 if item.get("is_series") else 2)
         title.pack(padx=4, pady=(0, 4))
@@ -210,7 +208,7 @@ class PosterGrid(ctk.CTkFrame):
             self.on_play(item)
 
         def hover(on):
-            color = TILE_HOVER if on else TILE_BG
+            color = C.button if on else C.panel
             for w in (tile, image_label, title):
                 w.configure(bg=color)
 

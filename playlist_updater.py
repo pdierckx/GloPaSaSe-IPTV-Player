@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, urlparse
 
 import series_catalog
 from i18n import T, format_date
+from theme import C
 
 PROVIDER_CONF = "Provider.conf"
 COUNTRIES = {"BE", "NL", "UK", "US", "EN"}   # default when nothing is chosen in Settings
@@ -293,14 +294,14 @@ def subscription_text(info):
     """'Subscription active until 8 Jun 2027 (182 days left)' and a colour for it."""
     status = T(info["status"].lower())
     if info["expires"] is None:
-        return T("Subscription {status} · no end date", status=status), "#7fbf7f"
+        return T("Subscription {status} · no end date", status=status), C.ok
     days = (info["expires"].date() - datetime.now().date()).days
     date = format_date(info["expires"], "short")
     trial = "Trial subscription" if info["is_trial"] else "Subscription"
     if days < 0:
-        return T(trial + " expired on {date}", date=date), "#ff5555"
+        return T(trial + " expired on {date}", date=date), C.error
     left = T("last day") if days == 0 else T("1 day left") if days == 1 else T("{days} days left", days=days)
-    colour = "#ff5555" if days <= 7 else "#ffaa33" if days <= 30 else "#7fbf7f"
+    colour = C.error if days <= 7 else C.warn if days <= 30 else C.ok
     return T(trial + " {status} until {date} ({left})", status=status, date=date, left=left), colour
 
 
