@@ -14,7 +14,7 @@ import vlc
 from PIL import Image
 import io
 
-from recording_scheduler import RecordingScheduler, current_occurrence, get_vlc_path
+from recording_scheduler import RecordingScheduler, current_occurrence, get_vlc_path, recording_sout
 from epg import GUIDE, EPG_URL
 import playlist_updater
 from playlist_updater import PlaylistUpdater, classify, fetch_account_info, subscription_text
@@ -641,7 +641,7 @@ class IPTVPlayer(ctk.CTk):
             self.show_auto_message("Error", T("VLC executable not found."))
             return
         try:
-            cmd = [vlc_path, self.current_url, "--sout", f'#file{{dst="{filepath.replace(os.sep, "/")}"}}', "--sout-keep", "--no-video-title-show", "--quiet"]
+            cmd = [vlc_path, self.current_url, "--sout", recording_sout(filepath), "--sout-keep", "--no-video-title-show", "--quiet"]
             subprocess.Popen(cmd)
             self.show_auto_message("Recording Started", T("Recording started!\nFile: {file}", file=filepath))
         except Exception as e:

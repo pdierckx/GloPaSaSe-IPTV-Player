@@ -28,6 +28,17 @@ def get_vlc_path():
     return None
 
 
+def recording_sout(filepath):
+    """VLC --sout chain for a recording: video copied as is, audio re-encoded to AAC-LC.
+
+    Some channels (e.g. CNN from this provider) label their AAC audio as 'AAC Main', which
+    VLC plays fine but Windows' own players (Media Player, Films & TV) can't decode: the
+    recording then plays without sound there. Re-encoding the audio gives a standard track."""
+    dst = filepath.replace(os.sep, "/")
+    return ('#transcode{acodec=mp4a,ab=192,channels=2,samplerate=48000}'
+            f':std{{access=file,mux=ts,dst="{dst}"}}')
+
+
 def safe_filename(name):
     return "".join(c for c in name if c.isalnum() or c in " -_").strip()
 
@@ -130,7 +141,7 @@ class RecordingScheduler:
         filepath = os.path.join(recordings_dir, filename)
         cmd = [vlc_path, url,
                "--intf", "dummy",  # record in the background, no VLC window
-               "--sout", f'#file{{dst="{filepath.replace(os.sep, "/")}"}}',
+               "--sout", recording_sout(filepath),
                "--sout-keep", "--no-video-title-show", "--quiet"]
         try:
             process = subprocess.Popen(cmd)
