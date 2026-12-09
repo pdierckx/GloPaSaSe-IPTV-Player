@@ -263,6 +263,54 @@ TEXTS = {
     "Light": ("Hell", "Claro", "Licht"),
     "Midnight": ("Mitternacht", "Medianoche", "Middernacht"),
     "Cinema": ("Kino", "Cine", "Bioscoop"),
+    "Share to iPad / device": ("Auf iPad / Gerät teilen", "Compartir con iPad / dispositivo", "Delen met iPad / apparaat"),
+    "Send the video playing here to an iPad, iPhone or other device with VLC, on your home network.": (
+        "Das hier laufende Video an ein iPad, iPhone oder anderes Gerät mit VLC in Ihrem Heimnetz senden.",
+        "Enviar el vídeo que se reproduce aquí a un iPad, iPhone u otro dispositivo con VLC en tu red doméstica.",
+        "De video die hier speelt naar een iPad, iPhone of ander apparaat met VLC in je thuisnetwerk sturen."),
+    "Start sharing": ("Teilen starten", "Empezar a compartir", "Delen starten"),
+    "Stop sharing": ("Teilen beenden", "Dejar de compartir", "Delen stoppen"),
+    "Sharing: the video playing here is also sent to your network.": (
+        "Geteilt: Das hier laufende Video wird auch in Ihr Netzwerk gesendet.",
+        "Compartiendo: el vídeo que se reproduce aquí también se envía a tu red.",
+        "Delen: de video die hier speelt, wordt ook naar je netwerk gestuurd."),
+    "Sharing is on: it starts with the next video you play.": (
+        "Teilen ist an: Es beginnt mit dem nächsten Video, das Sie abspielen.",
+        "Compartir está activado: empieza con el próximo vídeo que reproduzcas.",
+        "Delen staat aan: het begint met de volgende video die je afspeelt."),
+    "Scan with the iPad camera to open the stream in VLC": (
+        "Mit der iPad-Kamera scannen, um den Stream in VLC zu öffnen",
+        "Escanea con la cámara del iPad para abrir la emisión en VLC",
+        "Scan met de iPad-camera om de stream in VLC te openen"),
+    "Copy": ("Kopieren", "Copiar", "Kopiëren"),
+    "Install VLC for iOS from the App Store.": (
+        "VLC for iOS aus dem App Store installieren.",
+        "Instala VLC for iOS desde la App Store.",
+        "Installeer VLC for iOS uit de App Store."),
+    "Connect the iPad to the same Wi-Fi network as this PC.": (
+        "Das iPad mit demselben WLAN wie diesen PC verbinden.",
+        "Conecta el iPad a la misma red Wi-Fi que este PC.",
+        "Verbind de iPad met hetzelfde wifi-netwerk als deze pc."),
+    "Scan the QR code, or in VLC tap Network → Open Network Stream and enter the address above.": (
+        "Den QR-Code scannen oder in VLC auf Netzwerk → Netzwerkstream öffnen tippen und die Adresse oben eingeben.",
+        "Escanea el código QR o, en VLC, toca Red → Abrir emisión de red e introduce la dirección de arriba.",
+        "Scan de QR-code, of tik in VLC op Netwerk → Netwerkstream openen en vul het adres hierboven in."),
+    "In VLC tap Network → Open Network Stream and enter the address above.": (
+        "In VLC auf Netzwerk → Netzwerkstream öffnen tippen und die Adresse oben eingeben.",
+        "En VLC, toca Red → Abrir emisión de red e introduce la dirección de arriba.",
+        "Tik in VLC op Netwerk → Netwerkstream openen en vul het adres hierboven in."),
+    "After a channel change, open the stream on the iPad again.": (
+        "Nach einem Senderwechsel den Stream auf dem iPad erneut öffnen.",
+        "Tras cambiar de canal, vuelve a abrir la emisión en el iPad.",
+        "Open de stream na een zenderwissel opnieuw op de iPad."),
+    "The first time, Windows may ask whether Python may accept network connections: allow it for private networks.": (
+        "Beim ersten Mal fragt Windows eventuell, ob Python Netzwerkverbindungen annehmen darf: für private Netzwerke erlauben.",
+        "La primera vez, Windows puede preguntar si Python puede aceptar conexiones de red: permítelo para redes privadas.",
+        "De eerste keer vraagt Windows misschien of Python netwerkverbindingen mag aannemen: sta het toe voor privénetwerken."),
+    "No free network port ({first}–{last}) for sharing.": (
+        "Kein freier Netzwerkport ({first}–{last}) zum Teilen.",
+        "No hay ningún puerto de red libre ({first}–{last}) para compartir.",
+        "Geen vrije netwerkpoort ({first}–{last}) om te delen."),
     "Countries in the playlists": ("Länder in den Wiedergabelisten", "Países en las listas", "Landen in de afspeellijsten"),
     "Choose countries…": ("Länder auswählen…", "Elegir países…", "Landen kiezen…"),
     "Country selection": ("Länderauswahl", "Selección de países", "Landenkeuze"),
