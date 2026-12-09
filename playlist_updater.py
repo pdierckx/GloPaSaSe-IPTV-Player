@@ -33,7 +33,10 @@ MAX_AGE = {"Live": timedelta(days=7), "Movies": timedelta(days=1), "Series": tim
 CHECK_EVERY = timedelta(hours=1)             # how often the running app checks whether an update is due
 RETRY_PAUSES = [30, 90, 180]                 # seconds between download attempts on provider errors
 
-COUNTRY_RE = re.compile(r"^\W*([A-Za-z]{2,3})\s*[|\-:]")   # 'BE| …', '|NL| …', 'EN - …'
+# Longer tags the provider uses like a country code ('|MULTI| NETFLIX SERIES' = multi-language)
+REGION_TAGS = ("MULTI",)
+COUNTRY_RE = re.compile(r"^\W*(" + "".join(f"{t}|" for t in REGION_TAGS) + r"[A-Za-z]{2,3})\s*[|\-:]",
+                        re.IGNORECASE)                    # 'BE| …', '|NL| …', 'EN - …', '|MULTI| …'
 GROUP_RE = re.compile(r'group-title="([^"]*)"', re.IGNORECASE)
 HOST_RE = re.compile(r"^[a-z]+://[^/]+/", re.IGNORECASE)
 
@@ -144,7 +147,7 @@ COUNTRY_NAMES = {
     "JP": "Japan", "LAT": "Latino", "NL": "Netherlands", "NO": "Norway", "NZ": "New Zealand",
     "PH": "Philippines", "PK": "Pakistan", "PL": "Poland", "PT": "Portugal", "QC": "Québec", "RO": "Romania",
     "RU": "Russia", "SCA": "Scandinavia", "SE": "Sweden", "TR": "Turkey", "UK": "United Kingdom",
-    "UKR": "Ukraine", "US": "United States",
+    "UKR": "Ukraine", "US": "United States", "MULTI": "Multi-language",
 }
 
 
