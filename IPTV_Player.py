@@ -33,6 +33,12 @@ def resolution_label(width, height):
     return f"{width}×{height} {tag}"
 
 
+def list_title(content_type):
+    """Title above the channel list: what it holds for this content type, translated."""
+    icon, text = {"Movies": ("🎥", "Movies"), "Series": ("📺", "Series")}.get(content_type, ("📺", "Channels"))
+    return f"{icon} {T(text)}"
+
+
 def local_hm(dt):
     """Aware datetime -> local 'HH:MM'."""
     return dt.astimezone().strftime("%H:%M")
@@ -284,6 +290,10 @@ class IPTVPlayer(ctk.CTk):
             # type's list: show an empty grid now; filter_channels() fills it after loading.
             self.open_series = self.open_movie = None
             self.refresh_poster_grid(items=[])
+
+        # The list's title names what it holds: Channels, Movies or Series
+        if hasattr(self, "channel_list"):
+            self.channel_list.title_label.configure(text=list_title(content_type))
 
         # Highlight the selected button and dim others
         for btn_type, btn in self.content_buttons.items():
@@ -819,7 +829,8 @@ class IPTVPlayer(ctk.CTk):
 
     def create_list_panel(self, parent, title, width):
         """A titled, scrollable tk.Listbox in the shared LIST_STYLE."""
-        ctk.CTkLabel(parent, text=title, font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", pady=(0, 8))
+        title_label = ctk.CTkLabel(parent, text=title, font=ctk.CTkFont(size=15, weight="bold"))
+        title_label.pack(anchor="w", pady=(0, 8))
         # Bordered box in the list colour, so the text gets some inner padding
         box = tk.Frame(parent, bg=self.LIST_STYLE["bg"],
                        highlightthickness=1, highlightbackground="#444444")
@@ -829,6 +840,7 @@ class IPTVPlayer(ctk.CTk):
         listbox.configure(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y", pady=4)
         listbox.pack(side="left", fill="both", expand=True, padx=(8, 0), pady=4)
+        listbox.title_label = title_label          # e.g. renamed per content type
         return listbox
 
     def refresh_category_buttons(self):
@@ -1560,7 +1572,7 @@ class IPTVPlayer(ctk.CTk):
 
         ch_frame = ctk.CTkFrame(channels_area, fg_color="transparent")
         ch_frame.pack(side="left", fill="both", expand=True)
-        self.channel_list = self.create_list_panel(ch_frame, "📺 " + T("Channels"), width=34)
+        self.channel_list = self.create_list_panel(ch_frame, list_title(self.current_content_type), width=34)
         self.channel_list.bind("<Double-Button-1>", lambda e: self.play_selected())
         self.channel_list.bind("<<ListboxSelect>>", self.on_channel_selected)
 
