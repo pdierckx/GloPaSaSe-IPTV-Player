@@ -317,29 +317,58 @@ class IPTVPlayer(ctk.CTk):
 
     # ====================== PLAYBACK ======================
     def play_selected(self):
-        selection = self.channel_list.curselection()
-        if not selection: return
-        ch = self.filtered_channels[selection[0]]
+        item = self._selected_list_item()
+        if item is None:
+            return
         if self.current_content_type == "Movies":
-            self.show_movie_page(ch)        # details first; its page has the Play button
+            self.show_movie_page(item)      # details first; its page has the Play button
+        elif self.current_content_type == "Series":
+            self.show_series_page(item)     # the list holds series: open its page
         else:
-            self._play_channel(ch)
+            self._play_channel(item)
 
     def on_channel_selected(self, event=None):
-        """Movies: a click (or arrow key) in the channel list shows that movie's page, as long
-        as nothing is playing (a double-click also stops what plays)."""
-        if self.current_content_type != "Movies" or self.video_active:
+        """Movies/Series: a click (or arrow key) in the channel list shows that movie's or
+        series' page, as long as nothing is playing (a double-click also stops what plays)."""
+        if self.current_content_type not in ("Movies", "Series") or self.video_active:
             return
+        item = self._selected_list_item()
+        if item is None:
+            return
+        if self.current_content_type == "Movies":
+            self.show_movie_page(item)
+        else:
+            self.show_series_page(item)
+
+    def _selected_list_item(self):
+        """The channel (or, in Series mode, the series) of the selected channel-list row."""
         selection = self.channel_list.curselection()
-        if selection and selection[0] < len(self.filtered_channels):
-            self.show_movie_page(self.filtered_channels[selection[0]])
+        if not selection or selection[0] >= len(self.list_items):
+            return None
+        return self.list_items[selection[0]]
 
     def show_movie_page(self, movie):
         self.open_movie = movie
+        self._show_page()
+
+    def show_series_page(self, series):
+        self.open_series = series
+        self._show_page()
+
+    def _show_page(self):
         if self.video_active:
             self.stop_playback()            # also shows the page (refresh_poster_grid)
         else:
             self.refresh_poster_grid()
+
+    def _series_groups(self):
+        """group_series(filtered_channels), computed once per channel list (265k episodes: ~1 s)."""
+        channels = self.filtered_channels       # compare the list itself: ids get reused
+        cached = self._series_groups_key
+        if cached is None or cached[0] is not channels or cached[1] != len(channels):
+            self._series_groups_cache = group_series(channels)
+            self._series_groups_key = (channels, len(channels))
+        return self._series_groups_cache
 
     def _play_channel(self, ch):
         self.current_channel = ch
@@ -821,7 +850,6 @@ class IPTVPlayer(ctk.CTk):
         term = self.search_entry.get().lower().strip()
         cat = self.current_category
         self.filtered_channels = []
-        labels = []
         self.channel_list.delete(0, tk.END)
 
         for ch in self.channels:
@@ -834,10 +862,17 @@ class IPTVPlayer(ctk.CTk):
             if term and term not in ch["name"].lower():
                 continue
 
-            prefix = "⭐ " if ch["name"] in self.favorites else ""
             self.filtered_channels.append(ch)
-            labels.append(f"{prefix}{ch['name']}")
-        # One insert call: inserting 265k series episodes one by one took ~35 s, in bulk ~4 s
+        if self.current_content_type == "Series":
+            # One row per series (265k episodes -> ~9k series); the series page lists the episodes
+            self.list_items = self._series_groups()
+            labels = [("⭐ " if any(ep["name"] in self.favorites for ep in series["episodes"]) else "")
+                      + series["name"] for series in self.list_items]
+        else:
+            self.list_items = self.filtered_channels
+            labels = [("⭐ " if ch["name"] in self.favorites else "") + ch["name"]
+                      for ch in self.filtered_channels]
+        # One insert call: inserting 265k rows one by one took ~35 s, in bulk ~4 s
         if labels:
             self.channel_list.insert(tk.END, *labels)
         self.open_series = self.open_movie = None    # a new category/search goes back to the grid
@@ -863,7 +898,8 @@ class IPTVPlayer(ctk.CTk):
         self._set_video_area(self.poster_grid)
         source = self.filtered_channels if items is None else items
         if mode == "Series":
-            self.poster_grid.show(group_series(source), noun="series")
+            self.poster_grid.show(self._series_groups() if items is None else group_series(source),
+                                  noun="series")
         else:
             self.poster_grid.show(source, noun="movies")
 
@@ -884,8 +920,7 @@ class IPTVPlayer(ctk.CTk):
 
     def on_poster_clicked(self, item):
         if item.get("is_series"):
-            self.open_series = item
-            self.refresh_poster_grid()
+            self.show_series_page(item)
         else:
             self.show_movie_page(item)
 
@@ -1394,6 +1429,7 @@ class IPTVPlayer(ctk.CTk):
 
         self.channels = []
         self.filtered_channels = []
+        self.list_items = []             # what each channel-list row is: a channel, or a series
         self.current_url = ""
         self.current_channel = None
         self.logo_cache = {}
@@ -1535,6 +1571,7 @@ class IPTVPlayer(ctk.CTk):
         self.stream_resolution = None    # (width, height) of the playing video, from VLC
         self.open_series = None          # Series mode: the series whose page is shown
         self.open_movie = None           # Movies mode: the movie whose page is shown
+        self._series_groups_key = self._series_groups_cache = None
         self.last_played_url = None      # marks the episode played last on the series page
         self._video_area_widget = self.video_label
 
