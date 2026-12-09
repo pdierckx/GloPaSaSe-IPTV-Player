@@ -351,14 +351,14 @@ class IPTVPlayer(ctk.CTk):
             if self.control_hidden:
                 self.control_window.deiconify()
                 self.control_hidden = False
-                self.show_controls_btn.configure(text="🎛 Hide Controls")
+                self.set_bar_text(self.show_controls_btn, "Hide Controls")
             else:
                 self.control_window.withdraw()
                 self.control_hidden = True
-                self.show_controls_btn.configure(text="🎛 Show Controls")
+                self.set_bar_text(self.show_controls_btn, "Show Controls")
         else:
             self.show_movie_controls()
-            self.show_controls_btn.configure(text="🎛 Hide Controls")
+            self.set_bar_text(self.show_controls_btn, "Hide Controls")
 
     def show_movie_controls(self):
         if hasattr(self, 'control_window') and self.control_window and self.control_window.winfo_exists():
@@ -433,6 +433,46 @@ class IPTVPlayer(ctk.CTk):
             self.more_menu.tk_popup(x, y)
         finally:
             self.more_menu.grab_release()
+
+    # ---------- bottom bar button style ----------
+    def apply_bar_style(self, style):
+        """'both' (icon + text), 'icons' (icon only, text as tooltip) or 'text'."""
+        if style not in BAR_STYLES.values():
+            style = "both"
+        self.bar_style = style
+        for button in self._bar_buttons:
+            self._render_bar_button(button)
+
+    def set_bar_text(self, button, text):
+        self._bar_buttons[button][1] = text
+        self._render_bar_button(button)
+
+    def _render_bar_button(self, button):
+        icon, text, width = self._bar_buttons[button]
+        if self.bar_style == "icons":
+            button.configure(text=icon, width=44, font=ctk.CTkFont(size=17))
+            self._bar_tooltips[button].text = text
+        else:
+            label = text if self.bar_style == "text" else f"{icon} {text}"
+            extra = 25 if text.startswith(("Hide", "Show")) else 0      # 'Hide Controls' is longer
+            button.configure(text=label, width=width - (15 if self.bar_style == "text" else 0) + extra,
+                             font=ctk.CTkFont(size=13))
+            self._bar_tooltips[button].text = ""
+
+    def build_bottom_bar_settings(self, parent):
+        section = ctk.CTkFrame(parent)
+        section.pack(fill="x", padx=30, pady=(0, 8))
+        ctk.CTkLabel(section, text="Bottom bar buttons",
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(side="left", padx=12, pady=10)
+        current = next(name for name, value in BAR_STYLES.items() if value == self.bar_style)
+        choice = ctk.StringVar(value=current)
+
+        def changed(name):
+            self.apply_bar_style(BAR_STYLES[name])
+            save_app_setting("bottom_bar_style", BAR_STYLES[name])
+
+        ctk.CTkSegmentedButton(section, values=list(BAR_STYLES), variable=choice,
+                               command=changed).pack(side="left", padx=12, pady=10)
 
     def stop_playback(self):
         if self.player:
@@ -1040,7 +1080,7 @@ class IPTVPlayer(ctk.CTk):
     def open_settings(self):
         settings_win = ctk.CTkToplevel(self)
         settings_win.title("⚙️ Settings")
-        settings_win.geometry("760x900")
+        settings_win.geometry("700x680")
         settings_win.transient(self)
         settings_win.grab_set()
 
@@ -1085,6 +1125,7 @@ class IPTVPlayer(ctk.CTk):
         self.epg_entry.insert(0, self.last_epg_path or EPG_URL)
 
         self.build_country_settings(settings_win)
+        self.build_bottom_bar_settings(settings_win)
 
         ctk.CTkButton(settings_win, text="Close", command=settings_win.destroy).pack(pady=10)
 
@@ -1092,25 +1133,46 @@ class IPTVPlayer(ctk.CTk):
     COUNTRY_COLUMNS = 4
 
     def build_country_settings(self, parent):
+        """Settings section: the active countries and a button that opens the selector
+        (the provider's country list is only fetched then)."""
+        section = ctk.CTkFrame(parent)
+        section.pack(fill="x", padx=30, pady=(0, 8))
+        ctk.CTkLabel(section, text="Countries in the playlists",
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 0))
+        active_label = ctk.CTkLabel(section, text="", text_color="#7fbf7f", anchor="w", justify="left",
+                                    wraplength=600)
+        active_label.pack(anchor="w", fill="x", padx=12)
+        self.show_active_countries(active_label)
+        ctk.CTkButton(section, text="🌍 Choose countries…", width=200,
+                      command=lambda: self.open_country_selector(parent, active_label)).pack(
+            anchor="w", padx=12, pady=(6, 10))
+
+    def open_country_selector(self, settings_win, settings_active_label):
         """Checkboxes for the provider's countries; Apply saves the choice and rebuilds
         Live/Movies/Series.m3u with it (one ~5 min download, in the background)."""
-        section = ctk.CTkFrame(parent)
-        section.pack(fill="both", expand=True, padx=30, pady=(0, 5))
+        win = ctk.CTkToplevel(settings_win)
+        win.title("🌍 Country selection")
+        win.geometry("800x540")
+        win.transient(settings_win)
+        win.grab_set()
+        section = ctk.CTkFrame(win)
+        section.pack(fill="both", expand=True, padx=15, pady=15)
         ctk.CTkLabel(section, text="Countries in the playlists",
                      font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 0))
         active_label = ctk.CTkLabel(section, text="", text_color="#7fbf7f", anchor="w", justify="left",
                                     wraplength=650)
         active_label.pack(anchor="w", fill="x", padx=12)
-        boxes = ctk.CTkScrollableFrame(section, height=190, fg_color="#232323")
+        boxes = ctk.CTkScrollableFrame(section, height=300, fg_color="#232323")
         boxes.pack(fill="both", expand=True, padx=12, pady=6)
         loading = ctk.CTkLabel(boxes, text="Loading the provider's countries…", text_color="gray")
         loading.grid(row=0, column=0, sticky="w", padx=6, pady=6)
         bottom = ctk.CTkFrame(section, fg_color="transparent")
         bottom.pack(fill="x", padx=12, pady=(0, 8))
         apply_btn = ctk.CTkButton(bottom, text="Apply & rebuild playlists", width=200, state="disabled",
-                                  command=lambda: self.apply_country_selection(variables, status, apply_btn,
-                                                                               active_label))
+                                  command=lambda: self.apply_country_selection(
+                                      variables, status, apply_btn, (active_label, settings_active_label)))
         apply_btn.pack(side="left")
+        ctk.CTkButton(bottom, text="Close", width=80, command=win.destroy).pack(side="right")
         status = ctk.CTkLabel(bottom, text="", text_color="gray", anchor="w", justify="left", wraplength=430)
         status.pack(side="left", padx=12, fill="x", expand=True)
         variables = {}
@@ -1152,7 +1214,7 @@ class IPTVPlayer(ctk.CTk):
 
         threading.Thread(target=fetch, daemon=True).start()
 
-    def show_active_countries(self, label):
+    def show_active_countries(self, *labels):
         active, since = playlist_updater.active_countries()
         text = "Active now: " + ", ".join(playlist_updater.country_label(c).replace("  ", " ") for c in sorted(active))
         if since:
@@ -1160,12 +1222,13 @@ class IPTVPlayer(ctk.CTk):
         selected = playlist_updater.selected_countries()
         if selected != active:
             text += "\nChosen, not built yet: " + ", ".join(sorted(selected))
-        try:
-            label.configure(text=text)
-        except tk.TclError:
-            pass
+        for label in labels:
+            try:
+                label.configure(text=text)
+            except tk.TclError:
+                pass                             # that window was closed
 
-    def apply_country_selection(self, variables, status, apply_btn, active_label):
+    def apply_country_selection(self, variables, status, apply_btn, active_labels):
         chosen = {code for code, var in variables.items() if var.get()}
         if not chosen:
             status.configure(text="Choose at least one country.", text_color="#ff5555")
@@ -1173,12 +1236,12 @@ class IPTVPlayer(ctk.CTk):
         playlist_updater.save_selected_countries(chosen)
         if chosen == playlist_updater.active_countries()[0]:
             status.configure(text="These countries are already active.", text_color="gray")
-            self.show_active_countries(active_label)
+            self.show_active_countries(*active_labels)
             return
         apply_btn.configure(state="disabled")
         status.configure(text="Rebuilding the playlists… (about 5 minutes; you can keep watching)",
                          text_color="#00d4ff")
-        self.show_active_countries(active_label)
+        self.show_active_countries(*active_labels)
         self._country_rebuild_running = True
 
         def rebuild():
@@ -1199,7 +1262,7 @@ class IPTVPlayer(ctk.CTk):
                 apply_btn.configure(state="normal")
             except tk.TclError:
                 pass                             # Settings was closed meanwhile
-            self.show_active_countries(active_label)
+            self.show_active_countries(*active_labels)
             if counts:
                 self.set_content_type(self.current_content_type)   # reload the visible list
 
@@ -1392,6 +1455,15 @@ class IPTVPlayer(ctk.CTk):
         self.more_btn = ctk.CTkButton(btn_frame, text="⋯ More", width=90, fg_color="#3a3a3a",
                                       hover_color="#4a4a4a", command=self.show_more_menu)
         self.more_btn.pack(side="left", padx=3)
+        # icon, text and width for each style (Settings -> Bottom bar buttons)
+        self._bar_buttons = {
+            self.stop_btn: ["⏹", "Stop", 90], self.show_controls_btn: ["🎛", "Controls", 120],
+            self.fav_btn: ["⭐", "Favorite", 110], self.rec_btn: ["⏺", "Record", 100],
+            self.epg_btn: ["📅", "EPG", 90], self.fullscreen_btn: ["⛶", "Fullscreen", 110],
+            self.more_btn: ["⋯", "More", 90],
+        }
+        self._bar_tooltips = {button: Tooltip(button) for button in self._bar_buttons}
+        self.apply_bar_style(load_app_settings().get("bottom_bar_style", "both"))
         self.more_menu = tk.Menu(self, tearoff=0, bg="#2b2b2b", fg="white",
                                  activebackground="#1f6aa5", activeforeground="white",
                                  font=("Segoe UI", 11), bd=1, relief="solid")
@@ -1411,6 +1483,54 @@ class IPTVPlayer(ctk.CTk):
                 self.more_menu.add_command(label=label, command=command)
 
         self.set_content_type(self.initial_content)
+
+
+APP_SETTINGS_FILE = "app_settings.json"
+# Settings choice -> style of the bottom-bar buttons
+BAR_STYLES = {"Icons + text": "both", "Icons only": "icons", "Text only": "text"}
+
+
+def load_app_settings():
+    try:
+        with open(APP_SETTINGS_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_app_setting(key, value):
+    data = load_app_settings()
+    data[key] = value
+    with open(APP_SETTINGS_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+
+
+class Tooltip:
+    """Small label shown under a widget while the mouse is over it (used for icon-only buttons)."""
+
+    def __init__(self, widget, text=""):
+        self.widget, self.text, self.tip = widget, text, None
+        widget.bind("<Enter>", self.show, add="+")
+        widget.bind("<Leave>", self.hide, add="+")
+        widget.bind("<ButtonPress>", self.hide, add="+")
+
+    def show(self, event=None):
+        if not self.text or self.tip:
+            return
+        self.tip = tk.Toplevel(self.widget)
+        self.tip.wm_overrideredirect(True)
+        self.tip.attributes("-topmost", True)
+        tk.Label(self.tip, text=self.text, bg="#2b2b2b", fg="white", font=("Segoe UI", 10),
+                 bd=1, relief="solid", padx=6, pady=2).pack()
+        self.tip.update_idletasks()
+        x = self.widget.winfo_rootx() + (self.widget.winfo_width() - self.tip.winfo_width()) // 2
+        y = self.widget.winfo_rooty() - self.tip.winfo_height() - 4      # above: the bar is at the bottom
+        self.tip.wm_geometry(f"+{x}+{y}")
+
+    def hide(self, event=None):
+        if self.tip:
+            self.tip.destroy()
+            self.tip = None
 
 
 # Launcher choice -> (content type, category, dialog to open on start)
