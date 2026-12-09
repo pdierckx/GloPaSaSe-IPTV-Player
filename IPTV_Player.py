@@ -20,6 +20,8 @@ import playlist_updater
 from playlist_updater import PlaylistUpdater, classify, fetch_account_info, subscription_text
 from poster_grid import PosterGrid, display_title
 from playback_overlay import PlaybackOverlay
+from date_picker import DatePicker
+from search_combo import SearchCombo
 from series_view import SeriesView
 from movie_view import MovieView
 from series_catalog import group_series
@@ -317,6 +319,8 @@ class IPTVPlayer(ctk.CTk):
             self.show_auto_message("Playlist missing",
                                    T("{file} does not exist yet.\nIt is downloaded automatically; "
                                      "try again in a few minutes.", file=selected_m3u_file))
+            if self.scheduler_only:
+                self.after(2500, self.go_home)  # nothing to schedule: back to the start screen
 
     def channel_matches_content_type(self, ch):
         url = ch.get("url", "").lower()
@@ -1078,20 +1082,34 @@ class IPTVPlayer(ctk.CTk):
             return
         modal = ctk.CTkToplevel(self)
         modal.title(T("Recording Scheduler"))
-        modal.geometry("950x680")
+        modal.geometry("950x720")
+        if self.scheduler_only:
+            # Opened from the start screen: the player window stays hidden and closing the
+            # scheduler returns to the start screen.
+            close_scheduler = self.go_home
+            modal.protocol("WM_DELETE_WINDOW", close_scheduler)
+            modal.after(100, lambda: (modal.lift(), modal.focus_force()))
+        else:
+            close_scheduler = modal.destroy
         modal.grab_set()
 
         ctk.CTkLabel(modal, text=T("Add New Scheduled Recording"), font=ctk.CTkFont(size=16, weight="bold")).pack(pady=10)
 
         ctk.CTkLabel(modal, text=T("Channel:")).pack(anchor="w", padx=20)
         channel_names = [ch["name"] for ch in self.channels]
-        self.schedule_channel_var = tk.StringVar()
-        self.schedule_combo = ttk.Combobox(modal, textvariable=self.schedule_channel_var, values=channel_names, state="readonly", width=60)
+        # Type part of a name: the list only shows the channels containing it
+        self.schedule_combo = SearchCombo(modal, channel_names, placeholder=T("Type to search channels…"))
         self.schedule_combo.pack(pady=5, padx=20, fill="x")
 
         ctk.CTkLabel(modal, text=T("Date (YYYY-MM-DD):")).pack(anchor="w", padx=20, pady=(10,0))
-        self.date_entry = ctk.CTkEntry(modal, placeholder_text="2026-04-10")
-        self.date_entry.pack(pady=5, padx=20, fill="x")
+        date_row = ctk.CTkFrame(modal, fg_color="transparent")
+        date_row.pack(pady=5, padx=20, fill="x")
+        self.date_entry = ctk.CTkEntry(date_row, placeholder_text="2026-04-10")
+        self.date_entry.pack(side="left", fill="x", expand=True)
+        self.date_entry.insert(0, datetime.now().strftime("%Y-%m-%d"))
+        ctk.CTkButton(date_row, text="📅", width=40, command=self.open_date_picker).pack(side="left", padx=(6, 0))
+        # A click in the date field opens the calendar too (typing a date still works)
+        self.date_entry.bind("<Button-1>", lambda e: self.open_date_picker())
 
         ctk.CTkLabel(modal, text=T("Time (HH:MM):")).pack(anchor="w", padx=20, pady=(10,0))
         self.start_time_entry = ctk.CTkEntry(modal, placeholder_text="14:30")
@@ -1107,16 +1125,26 @@ class IPTVPlayer(ctk.CTk):
         ctk.CTkButton(modal, text=T("Add Schedule"), command=lambda: self.add_schedule(modal)).pack(pady=15)
 
         ctk.CTkLabel(modal, text=T("Scheduled Recordings (Double-click to delete)"), font=ctk.CTkFont(size=16, weight="bold")).pack(pady=(20,5))
-        self.schedule_listbox = tk.Listbox(modal, height=15, font=("Consolas", 11))
+        self.schedule_listbox = tk.Listbox(modal, height=8, font=("Consolas", 11))  # grows with the window
         self.schedule_listbox.pack(pady=5, padx=20, fill="both", expand=True)
         self.schedule_listbox.bind("<Double-Button-1>", lambda e: self.delete_schedule(modal))
 
-        ctk.CTkButton(modal, text=T("Delete Selected"), fg_color="red", command=lambda: self.delete_schedule(modal)).pack(pady=10)
+        actions = ctk.CTkFrame(modal, fg_color="transparent")
+        actions.pack(pady=10)
+        ctk.CTkButton(actions, text=T("Delete Selected"), fg_color="red",
+                      command=lambda: self.delete_schedule(modal)).pack(side="left", padx=8)
+        ctk.CTkButton(actions, text=T("Close"), command=close_scheduler).pack(side="left", padx=8)
 
         self.refresh_schedule_list(modal)
 
+    def open_date_picker(self):
+        picker = getattr(self, "_date_picker", None)
+        if picker is not None and picker.winfo_exists():
+            return
+        self._date_picker = DatePicker(self.date_entry)
+
     def add_schedule(self, modal):
-        channel_name = self.schedule_channel_var.get()
+        channel_name = self.schedule_combo.get()
         date_str = self.date_entry.get().strip()
         time_str = self.start_time_entry.get().strip()
         try:
@@ -1126,6 +1154,9 @@ class IPTVPlayer(ctk.CTk):
             return
         if not channel_name or not date_str or not time_str:
             self.show_auto_message("Warning", T("Please fill all fields"))
+            return
+        if not self.schedule_combo.is_valid():
+            self.show_auto_message("Warning", T("Choose a channel from the list"))
             return
         try:
             start_dt = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
@@ -1428,12 +1459,14 @@ class IPTVPlayer(ctk.CTk):
 
     # ====================== INIT ======================
     def __init__(self, initial_content="Live", initial_category="All", open_dialog=None):
-        """open_dialog: None, "settings" (opened right away), "settings_only" (only the
-        Settings window, the player window stays hidden) or "scheduler" (opened once the
-        playlist has loaded, since it lists the channels)."""
+        """open_dialog: None, "settings" (opened right away), "scheduler" (opened once the
+        playlist has loaded, since it lists the channels), or "settings_only" /
+        "scheduler_only": only that window, the player window stays hidden and closing the
+        window returns to the start screen."""
         super().__init__()
         self.settings_only = open_dialog == "settings_only"
-        if self.settings_only:
+        self.scheduler_only = open_dialog == "scheduler_only"
+        if self.settings_only or self.scheduler_only:
             self.withdraw()               # before mainloop: CTk then keeps the window hidden
         self.initial_content = initial_content
         self.title(T("My IPTV Player"))
@@ -1499,7 +1532,7 @@ class IPTVPlayer(ctk.CTk):
         # file could finish last and replace the channels of the chosen content type.
         if open_dialog in ("settings", "settings_only"):
             self.after(300, self.open_settings)
-        self.open_scheduler_when_loaded = open_dialog == "scheduler"
+        self.open_scheduler_when_loaded = open_dialog in ("scheduler", "scheduler_only")
 
         #self.video_label.bind("<Double-Button-1>", self.on_video_double_click)
 
@@ -1725,7 +1758,7 @@ LAUNCH_OPTIONS = {
     "Movies": ("Movies", "All", None),
     "Series": ("Series", "All", None),
     "Favorites": ("Live", "Favorites", None),
-    "Scheduling": ("Live", "All", "scheduler"),
+    "Scheduling": ("Live", "All", "scheduler_only"),
     "Settings": ("Live", "All", "settings_only"),
 }
 # Launcher choices handled without leaving the start screen
