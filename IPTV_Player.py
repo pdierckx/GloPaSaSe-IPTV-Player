@@ -14,7 +14,7 @@ import vlc
 from PIL import Image
 import io
 
-from recording_scheduler import RecordingScheduler, get_vlc_path
+from recording_scheduler import RecordingScheduler, current_occurrence, get_vlc_path
 from epg import GUIDE, EPG_URL
 import playlist_updater
 from playlist_updater import PlaylistUpdater, classify, fetch_account_info, subscription_text
@@ -226,13 +226,14 @@ class IPTVPlayer(ctk.CTk):
         GUIDE.load_async(path_or_url, force=force)
         self.save_last_playlist(epg=path_or_url)
 
-    def show_auto_message(self, title, message):
+    def show_auto_message(self, title, message, duration_ms=1500):
         try:
             msg = ctk.CTkToplevel(self)
             msg.title(T(title))
             msg.geometry("400x150")
             ctk.CTkLabel(msg, text=message, wraplength=380).pack(pady=20, padx=20)
-            msg.after(1500, msg.destroy)
+            msg.after(100, msg.lift)          # above a scheduler or settings window
+            msg.after(duration_ms, msg.destroy)
         except:
             pass
 
@@ -1114,6 +1115,10 @@ class IPTVPlayer(ctk.CTk):
         ctk.CTkLabel(modal, text=T("Time (HH:MM):")).pack(anchor="w", padx=20, pady=(10,0))
         self.start_time_entry = ctk.CTkEntry(modal, placeholder_text="14:30")
         self.start_time_entry.pack(pady=5, padx=20, fill="x")
+        # Start from the next 5-minute mark (24-hour clock, so 2:40 in the afternoon is 14:40)
+        soon = datetime.now() + timedelta(minutes=1)
+        soon += timedelta(minutes=-soon.minute % 5)
+        self.start_time_entry.insert(0, soon.strftime("%H:%M"))
 
         ctk.CTkLabel(modal, text=T("Duration (minutes):")).pack(anchor="w", padx=20, pady=(10,0))
         self.duration_entry = ctk.CTkEntry(modal, placeholder_text="60")
@@ -1149,7 +1154,9 @@ class IPTVPlayer(ctk.CTk):
         time_str = self.start_time_entry.get().strip()
         try:
             duration = int(self.duration_entry.get().strip())
-        except:
+            if duration <= 0:
+                raise ValueError
+        except ValueError:
             self.show_auto_message("Warning", T("Duration must be a number"))
             return
         if not channel_name or not date_str or not time_str:
@@ -1162,6 +1169,18 @@ class IPTVPlayer(ctk.CTk):
             start_dt = datetime.strptime(f"{date_str} {time_str}", "%Y-%m-%d %H:%M")
         except:
             self.show_auto_message("Warning", T("Use YYYY-MM-DD HH:MM"))
+            return
+        # A one-off recording that is already over would never start: refuse it instead of
+        # saving it silently (a time like 02:40 typed for 14:40 ended up here)
+        now = datetime.now()
+        if not self.repeat_var.get() and start_dt + timedelta(minutes=duration) <= now:
+            message = T("{date} {time} has already passed, so it would never be recorded.",
+                        date=start_dt.strftime("%Y-%m-%d"), time=start_dt.strftime("%H:%M"))
+            afternoon = start_dt + timedelta(hours=12)
+            if start_dt.hour < 12 and afternoon + timedelta(minutes=duration) > now:
+                message += "\n" + T("Did you mean {time}? Times use the 24-hour clock.",
+                                    time=afternoon.strftime("%H:%M"))
+            self.show_auto_message("Warning", message, duration_ms=8000)
             return
 
         schedule = {"channel": channel_name, "start_datetime": start_dt.isoformat(), "duration": duration, "repeat": self.repeat_var.get()}
@@ -1190,6 +1209,11 @@ class IPTVPlayer(ctk.CTk):
             dt = datetime.fromisoformat(s["start_datetime"])
             date_time_str = dt.strftime("%Y-%m-%d %H:%M")
             repeat_text = " " + T("(daily)") if s.get("repeat") else ""
+            start, end = current_occurrence(s, datetime.now())
+            if start <= datetime.now() < end:
+                repeat_text += "  " + T("● recording")
+            elif not s.get("repeat") and end <= datetime.now():
+                repeat_text += "  " + T("(passed)")
             line = f"{s['channel']}  |  {date_time_str}  |  {s['duration']} min{repeat_text}"
             self.schedule_listbox.insert(tk.END, line)
 

@@ -221,6 +221,16 @@ TEXTS = {
         "{shown} von {count} Kanälen: weitertippen, um die Liste einzugrenzen",
         "{shown} de {count} canales: escribe más para acotar la lista",
         "{shown} van {count} kanalen: typ verder om de lijst te verkleinen"),
+    "{date} {time} has already passed, so it would never be recorded.": (
+        "{date} {time} ist bereits vorbei und würde nie aufgenommen.",
+        "{date} {time} ya ha pasado, así que nunca se grabaría.",
+        "{date} {time} is al voorbij en zou dus nooit opgenomen worden."),
+    "Did you mean {time}? Times use the 24-hour clock.": (
+        "Meinten Sie {time}? Zeiten im 24-Stunden-Format.",
+        "¿Querías decir {time}? Las horas usan el formato de 24 horas.",
+        "Bedoelde je {time}? Tijden gebruiken de 24-uursnotatie."),
+    "● recording": ("● Aufnahme läuft", "● grabando", "● neemt op"),
+    "(passed)": ("(vorbei)", "(pasado)", "(voorbij)"),
     "Choose a channel from the list": ("Wählen Sie einen Kanal aus der Liste", "Elige un canal de la lista",
                                        "Kies een kanaal uit de lijst"),
     "Duration must be a number": ("Die Dauer muss eine Zahl sein", "La duración debe ser un número",
