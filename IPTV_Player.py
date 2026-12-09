@@ -18,7 +18,8 @@ from recording_scheduler import RecordingScheduler, get_vlc_path
 from epg import GUIDE, EPG_URL
 import playlist_updater
 from playlist_updater import PlaylistUpdater, classify, fetch_account_info, subscription_text
-from poster_grid import PosterGrid
+from poster_grid import PosterGrid, display_title
+from playback_overlay import PlaybackOverlay
 from series_view import SeriesView
 from movie_view import MovieView
 from series_catalog import group_series
@@ -93,6 +94,7 @@ class IPTVPlayer(ctk.CTk):
         if self.is_fullscreen:
             self.exit_fullscreen()
         self.running = False
+        self.playback_overlay.hide()
         if self.player:
             self.player.stop()
             self.player.release()
@@ -382,6 +384,7 @@ class IPTVPlayer(ctk.CTk):
 
         self.update_now_playing_with_epg()
 
+        self.playback_overlay.hide()
         self.player.stop()
         media = self.vlc_instance.media_new(ch["url"])
         buffering_ms = int(self.buffering_var.get() or 800)
@@ -595,6 +598,7 @@ class IPTVPlayer(ctk.CTk):
             self.player.stop()
         self.video_active = False
         self.stream_resolution = None
+        self.playback_overlay.hide()
         # Forget the channel too, otherwise epg_updater_loop puts "▶ name | Now: …" back
         self.current_channel = None
         self.current_url = ""
@@ -1168,7 +1172,6 @@ class IPTVPlayer(ctk.CTk):
         self.video_label.pack(fill="both", expand=True, padx=0, pady=0)
 
         self.attributes("-fullscreen", True)
-        self.video_label.bind("<Double-Button-1>", self.on_video_double_click)
         self.bind("<Escape>", lambda e: self.exit_fullscreen())
 
     def exit_fullscreen(self):
@@ -1184,13 +1187,17 @@ class IPTVPlayer(ctk.CTk):
         # Before the video area: the bar keeps its height whatever the video area asks for
         self.bottom_bar.pack(side="bottom", fill="x", padx=12, pady=12, before=self._video_area_widget)
 
-        self.video_label.bind("<Double-Button-1>", self.on_video_double_click)
+    def on_video_click(self, event=None):
+        """A click on a playing movie or episode shows (or hides) the playback controls."""
+        if not self.video_active or not self.current_channel or classify(self.current_url) == "Live":
+            return
+        self.playback_overlay.toggle(display_title(self.current_channel["name"]))
 
-    def on_video_double_click(self, event):
-        if self.is_fullscreen:
-            self.exit_fullscreen()
-        else:
-            self.show_movie_controls()
+    def on_video_double_click(self, event=None):
+        """Double-click on the video: fullscreen on / off."""
+        if self.video_active:
+            self.playback_overlay.hide()
+            self.toggle_fullscreen()
 
     def bind_keyboard_shortcuts(self):
         self.bind("<space>", lambda e: self.toggle_pause())
@@ -1465,6 +1472,9 @@ class IPTVPlayer(ctk.CTk):
                     break
             self.vlc_instance = vlc.Instance("--quiet", "--no-video-title-show")
             self.player = self.vlc_instance.media_player_new()
+            # Let clicks and keys on the video reach Tk (VLC's video window swallows them otherwise)
+            self.player.video_set_mouse_input(False)
+            self.player.video_set_key_input(False)
             self.player.audio_set_volume(self.current_volume)
         except Exception as e:
             self.show_auto_message("Error", T("VLC setup failed:\n{error}", error=e))
@@ -1560,6 +1570,13 @@ class IPTVPlayer(ctk.CTk):
         self.video_label = ctk.CTkLabel(self.player_frame, text=T("Select a channel to start watching"), 
                                        font=ctk.CTkFont(size=16), text_color="gray")
         self.video_label.pack(fill="both", expand=True)
+        # Clicks on the video pass through VLC's window (see video_set_mouse_input) to the
+        # label's inner canvas, which CTkLabel.bind covers; the frame binding is for its edges.
+        for bind in (self.video_label.bind, lambda *a: tk.Frame.bind(self.video_label, *a)):
+            bind("<Button-1>", self.on_video_click)
+            bind("<Double-Button-1>", self.on_video_double_click)
+        self.playback_overlay = PlaybackOverlay(self, get_player=lambda: self.player,
+                                                anchor=self.video_label, on_fullscreen=self.toggle_fullscreen)
         # Movies mode: poster grid in the video area while nothing is playing
         self.poster_grid = PosterGrid(self.player_frame, on_play=self.on_poster_clicked)
         self.series_view = SeriesView(self.player_frame, image_source=self.poster_grid,
