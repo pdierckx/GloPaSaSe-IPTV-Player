@@ -22,8 +22,6 @@ from poster_grid import PosterGrid
 from series_view import SeriesView
 from series_catalog import group_series
 
-print("🚀 IPTV Player - Fixed Movies detection (movie + vod)")
-
 
 def local_hm(dt):
     """Aware datetime -> local 'HH:MM'."""
@@ -175,7 +173,6 @@ class IPTVPlayer(ctk.CTk):
         except Exception as e:
             #self.safe_after(0, lambda err=str(e): self.show_auto_message("Error", f"Could not load file:\n{err}"))
             error_message = f"Could not load file:\n{str(e)}"
-            print(error_message)  # Log the exception message
             self.safe_after(0, lambda err_msg=error_message: self.show_auto_message("Error", err_msg))
 
 
@@ -276,8 +273,10 @@ class IPTVPlayer(ctk.CTk):
         if selected_m3u_file and os.path.exists(selected_m3u_file):
             self.load_local_file(selected_m3u_file)
         else:
-            # Handle the case where the file does not exist (if necessary)
-            print(f"{selected_m3u_file} does not exist.")
+            # Shown in the window instead of the console
+            self.show_auto_message("Playlist missing",
+                                   f"{selected_m3u_file} does not exist yet.\n"
+                                   f"It is downloaded automatically; try again in a few minutes.")
 
     def channel_matches_content_type(self, ch):
         url = ch.get("url", "").lower()
@@ -320,7 +319,6 @@ class IPTVPlayer(ctk.CTk):
         self.player.audio_set_volume(self.current_volume)
         self.player.play()
 
-        print(f"▶ Playing: {ch['name']}")
 
     def clear_logo(self):
         try:

@@ -205,7 +205,6 @@ class IPTVPlayerUI:
         if self.on_select:
             self.on_select(choice)
             return True
-        print(f"→ Opening {choice}")
         return False
 
     def open_settings(self):

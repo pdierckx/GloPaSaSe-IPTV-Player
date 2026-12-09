@@ -152,7 +152,6 @@ class EpgGuide:
         return buffered, origin
 
     def _load(self, source):
-        started = datetime.now()
         try:
             now = datetime.now(timezone.utc)
             keep_from = now - timedelta(hours=PAST_HOURS)
@@ -160,7 +159,6 @@ class EpgGuide:
             names = {}                                   # epg id -> [display names]
             programmes = defaultdict(list)
             stream, origin = self._open(source)
-            print(f"Loading EPG from {origin}")
             try:
                 context = iterparse(stream, events=("start", "end"))
                 _, root = next(context)
@@ -208,9 +206,6 @@ class EpgGuide:
                 self._match_cache = {}
                 self.loaded_at = now
                 self.error = None
-            count = sum(len(p) for p in programmes.values())
-            print(f"✅ EPG loaded: {len(programmes)} channels, {count} programmes "
-                  f"in {(datetime.now() - started).seconds}s")
         except Exception as e:
             self.error = str(e)
             print(f"EPG load failed: {e}" + (" (keeping the previous guide)" if self._programmes else ""))

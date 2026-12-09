@@ -81,7 +81,6 @@ class RecordingScheduler:
             self._finish(key)
 
     def _run(self):
-        print("📅 Recording scheduler started")
         while not self._stop.is_set():
             try:
                 self.check_due(datetime.now())
@@ -170,10 +169,13 @@ class RecordingScheduler:
             return [(key[0], path) for key, (_, path, _) in self._active.items()]
 
     def _message(self, title, message):
-        print(f"[{title}] {message}")
         notify = self.notify
-        if notify:
-            try:
-                notify(title, message)
-            except Exception:
-                pass
+        if not notify:
+            # No player window open: only failures go to the console
+            if "fail" in title.lower() or "error" in title.lower():
+                print(f"[{title}] {message}")
+            return
+        try:
+            notify(title, message)
+        except Exception:
+            pass

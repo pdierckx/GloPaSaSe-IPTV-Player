@@ -111,7 +111,6 @@ def _source_lines(source):
                                     headers={"User-Agent": "IPTV-Player"})
             if response.status_code in (502, 503, 504) and pause is not None:
                 response.close()
-                print(f"Provider answered {response.status_code}, retrying in {pause}s")
                 time.sleep(pause)
                 continue
             response.raise_for_status()
@@ -119,7 +118,6 @@ def _source_lines(source):
         except (requests.ConnectionError, requests.Timeout) as e:
             if pause is None:
                 raise
-            print(f"Provider not reachable ({type(e).__name__}), retrying in {pause}s")
             time.sleep(pause)
     with response:
         for raw in response.iter_lines(chunk_size=1 << 20):
@@ -426,19 +424,21 @@ class PlaylistUpdater:
     def _update_series_info(self):
         """Series covers/details; a failure only means episode images are used as posters."""
         try:
-            count = update_series_info(self.folder)
-            print(f"Series details updated: {count} series")
+            update_series_info(self.folder)
         except Exception as e:
             print(f"Series details update failed: {e}")
 
     def _message(self, title, message):
-        print(f"[{title}] {message}")
         notify = self.notify
-        if notify:
-            try:
-                notify(title, message)
-            except Exception:
-                pass
+        if not notify:
+            # No player window open: only failures go to the console
+            if "fail" in title.lower() or "error" in title.lower():
+                print(f"[{title}] {message}")
+            return
+        try:
+            notify(title, message)
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
