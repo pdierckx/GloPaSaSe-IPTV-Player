@@ -8,6 +8,8 @@ import json
 import os
 import subprocess
 import threading
+
+from i18n import T
 from datetime import datetime, timedelta
 
 SCHEDULES_FILE = "schedules.json"
@@ -115,11 +117,11 @@ class RecordingScheduler:
         channel = sched["channel"]
         url = sched.get("url") or find_stream_url(channel)
         if not url:
-            self._message("Recording Failed", f"Channel not found in {LIVE_PLAYLIST}:\n{channel}")
+            self._message("Recording Failed", T("Channel not found in {playlist}:\n{channel}", playlist=LIVE_PLAYLIST, channel=channel))
             return
         vlc_path = get_vlc_path()
         if not vlc_path:
-            self._message("Recording Failed", "VLC executable not found.")
+            self._message("Recording Failed", T("VLC executable not found."))
             return
 
         recordings_dir = os.path.join(os.getcwd(), RECORDINGS_DIR)
@@ -133,7 +135,7 @@ class RecordingScheduler:
         try:
             process = subprocess.Popen(cmd)
         except OSError as e:
-            self._message("Recording Failed", f"Could not start VLC:\n{e}")
+            self._message("Recording Failed", T("Could not start VLC:\n{error}", error=e))
             return
 
         seconds = max(1.0, (end - datetime.now()).total_seconds())
@@ -143,7 +145,7 @@ class RecordingScheduler:
             self._active[key] = (process, filepath, timer)
         timer.start()
         self._message("Recording Started",
-                      f"📼 {channel}\nuntil {end.strftime('%H:%M')}\n{filepath}")
+                      T("📼 {channel}\nuntil {time}\n{file}", channel=channel, time=end.strftime("%H:%M"), file=filepath))
 
     def _finish(self, key):
         with self._lock:
@@ -160,9 +162,9 @@ class RecordingScheduler:
 
         if os.path.exists(filepath) and os.path.getsize(filepath) > 10000:
             size_mb = os.path.getsize(filepath) / (1024 * 1024)
-            self._message("Recording Finished", f"✅ Recording saved!\n{filepath}\nSize: {size_mb:.1f} MB")
+            self._message("Recording Finished", T("✅ Recording saved!\n{file}\nSize: {size} MB", file=filepath, size=f"{size_mb:.1f}"))
         else:
-            self._message("Recording Failed", f"File empty or missing:\n{filepath}")
+            self._message("Recording Failed", T("File empty or missing:\n{file}", file=filepath))
 
     def active_recordings(self):
         with self._lock:

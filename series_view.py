@@ -9,6 +9,7 @@ import customtkinter as ctk
 
 from poster_grid import BG, POSTER_H, POSTER_W, display_title
 from series_catalog import parse_episode
+from i18n import T
 
 LIST_BG = "#2b2b2b"
 
@@ -27,7 +28,7 @@ class SeriesView(ctk.CTkFrame):
 
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.pack(fill="x", padx=12, pady=(10, 6))
-        ctk.CTkButton(header, text="◀ All series", width=110, command=self.on_back).pack(side="left")
+        ctk.CTkButton(header, text=T("◀ All series"), width=110, command=self.on_back).pack(side="left")
         self.title_label = ctk.CTkLabel(header, text="", font=ctk.CTkFont(size=20, weight="bold"), anchor="w")
         self.title_label.pack(side="left", padx=14, fill="x", expand=True)
 
@@ -65,7 +66,7 @@ class SeriesView(ctk.CTkFrame):
         self.episode_list.pack(side="left", fill="both", expand=True, padx=(10, 0), pady=6)
         self.episode_list.bind("<ButtonRelease-1>", self._play_selected)
         self.episode_list.bind("<Return>", self._play_selected)
-        ctk.CTkLabel(episodes, text="Click an episode to play it", text_color="gray",
+        ctk.CTkLabel(episodes, text=T("Click an episode to play it"), text_color="gray",
                      font=ctk.CTkFont(size=11)).pack(anchor="w", pady=(4, 0))
 
     # ---------- public ----------
@@ -79,8 +80,12 @@ class SeriesView(ctk.CTkFrame):
         meta = [x for x in (info.get("year"), info.get("genre"),
                             f"★ {info['rating']}" if info.get("rating") not in (None, "", "0") else "") if x]
         seasons = [s for s in series["seasons"] if s]
-        meta.append(f"{len(seasons)} season{'s' if len(seasons) != 1 else ''} · {len(series['episodes'])} episodes"
-                    if seasons else f"{len(series['episodes'])} episodes")
+        episodes = T("{count} episodes", count=len(series["episodes"]))
+        if seasons:
+            count = len(seasons)
+            meta.append((T("1 season") if count == 1 else T("{count} seasons", count=count)) + " · " + episodes)
+        else:
+            meta.append(episodes)
         self.meta_label.configure(text="  ·  ".join(meta))
         self.plot_label.configure(text=info.get("plot") or "")
 
@@ -104,11 +109,11 @@ class SeriesView(ctk.CTkFrame):
         labels = []
         for ep in self.season_episodes:
             _, s, e, rest = parse_episode(ep)
-            label = f"  Episode {e}" if s or e else "  ▶ Play"
+            label = "  " + (T("Episode {number}", number=e) if s or e else T("▶ Play"))
             if rest:
                 label += f"   {rest}"
             if ep.get("url") == self.playing_url:
-                label += "     ● last played"
+                label += "     " + T("● last played")
             labels.append(label)
         if labels:
             self.episode_list.insert(tk.END, *labels)
@@ -123,7 +128,7 @@ class SeriesView(ctk.CTkFrame):
             child.destroy()
         self._season_buttons = {}
         for season in self.series["seasons"]:
-            text = f"Season {season}" if season else "Episodes"
+            text = T("Season {number}", number=season) if season else T("Episodes")
             button = ctk.CTkButton(self.season_bar, text=text, width=90, height=30, fg_color="#3a3a3a",
                                    command=lambda s=season: self.select_season(s))
             button.pack(side="left", padx=(0, 6))

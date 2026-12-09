@@ -1,0 +1,400 @@
+"""Interface language: English (default), German, Spanish or Dutch.
+
+Texts are written in English in the code and wrapped in T():
+    T("Play a channel first.")
+    T("Subtitle track {id} selected", id=3)
+T() returns the translation for the current language (the English text when there is
+none) and fills in the {placeholders}. The language is saved as "language" in
+app_settings.json; the player rebuilds its window when it is changed in Settings.
+"""
+import json
+
+SETTINGS_FILE = "app_settings.json"
+LANGUAGES = {"en": "English", "de": "Deutsch", "es": "Español", "nl": "Nederlands"}
+DEFAULT = "en"
+
+# English text -> (German, Spanish, Dutch)
+TEXTS = {
+    # ---- start screen
+    "My IPTV Player": ("Mein IPTV-Player", "Mi reproductor IPTV", "Mijn IPTV-speler"),
+    "PREMIUM PLAYER": ("PREMIUM-PLAYER", "REPRODUCTOR PREMIUM", "PREMIUM SPELER"),
+    "Settings": ("Einstellungen", "Ajustes", "Instellingen"),
+    "LIVE": ("LIVE", "EN DIRECTO", "LIVE"),
+    "MOVIES": ("FILME", "PELÍCULAS", "FILMS"),
+    "SERIES": ("SERIEN", "SERIES", "SERIES"),
+    "FAVORITES ({count})": ("FAVORITEN ({count})", "FAVORITOS ({count})", "FAVORIETEN ({count})"),
+    "RECORDINGS": ("AUFNAHMEN", "GRABACIONES", "OPNAMES"),
+    "SCHEDULING": ("ZEITPLAN", "PROGRAMAR", "PLANNING"),
+    "Subscription: checking…": ("Abonnement: wird geprüft…", "Suscripción: comprobando…", "Abonnement: controleren…"),
+    "Subscription: unknown ({error})": ("Abonnement: unbekannt ({error})", "Suscripción: desconocida ({error})",
+                                        "Abonnement: onbekend ({error})"),
+    "Subscription {status} · no end date": ("Abonnement {status} · kein Enddatum", "Suscripción {status} · sin fecha de fin",
+                                            "Abonnement {status} · geen einddatum"),
+    "Subscription expired on {date}": ("Abonnement abgelaufen am {date}", "Suscripción caducada el {date}",
+                                       "Abonnement verlopen op {date}"),
+    "Trial subscription expired on {date}": ("Testabonnement abgelaufen am {date}", "Suscripción de prueba caducada el {date}",
+                                             "Proefabonnement verlopen op {date}"),
+    "Subscription {status} until {date} ({left})": ("Abonnement {status} bis {date} ({left})",
+                                                    "Suscripción {status} hasta el {date} ({left})",
+                                                    "Abonnement {status} tot {date} ({left})"),
+    "Trial subscription {status} until {date} ({left})": ("Testabonnement {status} bis {date} ({left})",
+                                                          "Suscripción de prueba {status} hasta el {date} ({left})",
+                                                          "Proefabonnement {status} tot {date} ({left})"),
+    "active": ("aktiv", "activa", "actief"),
+    "expired": ("abgelaufen", "caducada", "verlopen"),
+    "disabled": ("deaktiviert", "desactivada", "uitgeschakeld"),
+    "banned": ("gesperrt", "bloqueada", "geblokkeerd"),
+    "last day": ("letzter Tag", "último día", "laatste dag"),
+    "1 day left": ("noch 1 Tag", "queda 1 día", "nog 1 dag"),
+    "{days} days left": ("noch {days} Tage", "quedan {days} días", "nog {days} dagen"),
+
+    # ---- player: top bar, lists, video area
+    "Home": ("Start", "Inicio", "Start"),
+    "Live": ("Live", "En directo", "Live"),
+    "Movies": ("Filme", "Películas", "Films"),
+    "Series": ("Serien", "Series", "Series"),
+    "Search": ("Suche", "Buscar", "Zoeken"),
+    "Search channels...": ("Kanäle suchen…", "Buscar canales…", "Kanalen zoeken…"),
+    "Categories": ("Kategorien", "Categorías", "Categorieën"),
+    "Channels": ("Kanäle", "Canales", "Kanalen"),
+    "All": ("Alle", "Todo", "Alles"),
+    "Favorites": ("Favoriten", "Favoritos", "Favorieten"),
+    "Select a channel to start watching": ("Wählen Sie einen Kanal zum Ansehen", "Elige un canal para empezar a ver",
+                                           "Kies een kanaal om te beginnen kijken"),
+    "Nothing playing yet": ("Noch keine Wiedergabe", "Nada en reproducción", "Er speelt nog niets"),
+    "EPG loading…": ("EPG wird geladen…", "Cargando EPG…", "EPG wordt geladen…"),
+    "Now": ("Jetzt", "Ahora", "Nu"),
+    "Next": ("Danach", "Después", "Straks"),
+
+    # ---- bottom bar and More menu
+    "Stop": ("Stopp", "Detener", "Stop"),
+    "Controls": ("Steuerung", "Controles", "Bediening"),
+    "Show Controls": ("Steuerung zeigen", "Mostrar controles", "Bediening tonen"),
+    "Hide Controls": ("Steuerung ausblenden", "Ocultar controles", "Bediening verbergen"),
+    "Favorite": ("Favorit", "Favorito", "Favoriet"),
+    "Record": ("Aufnehmen", "Grabar", "Opnemen"),
+    "EPG": ("EPG", "EPG", "EPG"),
+    "Fullscreen": ("Vollbild", "Pantalla completa", "Volledig scherm"),
+    "More": ("Mehr", "Más", "Meer"),
+    "Graph EPG": ("EPG-Zeitleiste", "EPG gráfica", "EPG-tijdlijn"),
+    "Schedule recording": ("Aufnahme planen", "Programar grabación", "Opname plannen"),
+    "Recordings folder": ("Aufnahmeordner", "Carpeta de grabaciones", "Map met opnames"),
+    "Subtitles": ("Untertitel", "Subtítulos", "Ondertitels"),
+    "Audio track": ("Tonspur", "Pista de audio", "Audiospoor"),
+    "Copy stream URL": ("Stream-URL kopieren", "Copiar URL del stream", "Stream-URL kopiëren"),
+
+    # ---- controls window
+    "Rewind 10s": ("10 s zurück", "Retroceder 10 s", "10 s terug"),
+    "Pause": ("Pause", "Pausa", "Pauze"),
+    "Play": ("Abspielen", "Reproducir", "Afspelen"),
+    "Forward 10s": ("10 s vor", "Avanzar 10 s", "10 s vooruit"),
+    "Volume: {volume}%": ("Lautstärke: {volume}%", "Volumen: {volume}%", "Volume: {volume}%"),
+    "Close Controls": ("Steuerung schließen", "Cerrar controles", "Bediening sluiten"),
+
+    # ---- message titles
+    "Error": ("Fehler", "Error", "Fout"),
+    "Warning": ("Warnung", "Aviso", "Waarschuwing"),
+    "Info": ("Info", "Información", "Info"),
+    "Success": ("Erfolg", "Hecho", "Gelukt"),
+    "Deleted": ("Gelöscht", "Eliminado", "Verwijderd"),
+    "Copied": ("Kopiert", "Copiado", "Gekopieerd"),
+    "Playlist missing": ("Wiedergabeliste fehlt", "Falta la lista", "Afspeellijst ontbreekt"),
+    "Recording Started": ("Aufnahme gestartet", "Grabación iniciada", "Opname gestart"),
+    "Recording Finished": ("Aufnahme beendet", "Grabación terminada", "Opname klaar"),
+    "Recording Failed": ("Aufnahme fehlgeschlagen", "Grabación fallida", "Opname mislukt"),
+    "Updating Playlists": ("Wiedergabelisten werden aktualisiert", "Actualizando listas", "Afspeellijsten bijwerken"),
+    "Playlists Updated": ("Wiedergabelisten aktualisiert", "Listas actualizadas", "Afspeellijsten bijgewerkt"),
+    "Playlist Update Failed": ("Aktualisierung fehlgeschlagen", "Error al actualizar las listas",
+                               "Bijwerken mislukt"),
+
+    # ---- messages
+    "File does not exist or is not a valid M3U file: {path}": (
+        "Datei existiert nicht oder ist keine gültige M3U-Datei: {path}",
+        "El archivo no existe o no es un M3U válido: {path}",
+        "Bestand bestaat niet of is geen geldig M3U-bestand: {path}"),
+    "Could not load file:\n{error}": ("Datei konnte nicht geladen werden:\n{error}", "No se pudo cargar el archivo:\n{error}",
+                                      "Bestand kon niet geladen worden:\n{error}"),
+    "Could not load playlist:\n{error}": ("Wiedergabeliste konnte nicht geladen werden:\n{error}",
+                                          "No se pudo cargar la lista:\n{error}",
+                                          "Afspeellijst kon niet geladen worden:\n{error}"),
+    "{file} does not exist yet.\nIt is downloaded automatically; try again in a few minutes.": (
+        "{file} existiert noch nicht.\nDie Datei wird automatisch heruntergeladen; versuchen Sie es in ein paar Minuten erneut.",
+        "{file} aún no existe.\nSe descarga automáticamente; inténtalo de nuevo en unos minutos.",
+        "{file} bestaat nog niet.\nHet wordt automatisch gedownload; probeer het over een paar minuten opnieuw."),
+    "Play a channel first.": ("Spielen Sie zuerst einen Kanal ab.", "Reproduce primero un canal.", "Speel eerst een kanaal af."),
+    "VLC executable not found.": ("VLC-Programm nicht gefunden.", "No se encontró el ejecutable de VLC.",
+                                  "VLC-programma niet gevonden."),
+    "Recording started!\nFile: {file}": ("Aufnahme gestartet!\nDatei: {file}", "¡Grabación iniciada!\nArchivo: {file}",
+                                         "Opname gestart!\nBestand: {file}"),
+    "Could not start recording:\n{error}": ("Aufnahme konnte nicht gestartet werden:\n{error}",
+                                            "No se pudo iniciar la grabación:\n{error}",
+                                            "Opname kon niet starten:\n{error}"),
+    "Stream URL copied!": ("Stream-URL kopiert!", "¡URL del stream copiada!", "Stream-URL gekopieerd!"),
+    "VLC setup failed:\n{error}": ("VLC-Einrichtung fehlgeschlagen:\n{error}", "Error al configurar VLC:\n{error}",
+                                   "VLC instellen mislukt:\n{error}"),
+    "Channel not found in {playlist}:\n{channel}": ("Kanal nicht gefunden in {playlist}:\n{channel}",
+                                                    "Canal no encontrado en {playlist}:\n{channel}",
+                                                    "Kanaal niet gevonden in {playlist}:\n{channel}"),
+    "Could not start VLC:\n{error}": ("VLC konnte nicht gestartet werden:\n{error}", "No se pudo iniciar VLC:\n{error}",
+                                      "VLC kon niet starten:\n{error}"),
+    "📼 {channel}\nuntil {time}\n{file}": ("📼 {channel}\nbis {time}\n{file}", "📼 {channel}\nhasta las {time}\n{file}",
+                                          "📼 {channel}\ntot {time}\n{file}"),
+    "✅ Recording saved!\n{file}\nSize: {size} MB": ("✅ Aufnahme gespeichert!\n{file}\nGröße: {size} MB",
+                                                   "✅ ¡Grabación guardada!\n{file}\nTamaño: {size} MB",
+                                                   "✅ Opname bewaard!\n{file}\nGrootte: {size} MB"),
+    "File empty or missing:\n{file}": ("Datei leer oder nicht vorhanden:\n{file}", "Archivo vacío o inexistente:\n{file}",
+                                       "Bestand leeg of niet gevonden:\n{file}"),
+    "Downloading the provider playlist…": ("Wiedergabeliste des Anbieters wird heruntergeladen…",
+                                           "Descargando la lista del proveedor…",
+                                           "Afspeellijst van de provider wordt gedownload…"),
+    "Live {live}, Movies {movies}, Series {series} in {time}.\nReopen Live / Movies / Series to see the new lists.": (
+        "Live {live}, Filme {movies}, Serien {series} in {time}.\nÖffnen Sie Live / Filme / Serien erneut, um die neuen Listen zu sehen.",
+        "En directo {live}, películas {movies}, series {series} en {time}.\nVuelve a abrir En directo / Películas / Series para ver las listas nuevas.",
+        "Live {live}, films {movies}, series {series} in {time}.\nOpen Live / Films / Series opnieuw om de nieuwe lijsten te zien."),
+    "{error}\nThe current playlists are kept.": ("{error}\nDie aktuellen Wiedergabelisten bleiben erhalten.",
+                                                 "{error}\nSe mantienen las listas actuales.",
+                                                 "{error}\nDe huidige afspeellijsten blijven behouden."),
+
+    # ---- programme guide
+    "The programme guide is still loading, try again in a moment.": (
+        "Die Programmzeitschrift wird noch geladen, versuchen Sie es gleich noch einmal.",
+        "La guía de programación aún se está cargando; inténtalo de nuevo en un momento.",
+        "De programmagids wordt nog geladen, probeer het zo opnieuw."),
+    "Programme guide could not be loaded:\n{error}": ("Programmzeitschrift konnte nicht geladen werden:\n{error}",
+                                                      "No se pudo cargar la guía de programación:\n{error}",
+                                                      "Programmagids kon niet geladen worden:\n{error}"),
+    "No programme guide loaded (Settings → EPG).": ("Keine Programmzeitschrift geladen (Einstellungen → EPG).",
+                                                    "No hay guía de programación cargada (Ajustes → EPG).",
+                                                    "Geen programmagids geladen (Instellingen → EPG)."),
+    "No programme guide for {channel}.": ("Keine Programmzeitschrift für {channel}.",
+                                          "No hay guía de programación para {channel}.",
+                                          "Geen programmagids voor {channel}."),
+    "EPG - {channel}": ("EPG - {channel}", "EPG - {channel}", "EPG - {channel}"),
+    "Graphical EPG - {channel}": ("EPG-Zeitleiste - {channel}", "EPG gráfica - {channel}", "EPG-tijdlijn - {channel}"),
+    "Timeline EPG - {channel}": ("Zeitleiste - {channel}", "Línea de tiempo - {channel}", "Tijdlijn - {channel}"),
+    "No EPG data available": ("Keine EPG-Daten verfügbar", "No hay datos de EPG", "Geen EPG-gegevens beschikbaar"),
+    "NOW": ("JETZT", "AHORA", "NU"),
+
+    # ---- subtitles and audio
+    "Subtitle Track Selection": ("Untertitel auswählen", "Selección de subtítulos", "Ondertitels kiezen"),
+    "Available Subtitle Tracks": ("Verfügbare Untertitel", "Subtítulos disponibles", "Beschikbare ondertitels"),
+    "No subtitle tracks available": ("Keine Untertitel verfügbar", "No hay subtítulos disponibles",
+                                     "Geen ondertitels beschikbaar"),
+    "Subtitle track {id} selected": ("Untertitelspur {id} ausgewählt", "Pista de subtítulos {id} seleccionada",
+                                     "Ondertitelspoor {id} gekozen"),
+    "Select Subtitle Track": ("Untertitel wählen", "Elegir subtítulos", "Ondertitels kiezen"),
+    "Error getting subtitle tracks:\n{error}": ("Fehler beim Lesen der Untertitel:\n{error}",
+                                                "Error al obtener los subtítulos:\n{error}",
+                                                "Fout bij het ophalen van de ondertitels:\n{error}"),
+    "Audio Track Selection": ("Tonspur auswählen", "Selección de pista de audio", "Audiospoor kiezen"),
+    "Available Audio Tracks": ("Verfügbare Tonspuren", "Pistas de audio disponibles", "Beschikbare audiosporen"),
+    "No audio tracks available": ("Keine Tonspuren verfügbar", "No hay pistas de audio disponibles",
+                                  "Geen audiosporen beschikbaar"),
+    "Audio track {id} selected": ("Tonspur {id} ausgewählt", "Pista de audio {id} seleccionada", "Audiospoor {id} gekozen"),
+    "Select Audio Track": ("Tonspur wählen", "Elegir pista de audio", "Audiospoor kiezen"),
+    "Error getting audio tracks:\n{error}": ("Fehler beim Lesen der Tonspuren:\n{error}",
+                                             "Error al obtener las pistas de audio:\n{error}",
+                                             "Fout bij het ophalen van de audiosporen:\n{error}"),
+    "Track {id}: {name}": ("Spur {id}: {name}", "Pista {id}: {name}", "Spoor {id}: {name}"),
+
+    # ---- recording scheduler
+    "Please load your playlist first!": ("Bitte laden Sie zuerst Ihre Wiedergabeliste!", "¡Carga primero tu lista!",
+                                         "Laad eerst je afspeellijst!"),
+    "Recording Scheduler": ("Aufnahmeplaner", "Programador de grabaciones", "Opnameplanner"),
+    "Add New Scheduled Recording": ("Neue geplante Aufnahme", "Nueva grabación programada", "Nieuwe geplande opname"),
+    "Channel:": ("Kanal:", "Canal:", "Kanaal:"),
+    "Date (YYYY-MM-DD):": ("Datum (JJJJ-MM-TT):", "Fecha (AAAA-MM-DD):", "Datum (JJJJ-MM-DD):"),
+    "Time (HH:MM):": ("Uhrzeit (HH:MM):", "Hora (HH:MM):", "Tijd (UU:MM):"),
+    "Duration (minutes):": ("Dauer (Minuten):", "Duración (minutos):", "Duur (minuten):"),
+    "Repeat daily (after this date)": ("Täglich wiederholen (ab diesem Datum)", "Repetir a diario (desde esta fecha)",
+                                       "Dagelijks herhalen (vanaf deze datum)"),
+    "Add Schedule": ("Aufnahme planen", "Añadir grabación", "Opname toevoegen"),
+    "Scheduled Recordings (Double-click to delete)": ("Geplante Aufnahmen (Doppelklick zum Löschen)",
+                                                      "Grabaciones programadas (doble clic para eliminar)",
+                                                      "Geplande opnames (dubbelklik om te verwijderen)"),
+    "Delete Selected": ("Auswahl löschen", "Eliminar selección", "Selectie verwijderen"),
+    "Duration must be a number": ("Die Dauer muss eine Zahl sein", "La duración debe ser un número",
+                                  "De duur moet een getal zijn"),
+    "Please fill all fields": ("Bitte alle Felder ausfüllen", "Rellena todos los campos", "Vul alle velden in"),
+    "Use YYYY-MM-DD HH:MM": ("Format JJJJ-MM-TT HH:MM verwenden", "Usa AAAA-MM-DD HH:MM", "Gebruik JJJJ-MM-DD UU:MM"),
+    "Scheduled {channel} on {date} at {time}": ("{channel} geplant am {date} um {time}",
+                                                "{channel} programado el {date} a las {time}",
+                                                "{channel} gepland op {date} om {time}"),
+    "Removed schedule for {channel}": ("Aufnahme für {channel} entfernt", "Grabación de {channel} eliminada",
+                                       "Planning voor {channel} verwijderd"),
+    "Please select a schedule to delete": ("Bitte wählen Sie eine Aufnahme zum Löschen", "Elige una grabación para eliminar",
+                                           "Kies een opname om te verwijderen"),
+    "(daily)": ("(täglich)", "(a diario)", "(dagelijks)"),
+
+    # ---- settings
+    "Playlist & EPG Configuration": ("Wiedergabeliste & EPG", "Lista y EPG", "Afspeellijst & EPG"),
+    "Playlist URL or Local M3U File:": ("URL der Wiedergabeliste oder lokale M3U-Datei:", "URL de la lista o archivo M3U local:",
+                                        "URL van de afspeellijst of lokaal M3U-bestand:"),
+    "EPG / XMLTV URL or Local File:": ("EPG/XMLTV-URL oder lokale Datei:", "URL de EPG/XMLTV o archivo local:",
+                                       "EPG/XMLTV-URL of lokaal bestand:"),
+    "Buffering (ms) - Lower = less delay (recommended 800)": (
+        "Pufferung (ms) – niedriger = weniger Verzögerung (empfohlen 800)",
+        "Búfer (ms): menos = menos retraso (recomendado 800)",
+        "Buffer (ms) – lager = minder vertraging (aanbevolen 800)"),
+    "Load Playlist & EPG Now": ("Wiedergabeliste & EPG jetzt laden", "Cargar lista y EPG ahora", "Afspeellijst & EPG nu laden"),
+    "Close": ("Schließen", "Cerrar", "Sluiten"),
+    "Language": ("Sprache", "Idioma", "Taal"),
+    "Countries in the playlists": ("Länder in den Wiedergabelisten", "Países en las listas", "Landen in de afspeellijsten"),
+    "Choose countries…": ("Länder auswählen…", "Elegir países…", "Landen kiezen…"),
+    "Country selection": ("Länderauswahl", "Selección de países", "Landenkeuze"),
+    "Loading the provider's countries…": ("Länder des Anbieters werden geladen…", "Cargando los países del proveedor…",
+                                          "Landen van de provider worden geladen…"),
+    "Apply & rebuild playlists": ("Übernehmen & Listen neu erstellen", "Aplicar y regenerar listas",
+                                  "Toepassen & lijsten opnieuw maken"),
+    "Rebuilding the playlists… (about 5 minutes)": ("Wiedergabelisten werden neu erstellt… (ca. 5 Minuten)",
+                                                    "Regenerando las listas… (unos 5 minutos)",
+                                                    "Afspeellijsten worden opnieuw gemaakt… (ongeveer 5 minuten)"),
+    "Rebuilding the playlists… (about 5 minutes; you can keep watching)": (
+        "Wiedergabelisten werden neu erstellt… (ca. 5 Minuten; Sie können weiterschauen)",
+        "Regenerando las listas… (unos 5 minutos; puedes seguir viendo)",
+        "Afspeellijsten worden opnieuw gemaakt… (ongeveer 5 minuten; je kunt blijven kijken)"),
+    "Could not load the country list ({error}); only the chosen countries are shown.": (
+        "Länderliste konnte nicht geladen werden ({error}); nur die gewählten Länder werden angezeigt.",
+        "No se pudo cargar la lista de países ({error}); solo se muestran los elegidos.",
+        "Landenlijst kon niet geladen worden ({error}); alleen de gekozen landen worden getoond."),
+    "Active now: {countries}": ("Jetzt aktiv: {countries}", "Activos ahora: {countries}", "Nu actief: {countries}"),
+    "(playlists built {when})": ("(Listen erstellt {when})", "(listas creadas {when})", "(lijsten gemaakt {when})"),
+    "Chosen, not built yet: {countries}": ("Gewählt, noch nicht erstellt: {countries}", "Elegidos, aún sin crear: {countries}",
+                                           "Gekozen, nog niet gemaakt: {countries}"),
+    "Choose at least one country.": ("Wählen Sie mindestens ein Land.", "Elige al menos un país.", "Kies minstens één land."),
+    "These countries are already active.": ("Diese Länder sind bereits aktiv.", "Estos países ya están activos.",
+                                            "Deze landen zijn al actief."),
+    "Done: Live {live}, Movies {movies}, Series {series}.": ("Fertig: Live {live}, Filme {movies}, Serien {series}.",
+                                                             "Hecho: en directo {live}, películas {movies}, series {series}.",
+                                                             "Klaar: live {live}, films {movies}, series {series}."),
+    "Rebuild failed; the previous playlists are kept. It is retried at the next hourly check.": (
+        "Neuerstellung fehlgeschlagen; die bisherigen Listen bleiben erhalten. Neuer Versuch bei der nächsten stündlichen Prüfung.",
+        "Error al regenerar; se mantienen las listas anteriores. Se reintenta en la próxima comprobación horaria.",
+        "Opnieuw maken mislukt; de vorige lijsten blijven behouden. Het wordt bij de volgende controle (elk uur) opnieuw geprobeerd."),
+    "Bottom bar buttons": ("Schaltflächen unten", "Botones de la barra inferior", "Knoppen onderaan"),
+    "Icons + text": ("Symbole + Text", "Iconos + texto", "Pictogrammen + tekst"),
+    "Icons only": ("Nur Symbole", "Solo iconos", "Alleen pictogrammen"),
+    "Text only": ("Nur Text", "Solo texto", "Alleen tekst"),
+
+    # ---- poster grid and series page
+    "◀ Prev": ("◀ Zurück", "◀ Anterior", "◀ Vorige"),
+    "Next ▶": ("Weiter ▶", "Siguiente ▶", "Volgende ▶"),
+    "Page {page} / {pages}": ("Seite {page} / {pages}", "Página {page} / {pages}", "Pagina {page} / {pages}"),
+    "{count} movies": ("{count} Filme", "{count} películas", "{count} films"),
+    "{count} series": ("{count} Serien", "{count} series", "{count} series"),
+    "No movies match": ("Keine passenden Filme", "Ninguna película coincide", "Geen films gevonden"),
+    "No series match": ("Keine passenden Serien", "Ninguna serie coincide", "Geen series gevonden"),
+    "1 season": ("1 Staffel", "1 temporada", "1 seizoen"),
+    "{count} seasons": ("{count} Staffeln", "{count} temporadas", "{count} seizoenen"),
+    "{count} ep.": ("{count} Folgen", "{count} ep.", "{count} afl."),
+    "{count} episodes": ("{count} Folgen", "{count} episodios", "{count} afleveringen"),
+    "◀ All series": ("◀ Alle Serien", "◀ Todas las series", "◀ Alle series"),
+    "Click an episode to play it": ("Klicken Sie auf eine Folge, um sie abzuspielen", "Haz clic en un episodio para verlo",
+                                    "Klik op een aflevering om ze af te spelen"),
+    "Season {number}": ("Staffel {number}", "Temporada {number}", "Seizoen {number}"),
+    "Episodes": ("Folgen", "Episodios", "Afleveringen"),
+    "Episode {number}": ("Folge {number}", "Episodio {number}", "Aflevering {number}"),
+    "▶ Play": ("▶ Abspielen", "▶ Reproducir", "▶ Afspelen"),
+    "● last played": ("● zuletzt gesehen", "● visto por última vez", "● laatst bekeken"),
+
+    # ---- country names (country selector)
+    "Africa": ("Afrika", "África", "Afrika"), "Albania": ("Albanien", "Albania", "Albanië"),
+    "Arabic": ("Arabisch", "Árabe", "Arabisch"), "Austria": ("Österreich", "Austria", "Oostenrijk"),
+    "Australia": ("Australien", "Australia", "Australië"), "Belgium": ("Belgien", "Bélgica", "België"),
+    "Bulgaria": ("Bulgarien", "Bulgaria", "Bulgarije"), "Brazil": ("Brasilien", "Brasil", "Brazilië"),
+    "Canada": ("Kanada", "Canadá", "Canada"), "Switzerland": ("Schweiz", "Suiza", "Zwitserland"),
+    "Czechia": ("Tschechien", "Chequia", "Tsjechië"), "Germany": ("Deutschland", "Alemania", "Duitsland"),
+    "Denmark": ("Dänemark", "Dinamarca", "Denemarken"), "English": ("Englisch", "Inglés", "Engels"),
+    "Spain": ("Spanien", "España", "Spanje"), "Finland": ("Finnland", "Finlandia", "Finland"),
+    "France": ("Frankreich", "Francia", "Frankrijk"), "Greece": ("Griechenland", "Grecia", "Griekenland"),
+    "Croatia": ("Kroatien", "Croacia", "Kroatië"), "Hungary": ("Ungarn", "Hungría", "Hongarije"),
+    "India": ("Indien", "India", "India"), "Iran": ("Iran", "Irán", "Iran"),
+    "Iceland": ("Island", "Islandia", "IJsland"), "Italy": ("Italien", "Italia", "Italië"),
+    "Japan": ("Japan", "Japón", "Japan"), "Latino": ("Lateinamerika", "Latino", "Latijns-Amerika"),
+    "Netherlands": ("Niederlande", "Países Bajos", "Nederland"), "Norway": ("Norwegen", "Noruega", "Noorwegen"),
+    "New Zealand": ("Neuseeland", "Nueva Zelanda", "Nieuw-Zeeland"), "Philippines": ("Philippinen", "Filipinas", "Filipijnen"),
+    "Pakistan": ("Pakistan", "Pakistán", "Pakistan"), "Poland": ("Polen", "Polonia", "Polen"),
+    "Portugal": ("Portugal", "Portugal", "Portugal"), "Québec": ("Québec", "Quebec", "Québec"),
+    "Romania": ("Rumänien", "Rumanía", "Roemenië"), "Russia": ("Russland", "Rusia", "Rusland"),
+    "Scandinavia": ("Skandinavien", "Escandinavia", "Scandinavië"), "Sweden": ("Schweden", "Suecia", "Zweden"),
+    "Turkey": ("Türkei", "Turquía", "Turkije"), "United Kingdom": ("Vereinigtes Königreich", "Reino Unido", "Verenigd Koninkrijk"),
+    "Ukraine": ("Ukraine", "Ucrania", "Oekraïne"), "United States": ("Vereinigte Staaten", "Estados Unidos", "Verenigde Staten"),
+    "Multi-language": ("Mehrsprachig", "Multilingüe", "Meertalig"),
+}
+
+WEEKDAYS = {
+    "en": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    "de": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
+    "es": ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"],
+    "nl": ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"],
+}
+MONTHS = {
+    "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+           "October", "November", "December"],
+    "de": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
+           "Oktober", "November", "Dezember"],
+    "es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+           "octubre", "noviembre", "diciembre"],
+    "nl": ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september",
+           "oktober", "november", "december"],
+}
+
+_COLUMN = {"de": 0, "es": 1, "nl": 2}
+_current = DEFAULT
+
+
+def _read_settings():
+    try:
+        with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def load_language():
+    """Set the language saved in app_settings.json (English when none)."""
+    set_language(_read_settings().get("language", DEFAULT))
+    return _current
+
+
+def save_language(code):
+    set_language(code)
+    data = _read_settings()
+    data["language"] = _current
+    with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+
+
+def set_language(code):
+    global _current
+    _current = code if code in LANGUAGES else DEFAULT
+
+
+def get_language():
+    return _current
+
+
+def T(text, **values):
+    """The text in the current language, with {placeholders} filled in."""
+    column = _COLUMN.get(_current)
+    if column is not None:
+        text = TEXTS.get(text, (text,) * 3)[column]
+    return text.format(**values) if values else text
+
+
+def format_date(dt, style="long"):
+    """Dates with weekday/month names in the current language.
+    long:  'Tuesday, 08 December 2026'   day: 'Tuesday 08 December'   short: '8 Dec 2026'"""
+    weekday = WEEKDAYS[_current][dt.weekday()]
+    month = MONTHS[_current][dt.month - 1]
+    if style == "short":
+        return f"{dt.day} {month[:3]} {dt.year}"
+    if style == "day":
+        return f"{weekday} {dt.day:02d} {month}"
+    if _current == "en":
+        return f"{weekday}, {dt.day:02d} {month} {dt.year}"
+    if _current == "es":
+        return f"{weekday}, {dt.day} de {month} de {dt.year}"
+    if _current == "de":
+        return f"{weekday}, {dt.day}. {month} {dt.year}"
+    return f"{weekday} {dt.day} {month} {dt.year}"

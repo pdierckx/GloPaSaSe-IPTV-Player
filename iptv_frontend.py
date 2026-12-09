@@ -4,6 +4,8 @@ import datetime
 import json
 import threading
 
+from i18n import T, format_date, load_language
+
 FAVORITES_FILE = "favorites.json"
 
 # Button colours: lighter than the #0f0f0f window background so the tiles stand out
@@ -18,7 +20,8 @@ class IPTVPlayerUI:
         "Recordings", "Scheduling" or "Settings" when a button is clicked."""
         self.root = root
         self.on_select = on_select
-        self.root.title("My IPTV Player")
+        load_language()
+        self.root.title(T("My IPTV Player"))
         self.root.geometry("1280x720")
         self.root.configure(bg="#0f0f0f")
         self.root.minsize(1024, 600)
@@ -55,7 +58,7 @@ class IPTVPlayerUI:
         
         tk.Label(
             logo_frame,
-            text="PREMIUM PLAYER",
+            text=T("PREMIUM PLAYER"),
             font=("Segoe UI", 11),
             fg="#666666",
             bg="#0f0f0f"
@@ -64,7 +67,7 @@ class IPTVPlayerUI:
         # Settings button (top right)
         settings_btn = tk.Button(
             header,
-            text="⚙️  Settings",
+            text="⚙️  " + T("Settings"),
             font=self.font_medium,
             fg="#cccccc",
             bg=TILE_BG,
@@ -89,15 +92,15 @@ class IPTVPlayerUI:
         rows = [
             # Row 1: content
             [
-                ("LIVE", "📡", "#ff2d55", self.show_live),
-                ("MOVIES", "🎥", "#00b4ff", self.show_movies),
-                ("SERIES", "📺", "#39ff14", self.show_series),
+                (T("LIVE"), "📡", "#ff2d55", self.show_live),
+                (T("MOVIES"), "🎥", "#00b4ff", self.show_movies),
+                (T("SERIES"), "📺", "#39ff14", self.show_series),
             ],
             # Row 2: personal
             [
-                (f"FAVORITES ({fav_count})", "⭐", "#ffc107", self.show_favorites),
-                ("RECORDINGS", "📁", "#ff7a1a", self.show_recordings),
-                ("SCHEDULING", "🗓", "#b388ff", self.show_scheduling),
+                (T("FAVORITES ({count})", count=fav_count), "⭐", "#ffc107", self.show_favorites),
+                (T("RECORDINGS"), "📁", "#ff7a1a", self.show_recordings),
+                (T("SCHEDULING"), "🗓", "#b388ff", self.show_scheduling),
             ],
         ]
         for row, tiles in enumerate(rows):
@@ -111,7 +114,7 @@ class IPTVPlayerUI:
         
         # Left status
         # Left: subscription end date (fetched from the provider in the background)
-        self.account_label = tk.Label(footer, text="Subscription: checking…", fg="#666666", bg="#0f0f0f",
+        self.account_label = tk.Label(footer, text=T("Subscription: checking…"), fg="#666666", bg="#0f0f0f",
                                       font=self.font_small)
         self.account_label.pack(side="left", padx=15)
         self._account_result = None
@@ -180,7 +183,7 @@ class IPTVPlayerUI:
             from playlist_updater import fetch_account_info, subscription_text
             self._account_result = subscription_text(fetch_account_info())
         except Exception as e:
-            self._account_result = (f"Subscription: unknown ({type(e).__name__})", "#666666")
+            self._account_result = (T("Subscription: unknown ({error})", error=type(e).__name__), "#666666")
 
     def _show_account(self):
         """Poll for the background result (Tk must only be touched from this thread)."""
@@ -195,7 +198,7 @@ class IPTVPlayerUI:
 
     def update_datetime(self):
         now = datetime.datetime.now()
-        date_str = now.strftime("%A, %d %B %Y")
+        date_str = format_date(now, "long")
         time_str = now.strftime("%H:%M:%S")
         self.datetime_label.config(text=f"{date_str}   |   {time_str}")
         # Update every second

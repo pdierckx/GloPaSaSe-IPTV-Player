@@ -18,6 +18,8 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 
 import customtkinter as ctk
+
+from i18n import T
 import requests
 from PIL import Image, ImageTk
 
@@ -68,11 +70,11 @@ class PosterGrid(ctk.CTkFrame):
         header.pack(fill="x", padx=12, pady=(10, 4))
         self.info_label = ctk.CTkLabel(header, text="", font=ctk.CTkFont(size=14, weight="bold"))
         self.info_label.pack(side="left")
-        self.next_btn = ctk.CTkButton(header, text="Next ▶", width=90, command=lambda: self.go_page(self.page + 1))
+        self.next_btn = ctk.CTkButton(header, text=T("Next ▶"), width=90, command=lambda: self.go_page(self.page + 1))
         self.next_btn.pack(side="right", padx=(6, 0))
         self.page_label = ctk.CTkLabel(header, text="")
         self.page_label.pack(side="right", padx=8)
-        self.prev_btn = ctk.CTkButton(header, text="◀ Prev", width=90, command=lambda: self.go_page(self.page - 1))
+        self.prev_btn = ctk.CTkButton(header, text=T("◀ Prev"), width=90, command=lambda: self.go_page(self.page - 1))
         self.prev_btn.pack(side="right")
 
         self.scroll = ctk.CTkScrollableFrame(self, fg_color=BG)
@@ -165,8 +167,9 @@ class PosterGrid(ctk.CTkFrame):
         start = self.page * PAGE_SIZE
         page_items = self.items[start:start + PAGE_SIZE]
         icon = "📺" if self.noun == "series" else "🎬"
-        self.info_label.configure(text=f"{icon} {total} {self.noun}" if total else f"No {self.noun} match")
-        self.page_label.configure(text=f"Page {self.page + 1} / {pages}")
+        self.info_label.configure(text=f"{icon} " + T("{count} " + self.noun, count=total) if total
+                                  else T(f"No {self.noun} match"))
+        self.page_label.configure(text=T("Page {page} / {pages}", page=self.page + 1, pages=pages))
         self.prev_btn.configure(state="normal" if self.page > 0 else "disabled")
         self.next_btn.configure(state="normal" if self.page < pages - 1 else "disabled")
 
@@ -193,10 +196,11 @@ class PosterGrid(ctk.CTkFrame):
         if item.get("is_series"):           # third line: seasons and episode count
             seasons = len([s for s in item.get("seasons", []) if s])
             count = len(item.get("episodes", []))
+            episodes = T("{count} ep.", count=count)
             if seasons:
-                text += "\n" + f"{seasons} season{'s' if seasons != 1 else ''} · {count} ep."
+                text += "\n" + (T("1 season") if seasons == 1 else T("{count} seasons", count=seasons)) + " · " + episodes
             else:
-                text += "\n" + f"{count} ep."
+                text += "\n" + episodes
         title = tk.Label(tile, text=text, bg=TILE_BG, fg="white",
                          font=("Segoe UI", 9), wraplength=POSTER_W, justify="center",
                          height=3 if item.get("is_series") else 2)

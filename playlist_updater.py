@@ -24,6 +24,7 @@ from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlparse
 
 import series_catalog
+from i18n import T, format_date
 
 PROVIDER_CONF = "Provider.conf"
 COUNTRIES = {"BE", "NL", "UK", "US", "EN"}   # default when nothing is chosen in Settings
@@ -208,7 +209,7 @@ def fetch_country_list():
 
 def country_label(code):
     name = COUNTRY_NAMES.get(code)
-    return f"{code}  {name}" if name else code
+    return f"{code}  {T(name)}" if name else code
 
 
 def update_playlists(source=None, countries=None, folder="."):
@@ -290,16 +291,17 @@ def fetch_account_info(max_age=3600):
 
 def subscription_text(info):
     """'Subscription active until 8 Jun 2027 (182 days left)' and a colour for it."""
+    status = T(info["status"].lower())
     if info["expires"] is None:
-        return f"Subscription {info['status'].lower()} · no end date", "#7fbf7f"
+        return T("Subscription {status} · no end date", status=status), "#7fbf7f"
     days = (info["expires"].date() - datetime.now().date()).days
-    date = info["expires"].strftime("%d %b %Y").lstrip("0")
-    trial = " (trial)" if info["is_trial"] else ""
+    date = format_date(info["expires"], "short")
+    trial = "Trial subscription" if info["is_trial"] else "Subscription"
     if days < 0:
-        return f"Subscription{trial} expired on {date}", "#ff5555"
-    left = "last day" if days == 0 else f"{days} day{'s' if days != 1 else ''} left"
+        return T(trial + " expired on {date}", date=date), "#ff5555"
+    left = T("last day") if days == 0 else T("1 day left") if days == 1 else T("{days} days left", days=days)
     colour = "#ff5555" if days <= 7 else "#ffaa33" if days <= 30 else "#7fbf7f"
-    return f"Subscription{trial} {info['status'].lower()} until {date} ({left})", colour
+    return T(trial + " {status} until {date} ({left})", status=status, date=date, left=left), colour
 
 
 # ---------------------------------------------------------------- series details
@@ -395,19 +397,20 @@ class PlaylistUpdater:
                 return None
             self.busy = True
         started = datetime.now()
-        self._message("Updating Playlists", f"Downloading the provider playlist ({reason} due)…")
+        self._message("Updating Playlists", T("Downloading the provider playlist…"))
         try:
             counts = update_playlists(folder=self.folder)
             seconds = (datetime.now() - started).seconds
             self.last_result = counts
             self._update_series_info()
             self._message("Playlists Updated",
-                          f"Live {counts['Live']}, Movies {counts['Movies']}, Series {counts['Series']} "
-                          f"in {seconds // 60}m{seconds % 60:02d}s.\n"
-                          f"Reopen Live / Movies / Series to see the new lists.")
+                          T("Live {live}, Movies {movies}, Series {series} in {time}.\n"
+                            "Reopen Live / Movies / Series to see the new lists.",
+                            live=counts["Live"], movies=counts["Movies"], series=counts["Series"],
+                            time=f"{seconds // 60}m{seconds % 60:02d}s"))
             return counts
         except Exception as e:
-            self._message("Playlist Update Failed", f"{e}\nThe current playlists are kept.")
+            self._message("Playlist Update Failed", T("{error}\nThe current playlists are kept.", error=e))
             return None
         finally:
             self.busy = False
