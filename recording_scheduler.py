@@ -4,6 +4,7 @@ Runs for the whole lifetime of the app (start screen and player alike), so sched
 recordings fire no matter which window is open. It only *reads* schedules.json; the
 player's scheduler dialog is what adds and deletes entries.
 """
+import m3u
 import error_log
 import json
 import math
@@ -59,13 +60,34 @@ def safe_filename(name):
 
 
 def current_occurrence(sched, now):
-    """(start, end) of the occurrence of a schedule that is current or next as of `now`.
-    Daily-repeating schedules move forward to today's occurrence once their first date has passed."""
+    """(start, end) of the latest occurrence that started at or before `now` (its first one
+    when it hasn't started yet). A daily schedule at 20:00 asked at 09:00 gives yesterday's
+    20:00, so `start <= now < end` tells whether one is running."""
     start = datetime.fromisoformat(sched["start_datetime"])
     if sched.get("repeat") and now >= start:
         start += timedelta(days=(now - start).days)
     end = start + timedelta(minutes=int(sched["duration"]))
     return start, end
+
+
+def next_five_minutes(now):
+    """Time pre-filled in the scheduler: the next 5-minute mark at least a minute away."""
+    soon = now + timedelta(minutes=1)
+    return (soon + timedelta(minutes=-soon.minute % 5)).replace(second=0, microsecond=0)
+
+
+def is_over(start, duration, repeat, now):
+    """A one-off schedule whose end has passed would never be recorded."""
+    return not repeat and start + timedelta(minutes=duration) <= now
+
+
+def afternoon_instead(start, duration, now):
+    """For a morning time that is already over: the same time +12 h if that is still to come
+    (02:40 typed for 14:40), else None."""
+    afternoon = start + timedelta(hours=12)
+    if start.hour < 12 and afternoon + timedelta(minutes=duration) > now:
+        return afternoon
+    return None
 
 
 def programme_schedule(channel_name, url, title, start, stop):
@@ -104,7 +126,7 @@ def find_stream_url(channel_name, playlist=None):
             for line in f:
                 line = line.strip()
                 if line.startswith("#EXTINF:"):
-                    match = line.split(",")[-1].strip() == channel_name
+                    match = m3u.extinf_name(line) == channel_name
                 elif match and line and not line.startswith("#"):
                     return line
     except OSError:

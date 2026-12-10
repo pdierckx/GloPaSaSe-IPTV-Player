@@ -30,6 +30,8 @@ app_settings.json
 # Where movies and episodes were left off (watch progress)
 watch_history.json
 watch_history.json.tmp
+my_list.json
+my_list.json.tmp
 
 # Windows program build (python build_exe.py) and the .exe log
 build/

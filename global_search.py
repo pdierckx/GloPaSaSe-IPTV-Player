@@ -9,6 +9,7 @@ An entry is a dict {kind: "Live"|"Movies"|"Series", name, group, key, episodes};
 the stream URL for channels and movies (holds the login: never show or log it) and the
 series title for series. The player opens an entry with IPTVPlayer(open_item=entry).
 """
+import m3u
 import os
 import re
 import threading
@@ -83,8 +84,8 @@ class SearchIndex:
         with open(path, encoding="utf-8", errors="ignore") as f:
             for line in f:
                 if line.startswith("#EXTINF:"):
-                    name = line.rsplit(",", 1)[-1].strip()
-                    group = line.split('group-title="', 1)[1].split('"', 1)[0] if 'group-title="' in line else ""
+                    attrs, name = m3u.parse_extinf(line)
+                    group = attrs.get("group-title", "")
                 elif name is not None and line.strip() and not line.startswith("#"):
                     if kind == "Series":
                         m = EPISODE_RE.match(name)

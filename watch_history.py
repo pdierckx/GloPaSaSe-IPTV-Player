@@ -25,6 +25,14 @@ def watch_key(url):
     return None
 
 
+def item_key(channel):
+    """watch_key of a channel dict, cached on it (lists hold 265k episodes)."""
+    key = channel.get("_wkey", False)
+    if key is False:
+        key = channel["_wkey"] = watch_key(channel.get("url"))
+    return key
+
+
 class WatchHistory:
     def __init__(self, path=HISTORY_FILE):
         self.path = path
@@ -77,6 +85,36 @@ class WatchHistory:
         if key:
             entry = self.entries.setdefault(key, {})
             entry.update(name=name, position=0, finished=True, updated=int(time.time()))
+
+    def mark_unwatched(self, url):
+        """Forget an item: no watched mark and no position to continue from."""
+        key = watch_key(url)
+        if key:
+            self.entries.pop(key, None)
+
+    def state(self, channel):
+        """("watched" | "started" | None, fraction played 0..1) of a movie or episode dict."""
+        entry = self.entries.get(item_key(channel)) if self.entries else None
+        if not entry:
+            return None, 0.0
+        if entry.get("finished"):
+            return "watched", 1.0
+        position, length = int(entry.get("position") or 0), int(entry.get("length") or 0)
+        if position >= MIN_POSITION:
+            return "started", min(1.0, position / length) if length else 0.0
+        return None, 0.0
+
+    def series_state(self, episodes):
+        """(watched episodes, started episodes, total) of a series."""
+        watched = started = 0
+        if self.entries:
+            for ep in episodes:
+                state, _ = self.state(ep)
+                if state == "watched":
+                    watched += 1
+                elif state == "started":
+                    started += 1
+        return watched, started, len(episodes)
 
     def save(self):
         if len(self.entries) > MAX_ENTRIES:

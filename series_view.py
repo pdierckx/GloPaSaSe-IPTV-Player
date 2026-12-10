@@ -15,11 +15,15 @@ from theme import C
 
 
 class SeriesView(ctk.CTkFrame):
-    def __init__(self, master, image_source, on_play, on_back, history=None, **kwargs):
+    def __init__(self, master, image_source, on_play, on_back, history=None, my_list=None, on_change=None,
+                 **kwargs):
+        """on_change() is called after My list or watched marks changed here."""
         super().__init__(master, fg_color=C.surface, **kwargs)
         self.image_source = image_source      # PosterGrid: shared image loading/cache
         self.on_play = on_play
         self.history = history                # watch_history.WatchHistory: watched marks
+        self.my_list = my_list                # my_list.MyList (optional)
+        self.on_change = on_change
         self.on_back = on_back
         self.series = None
         self.season = None
@@ -30,6 +34,10 @@ class SeriesView(ctk.CTkFrame):
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.pack(fill="x", padx=12, pady=(10, 6))
         ctk.CTkButton(header, text=T("◀ All series"), width=110, command=self.on_back).pack(side="left")
+        self.list_button = ctk.CTkButton(header, text="", width=150, height=30, fg_color=C.button,
+                                         hover_color=C.button_hover, text_color=C.text, command=self._toggle_list)
+        if my_list is not None:
+            self.list_button.pack(side="right")
         self.title_label = ctk.CTkLabel(header, text="", font=ctk.CTkFont(size=20, weight="bold"), anchor="w")
         self.title_label.pack(side="left", padx=14, fill="x", expand=True)
 
@@ -67,7 +75,9 @@ class SeriesView(ctk.CTkFrame):
         self.episode_list.pack(side="left", fill="both", expand=True, padx=(10, 0), pady=6)
         self.episode_list.bind("<ButtonRelease-1>", self._play_selected)
         self.episode_list.bind("<Return>", self._play_selected)
-        ctk.CTkLabel(episodes, text=T("Click an episode to play it"), text_color=C.text_muted,
+        self.episode_list.bind("<Button-3>", self._episode_menu)
+        ctk.CTkLabel(episodes, text=T("Click an episode to play it · right-click to mark it watched"),
+                     text_color=C.text_muted,
                      font=ctk.CTkFont(size=11)).pack(anchor="w", pady=(4, 0))
 
     # ---------- public ----------
@@ -87,7 +97,15 @@ class SeriesView(ctk.CTkFrame):
             meta.append((T("1 season") if count == 1 else T("{count} seasons", count=count)) + " · " + episodes)
         else:
             meta.append(episodes)
+        if self.history:
+            watched, _, total = self.history.series_state(series["episodes"])
+            if watched:
+                meta.append("✓ " + (T("all watched") if watched == total
+                                    else T("{watched} of {total} watched", watched=watched, total=total)))
         self.meta_label.configure(text="  ·  ".join(meta))
+        if self.my_list is not None:
+            self.list_button.configure(text="★ " + T("In my list") if series in self.my_list
+                                       else "☆ " + T("Add to my list"))
         self.plot_label.configure(text=info.get("plot") or "")
 
         if new_series:
@@ -160,6 +178,52 @@ class SeriesView(ctk.CTkFrame):
             if url and ep.get("url") == url:
                 return parse_episode(ep)[1]
         return None
+
+    def _toggle_list(self):
+        if self.series and self.my_list is not None:
+            self.my_list.toggle(self.series)
+            self._changed()
+
+    def _episode_menu(self, event):
+        """Right-click: mark this episode, or the whole season, watched / unwatched."""
+        if not self.history or not self.season_episodes:
+            return
+        index = self.episode_list.nearest(event.y)
+        if index < 0 or index >= len(self.season_episodes):
+            return
+        self.episode_list.selection_clear(0, tk.END)
+        self.episode_list.selection_set(index)
+        episode = self.season_episodes[index]
+        state, _ = self.history.state(episode)
+        menu = tk.Menu(self, tearoff=0, bg=C.panel, fg=C.text, activebackground=C.accent,
+                       activeforeground=C.accent_text)
+        if state != "watched":
+            menu.add_command(label="✓ " + T("Mark as watched"), command=lambda: self._set_watched([episode], True))
+        if state:
+            menu.add_command(label=T("Mark as unwatched"), command=lambda: self._set_watched([episode], False))
+        menu.add_separator()
+        menu.add_command(label="✓ " + T("Mark season as watched"),
+                         command=lambda: self._set_watched(self.season_episodes, True))
+        menu.add_command(label=T("Mark season as unwatched"),
+                         command=lambda: self._set_watched(self.season_episodes, False))
+        try:
+            menu.tk_popup(event.x_root, event.y_root)
+        finally:
+            menu.grab_release()
+
+    def _set_watched(self, episodes, watched):
+        for ep in episodes:
+            if watched:
+                self.history.mark_finished(ep.get("url"), ep.get("name", ""))
+            else:
+                self.history.mark_unwatched(ep.get("url"))
+        self.history.save()
+        self._changed()
+
+    def _changed(self):
+        self.show(self.series, playing_url=self.playing_url)
+        if self.on_change:
+            self.on_change()
 
     def _play_selected(self, event=None):
         selection = self.episode_list.curselection()

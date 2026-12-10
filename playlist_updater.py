@@ -14,6 +14,7 @@ succeeded, so a failed or interrupted update never leaves a broken playlist.
 
 Run directly (python playlist_updater.py) to update now.
 """
+import m3u
 import error_log
 import provider_login
 import json
@@ -93,7 +94,7 @@ def country_of(text):
 
 def is_wanted(extinf, countries):
     group = GROUP_RE.search(extinf)
-    name = extinf.rsplit(",", 1)[-1]
+    name = m3u.extinf_name(extinf)
     return country_of(group.group(1) if group else "") in countries or country_of(name) in countries
 
 
@@ -340,7 +341,7 @@ def series_titles(path):
     with open(path, "r", encoding="utf-8", errors="ignore") as f:
         for line in f:
             if line.startswith("#EXTINF"):
-                titles.add(series_catalog.parse_episode({"name": line.rsplit(",", 1)[-1].strip()})[0])
+                titles.add(series_catalog.parse_episode({"name": m3u.extinf_name(line)})[0])
     return titles
 
 

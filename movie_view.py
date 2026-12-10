@@ -60,10 +60,14 @@ def _cast(info):
 
 
 class MovieView(ctk.CTkFrame):
-    def __init__(self, master, image_source, on_play, on_back, run_on_ui, history=None, **kwargs):
-        """on_play(movie, start_ms): start_ms > 0 continues where the movie was left off."""
+    def __init__(self, master, image_source, on_play, on_back, run_on_ui, history=None, my_list=None,
+                 on_change=None, **kwargs):
+        """on_play(movie, start_ms): start_ms > 0 continues where the movie was left off.
+        on_change() is called after My list or the watched mark changed here."""
         super().__init__(master, fg_color=C.surface, **kwargs)
         self.history = history                # watch_history.WatchHistory (optional)
+        self.my_list = my_list                # my_list.MyList (optional)
+        self.on_change = on_change
         self.resume_at = 0
         self.image_source = image_source      # PosterGrid: shared image loading/cache
         self.on_play = on_play
@@ -108,6 +112,15 @@ class MovieView(ctk.CTkFrame):
         self.progress_label = ctk.CTkLabel(details, text="", text_color=C.ok, font=ctk.CTkFont(size=12),
                                            anchor="w")
         self.progress_label.pack(anchor="w", pady=(6, 0))
+        actions = ctk.CTkFrame(details, fg_color="transparent")
+        actions.pack(anchor="w", pady=(6, 0))
+        small = dict(height=30, fg_color=C.button, hover_color=C.button_hover, text_color=C.text)
+        self.list_button = ctk.CTkButton(actions, text="", width=150, command=self._toggle_list, **small)
+        if my_list is not None:
+            self.list_button.pack(side="left")
+        self.watched_button = ctk.CTkButton(actions, text="", width=190, command=self._toggle_watched, **small)
+        if history is not None:
+            self.watched_button.pack(side="left", padx=(10, 0))
         self.trailer_button = ctk.CTkButton(buttons, text="🎬 " + T("Trailer"), width=130, height=40,
                                             fg_color=C.button, hover_color=C.button_hover,
                                             text_color=C.text, command=self._open_trailer)
@@ -169,6 +182,33 @@ class MovieView(ctk.CTkFrame):
             self.restart_button.pack_forget()
             progress = "✓ " + T("Watched") if watched else ""
         self.progress_label.configure(text=progress)
+        watched = bool(entry and entry.get("finished"))
+        self.watched_button.configure(text=T("Mark as unwatched") if watched else "✓ " + T("Mark as watched"))
+        if self.my_list is not None:
+            self.list_button.configure(text="★ " + T("In my list") if self.movie in self.my_list
+                                       else "☆ " + T("Add to my list"))
+
+    def _toggle_list(self):
+        if self.movie and self.my_list is not None:
+            self.my_list.toggle(self.movie)
+            self._changed()
+
+    def _toggle_watched(self):
+        """Watched -> forget it; otherwise (also half-watched) mark it watched."""
+        if not (self.movie and self.history):
+            return
+        url = self.movie.get("url")
+        if self.history.is_finished(url):
+            self.history.mark_unwatched(url)
+        else:
+            self.history.mark_finished(url, self.movie.get("name", ""))
+        self.history.save()
+        self._changed()
+
+    def _changed(self):
+        self._show_played(False)
+        if self.on_change:
+            self.on_change()
 
     def _show_info(self, movie, info, error):
         if self.movie is not movie or not self.winfo_exists():

@@ -25,6 +25,7 @@ import requests
 from PIL import Image, ImageTk
 
 POSTER_W, POSTER_H = 150, 225
+WATCHED_COLOUR = "#2e7d32"       # green ✓ badge (a meaningful colour: same in every theme)
 TILE_PAD = 10
 PAGE_SIZE = 48
 # In LOCALAPPDATA, not the project folder: the H: drive stores each ~11 KB poster in a
@@ -47,9 +48,13 @@ def display_title(name):
 
 
 class PosterGrid(ctk.CTkFrame):
-    def __init__(self, master, on_play, **kwargs):
+    def __init__(self, master, on_play, badges=None, on_menu=None, **kwargs):
+        """badges(item) -> {"watched": bool, "progress": 0..1 or None, "in_list": bool}
+        draws the marks on a poster; on_menu(item, event) is called on a right-click."""
         super().__init__(master, fg_color=C.surface, **kwargs)
         self.on_play = on_play
+        self.badges = badges
+        self.on_menu = on_menu
         self.items = []
         self.noun = "movies"
         self.page = 0
@@ -90,6 +95,11 @@ class PosterGrid(ctk.CTkFrame):
         self.noun = noun
         self.page = 0
         self._render()
+
+    def refresh(self):
+        """Redraw the current page (e.g. after watched marks changed), keeping the scroll position."""
+        if self.items:
+            self._render(keep_scroll=True)
 
     def request_image(self, url, callback):
         """Call callback(PhotoImage) on the Tk thread once the poster for url is available."""
@@ -212,16 +222,44 @@ class PosterGrid(ctk.CTkFrame):
             for w in (tile, image_label, title):
                 w.configure(bg=color)
 
-        for w in (tile, image_label, title):
+        marks = self._draw_badges(image_label, item)
+        for w in (tile, image_label, title, *marks):
             w.bind("<Button-1>", play)
             w.bind("<Enter>", lambda e: hover(True))
             w.bind("<Leave>", lambda e: hover(False))
+            if self.on_menu:
+                w.bind("<Button-3>", lambda e, item=item: self.on_menu(item, e))
 
         if url and not photo:
             first = url not in self._labels
             self._labels.setdefault(url, []).append(image_label)
             if first:
                 self._pool.submit(self._fetch, url, self._generation)
+
+    def _draw_badges(self, image_label, item):
+        """Watched / progress / My list marks laid over a poster; returns their widgets."""
+        badges = self.badges(item) if self.badges else None
+        if not badges:
+            return []
+        marks = []
+        progress = badges.get("progress")
+        if progress is not None and not badges.get("watched"):
+            track = tk.Frame(image_label, bg="#1b1b1b", height=6)
+            track.place(relx=0, rely=1, anchor="sw", relwidth=1)
+            fill = tk.Frame(track, bg=WATCHED_COLOUR if progress >= 0.999 else C.accent)
+            fill.place(relx=0, rely=0, relheight=1, relwidth=max(0.04, min(1.0, progress)))
+            marks += [track, fill]
+        if badges.get("watched"):
+            check = tk.Label(image_label, text="✓", bg=WATCHED_COLOUR, fg="white",
+                             font=("Segoe UI", 11, "bold"), padx=5, pady=0)
+            check.place(x=6, y=6)
+            marks.append(check)
+        if badges.get("in_list"):
+            star = tk.Label(image_label, text="★", bg="#1b1b1b", fg="#f5c518",
+                            font=("Segoe UI", 12, "bold"), padx=4, pady=0)
+            star.place(relx=1, x=-6, y=6, anchor="ne")
+            marks.append(star)
+        return marks
 
     # ---------- loading ----------
     def _fetch(self, url, generation):

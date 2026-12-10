@@ -1,0 +1,10 @@
+# GloPaSaSe IPTV-Player: pip install -r requirements.txt
+# Also needed: VLC media player (64-bit, same bitness as Python) under C:\Program Files\VideoLAN\VLC
+customtkinter>=5.2
+python-vlc>=3.0
+requests>=2.28
+pillow>=10.0
+pystray>=0.19          # tray icon (background mode)
+qrcode>=7.4            # optional: QR code in the Share to iPad window
+
+# Building the .exe (python build_exe.py) also needs pyinstaller>=6.0 and Inno Setup 6
