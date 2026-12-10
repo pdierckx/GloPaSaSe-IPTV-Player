@@ -263,6 +263,23 @@ TEXTS = {
     "Light": ("Hell", "Claro", "Licht"),
     "Midnight": ("Mitternacht", "Medianoche", "Middernacht"),
     "Cinema": ("Kino", "Cine", "Bioscoop"),
+    "Click a programme to record it": ("Klicken Sie auf eine Sendung, um sie aufzunehmen",
+                                       "Haz clic en un programa para grabarlo", "Klik op een programma om het op te nemen"),
+    'Record "{title}" ({times})': ('„{title}“ aufnehmen ({times})', 'Grabar «{title}» ({times})', '"{title}" opnemen ({times})'),
+    'Cancel the recording of "{title}"': ('Aufnahme von „{title}“ abbrechen', 'Cancelar la grabación de «{title}»',
+                                          'Opname van "{title}" annuleren'),
+    "Already recorded by a scheduled recording": ("Wird bereits von einer geplanten Aufnahme aufgenommen",
+                                                  "Ya lo graba una grabación programada",
+                                                  "Wordt al opgenomen door een geplande opname"),
+    "Already running: recording starts within half a minute.": (
+        "Läuft bereits: Die Aufnahme beginnt innerhalb einer halben Minute.",
+        "Ya ha empezado: la grabación comienza en menos de medio minuto.",
+        "Is al bezig: de opname start binnen een halve minuut."),
+    "Recorded from {before} min before until {after} min after.": (
+        "Aufgenommen von {before} Min. vorher bis {after} Min. danach.",
+        "Se graba desde {before} min antes hasta {after} min después.",
+        "Opgenomen van {before} min ervoor tot {after} min erna."),
+    "Recording scheduled": ("Aufnahme geplant", "Grabación programada", "Opname gepland"),
     "Share to iPad / device": ("Auf iPad / Gerät teilen", "Compartir con iPad / dispositivo", "Delen met iPad / apparaat"),
     "Send the video playing here to an iPad, iPhone or other device with VLC, on your home network.": (
         "Das hier laufende Video an ein iPad, iPhone oder anderes Gerät mit VLC in Ihrem Heimnetz senden.",

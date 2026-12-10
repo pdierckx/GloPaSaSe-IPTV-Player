@@ -5,6 +5,7 @@ recordings fire no matter which window is open. It only *reads* schedules.json; 
 player's scheduler dialog is what adds and deletes entries.
 """
 import json
+import math
 import os
 import subprocess
 import threading
@@ -15,6 +16,10 @@ from datetime import datetime, timedelta
 SCHEDULES_FILE = "schedules.json"
 RECORDINGS_DIR = "Recordings"
 LIVE_PLAYLIST = "Live.m3u"
+# Minutes recorded before and after a programme chosen in the guide: broadcasts often
+# start or end a little later than listed.
+GUIDE_MARGIN_BEFORE = 2
+GUIDE_MARGIN_AFTER = 5
 VLC_CANDIDATES = [
     r"C:\Program Files\VideoLAN\VLC\vlc.exe",
     r"C:\Program Files (x86)\VideoLAN\VLC\vlc.exe",
@@ -51,6 +56,33 @@ def current_occurrence(sched, now):
         start += timedelta(days=(now - start).days)
     end = start + timedelta(minutes=int(sched["duration"]))
     return start, end
+
+
+def programme_schedule(channel_name, url, title, start, stop):
+    """Schedule entry that records a guide programme (start/stop: aware datetimes) with the
+    GUIDE_MARGIN_* margins. One already running is recorded from now (see check_due)."""
+    begin = start.astimezone().replace(tzinfo=None, second=0, microsecond=0)
+    begin -= timedelta(minutes=GUIDE_MARGIN_BEFORE)
+    end = stop.astimezone().replace(tzinfo=None) + timedelta(minutes=GUIDE_MARGIN_AFTER)
+    schedule = {"channel": channel_name, "start_datetime": begin.isoformat(),
+                "duration": math.ceil((end - begin).total_seconds() / 60), "repeat": False, "title": title}
+    if url:
+        schedule["url"] = url
+    return schedule
+
+
+def covering_schedule(schedules, channel_name, start, stop):
+    """The schedule on this channel whose current occurrence covers start..stop (naive local), or None."""
+    for sched in schedules:
+        if sched.get("channel") != channel_name:
+            continue
+        try:
+            begin, end = current_occurrence(sched, start)
+        except (KeyError, ValueError, TypeError):
+            continue
+        if begin <= start and end >= stop:
+            return sched
+    return None
 
 
 def find_stream_url(channel_name, playlist=None):
@@ -137,7 +169,10 @@ class RecordingScheduler:
 
         recordings_dir = os.path.join(os.getcwd(), RECORDINGS_DIR)
         os.makedirs(recordings_dir, exist_ok=True)
-        filename = f"{safe_filename(channel)}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.ts"
+        name = safe_filename(channel)
+        if sched.get("title"):              # chosen in the guide: name the file after the programme
+            name = f"{safe_filename(sched['title'])} - {name}"
+        filename = f"{name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.ts"
         filepath = os.path.join(recordings_dir, filename)
         cmd = [vlc_path, url,
                "--intf", "dummy",  # record in the background, no VLC window
@@ -156,7 +191,7 @@ class RecordingScheduler:
             self._active[key] = (process, filepath, timer)
         timer.start()
         self._message("Recording Started",
-                      T("📼 {channel}\nuntil {time}\n{file}", channel=channel, time=end.strftime("%H:%M"), file=filepath))
+                      T("📼 {channel}\nuntil {time}\n{file}", channel=" · ".join(filter(None, (sched.get("title"), channel))), time=end.strftime("%H:%M"), file=filepath))
 
     def _finish(self, key):
         with self._lock:
