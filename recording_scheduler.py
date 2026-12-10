@@ -4,11 +4,13 @@ Runs for the whole lifetime of the app (start screen and player alike), so sched
 recordings fire no matter which window is open. It only *reads* schedules.json; the
 player's scheduler dialog is what adds and deletes entries.
 """
+import error_log
 import json
 import math
 import os
 import subprocess
 import threading
+import time
 
 from i18n import T
 from datetime import datetime, timedelta
@@ -20,6 +22,14 @@ LIVE_PLAYLIST = "Live.m3u"
 # start or end a little later than listed.
 GUIDE_MARGIN_BEFORE = 2
 GUIDE_MARGIN_AFTER = 5
+# A recording whose stream drops is restarted (appending to the same file) until its end
+# time: after these waits (seconds), the last one repeating. A file that stops growing for
+# STALL_AFTER seconds counts as dropped; a recorder that ran HEALTHY_AFTER s starts at 2 s again.
+RETRY_DELAYS = (2, 4, 8, 15, 30)
+STALL_AFTER = 60
+HEALTHY_AFTER = 60
+# VLC log level for recordings: 0 errors, 1 + warnings, 2 + debug
+VLC_LOG_LEVEL = 1
 VLC_CANDIDATES = [
     r"C:\Program Files\VideoLAN\VLC\vlc.exe",
     r"C:\Program Files (x86)\VideoLAN\VLC\vlc.exe",
@@ -106,7 +116,7 @@ class RecordingScheduler:
     def __init__(self, poll_seconds=20):
         self.poll_seconds = poll_seconds
         self.notify = None          # optional callable(title, message); set while a window can show it
-        self._active = {}           # occurrence key -> (process, filepath, timer)
+        self._active = {}           # occurrence key -> recording state (see _start_recording)
         self._handled = set()       # occurrence keys already started (or failed), never retried
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -130,7 +140,7 @@ class RecordingScheduler:
             try:
                 self.check_due(datetime.now())
             except Exception as e:
-                print(f"Scheduler error: {e}")
+                error_log.error("Scheduler error", e)
             self._stop.wait(self.poll_seconds)
 
     # ---------- scheduling ----------
@@ -173,55 +183,194 @@ class RecordingScheduler:
         if sched.get("title"):              # chosen in the guide: name the file after the programme
             name = f"{safe_filename(sched['title'])} - {name}"
         filename = f"{name}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.ts"
-        filepath = os.path.join(recordings_dir, filename)
-        cmd = [vlc_path, url,
+        os.makedirs(error_log.log_dir(), exist_ok=True)
+        rec = {
+            "sched": sched, "url": url, "vlc_path": vlc_path, "end": end,
+            "filepath": os.path.join(recordings_dir, filename),
+            # VLC's own messages; on a drop or failure their tail is copied into errors.log
+            # (that is where the reason is: HTTP 403/404, connection reset, codec trouble)
+            "vlc_log": os.path.join(error_log.log_dir(), os.path.splitext(filename)[0] + ".vlc.log"),
+            "process": None, "launched": 0.0, "retry": None, "attempt": 0, "drops": 0,
+            "stalled": False, "segments": [], "segment": None,
+        }
+        seconds = max(1.0, (end - datetime.now()).total_seconds())
+        rec["timer"] = threading.Timer(seconds, self._finish, args=[key])
+        rec["timer"].daemon = True
+        with self._lock:
+            self._active[key] = rec
+        if not self._launch(key, rec):
+            with self._lock:
+                self._active.pop(key, None)
+            rec["timer"].cancel()
+            return
+        rec["timer"].start()
+        self._message("Recording Started",
+                      T("📼 {channel}\nuntil {time}\n{file}", channel=self._label(sched), time=end.strftime("%H:%M"), file=rec["filepath"]))
+
+    @staticmethod
+    def _label(sched):
+        return " · ".join(filter(None, (sched.get("title"), sched.get("channel"))))
+
+    def _launch(self, key, rec):
+        """Start a VLC recorder for rec. The first one writes the recording itself; one started
+        after a drop writes a part file (<file>.part2, …) that _finish joins onto it: VLC 3 on
+        Windows ignores --sout-file-append and would overwrite the file."""
+        part = len(rec["segments"]) + 1
+        segment = rec["filepath"] if part == 1 else f"{rec['filepath']}.part{part}"
+        rec["segments"].append(segment)
+        try:
+            os.remove(rec["vlc_log"])          # only this attempt's messages
+        except OSError:
+            pass
+        cmd = [rec["vlc_path"], rec["url"],
                "--intf", "dummy",  # record in the background, no VLC window
-               "--sout", recording_sout(filepath),
-               "--sout-keep", "--no-video-title-show", "--quiet"]
+               "--sout", recording_sout(segment),
+               "--sout-keep", "--no-video-title-show", "--quiet",
+               "--play-and-exit", "--no-loop", "--no-repeat",  # quit when the stream ends or fails
+               "--no-media-library",
+               "--file-logging", "--logfile", rec["vlc_log"], "--logmode", "text",
+               "--log-verbose", str(VLC_LOG_LEVEL)]
         try:
             process = subprocess.Popen(cmd)
         except OSError as e:
             self._message("Recording Failed", T("Could not start VLC:\n{error}", error=e))
-            return
+            return False
+        rec.update(process=process, segment=segment, launched=time.time(), retry=None, stalled=False)
+        threading.Thread(target=self._watch_process, args=(key, rec, process), daemon=True,
+                         name="RecordingWatch").start()
+        return True
 
-        seconds = max(1.0, (end - datetime.now()).total_seconds())
-        timer = threading.Timer(seconds, self._finish, args=[key])
-        timer.daemon = True
+    def _watch_process(self, key, rec, process):
+        """Waits for this VLC to quit (stream refused, connection lost) and kills it when the
+        file stops growing for STALL_AFTER (stream frozen while connected); then retries."""
+        last_size, last_growth = -1, time.time()
+        while True:
+            try:
+                process.wait(timeout=5)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+            if rec.get("process") is not process or self._stop.is_set():
+                return
+            size = os.path.getsize(rec["segment"]) if os.path.exists(rec["segment"]) else 0
+            if size != last_size:
+                last_size, last_growth = size, time.time()
+            elif time.time() - last_growth > STALL_AFTER:
+                rec["stalled"] = True
+                process.terminate()
         with self._lock:
-            self._active[key] = (process, filepath, timer)
+            current = self._active.get(key) is rec and rec["process"] is process
+        if current and not self._stop.is_set():
+            self._dropped(key, rec, process)
+
+    def _dropped(self, key, rec, process):
+        """VLC quit before the end time: log why and start it again after a short wait."""
+        ran = time.time() - rec["launched"]
+        if ran >= HEALTHY_AFTER:
+            rec["attempt"] = 0                 # it had been working: start again quickly
+        rec["drops"] += 1
+        delay = RETRY_DELAYS[min(rec["attempt"], len(RETRY_DELAYS) - 1)]
+        rec["attempt"] += 1
+        left = (rec["end"] - datetime.now()).total_seconds()
+        reason = (f"no data for {STALL_AFTER} s" if rec["stalled"]
+                  else f"VLC quit (exit code {process.returncode})")
+        retrying = left > delay + 5
+        self._log_entry(rec, f"Recording interrupted ({reason}) after {ran:.0f} s"
+                        + (f"; retry {rec['attempt']} in {delay} s" if retrying else "; too close to the end, not retried"))
+        if not retrying:
+            return                              # the end timer finishes it
+        if rec["attempt"] == 1:                 # tell once per outage, not on every retry
+            self._message("Recording Interrupted",
+                          T("{channel}: the stream dropped. Retrying until {time}…",
+                            channel=self._label(rec["sched"]), time=rec["end"].strftime("%H:%M")), log=False)
+        timer = threading.Timer(delay, self._retry, args=[key, rec])
+        timer.daemon = True
+        rec["retry"] = timer
         timer.start()
-        self._message("Recording Started",
-                      T("📼 {channel}\nuntil {time}\n{file}", channel=" · ".join(filter(None, (sched.get("title"), channel))), time=end.strftime("%H:%M"), file=filepath))
+
+    def _retry(self, key, rec):
+        with self._lock:              # held while launching: _finish can't slip in between
+            if self._active.get(key) is rec and not self._stop.is_set():
+                self._launch(key, rec)
 
     def _finish(self, key):
         with self._lock:
-            entry = self._active.pop(key, None)
-        if not entry:
+            rec = self._active.pop(key, None)
+        if not rec:
             return
-        process, filepath, timer = entry
-        timer.cancel()
-        process.terminate()
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            process.kill()
+        rec["timer"].cancel()
+        if rec["retry"]:
+            rec["retry"].cancel()
+        process = rec["process"]
+        if process and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
 
-        if os.path.exists(filepath) and os.path.getsize(filepath) > 10000:
-            size_mb = os.path.getsize(filepath) / (1024 * 1024)
-            self._message("Recording Finished", T("✅ Recording saved!\n{file}\nSize: {size} MB", file=filepath, size=f"{size_mb:.1f}"))
+        filepath = rec["filepath"]
+        self._join_parts(rec)
+        size = os.path.getsize(filepath) if os.path.exists(filepath) else 0
+        size_text = f"{size / (1024 * 1024):.1f}"
+        details = "\n\n" + T("Details: {file}", file=error_log.log_path())
+        if size <= 10000:
+            self._log_entry(rec, "Recording failed: no usable file")
+            self._message("Recording Failed", T("File empty or missing:\n{file}", file=filepath) + details, log=False)
+        elif rec["drops"]:
+            self._log_entry(rec, f"Recording finished with {rec['drops']} interruption(s), {size} bytes",
+                            vlc_messages=False)
+            self._message("Recording Finished",
+                          T("✅ Recording saved!\n{file}\nSize: {size} MB", file=filepath, size=size_text)
+                          + "\n" + T("The stream dropped {count}×; those moments are missing.", count=rec["drops"]))
         else:
-            self._message("Recording Failed", T("File empty or missing:\n{file}", file=filepath))
+            self._message("Recording Finished", T("✅ Recording saved!\n{file}\nSize: {size} MB", file=filepath, size=size_text))
+        try:
+            os.remove(rec["vlc_log"])
+        except OSError:
+            pass
+
+    @staticmethod
+    def _join_parts(rec):
+        """Append the part files of later attempts to the recording (MPEG-TS can simply be
+        concatenated; players see a timestamp jump at each join)."""
+        filepath = rec["filepath"]
+        for part in rec["segments"][1:]:
+            if not os.path.exists(part):
+                continue
+            try:
+                if os.path.getsize(part) > 0:
+                    with open(filepath, "ab") as out, open(part, "rb") as src:
+                        while chunk := src.read(4 * 1024 * 1024):
+                            out.write(chunk)
+                os.remove(part)
+            except OSError as e:
+                error_log.error(f"Could not join {os.path.basename(part)} to the recording", e)
+
+    def _log_entry(self, rec, what, vlc_messages=True):
+        """A recording event with its details for errors.log (the login is masked there)."""
+        sched = rec["sched"]
+        size = os.path.getsize(rec["filepath"]) if os.path.exists(rec["filepath"]) else 0
+        lines = [f"{what}: {self._label(sched)}",
+                 f"  file: {os.path.basename(rec['filepath'])} ({size} bytes)",
+                 f"  schedule: start {sched.get('start_datetime')}, {sched.get('duration')} min"
+                 + (", daily" if sched.get("repeat") else ""),
+                 f"  stream: {rec['url']}"]
+        if vlc_messages:
+            tail = error_log.tail_of(rec["vlc_log"])
+            lines.append("  VLC messages:" if tail else "  VLC messages: (none)")
+            lines += ["    " + line for line in tail.splitlines()]
+        error_log.write("\n".join(lines) + "\n")
 
     def active_recordings(self):
         with self._lock:
-            return [(key[0], path) for key, (_, path, _) in self._active.items()]
+            return [(key[0], rec["filepath"]) for key, rec in self._active.items()]
 
-    def _message(self, title, message):
+    def _message(self, title, message, log=True):
+        if log and ("fail" in title.lower() or "error" in title.lower()):
+            error_log.error(f"[{title}] {message}")     # kept in Logs\errors.log
         notify = self.notify
         if not notify:
-            # No player window open: only failures go to the console
-            if "fail" in title.lower() or "error" in title.lower():
-                print(f"[{title}] {message}")
             return
         try:
             notify(title, message)

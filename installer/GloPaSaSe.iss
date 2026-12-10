@@ -2,7 +2,7 @@
 ; AppVersion, BuildDir (holds dist\GloPaSaSe from PyInstaller) and DefaultData.
 ;
 ; Installs for the current user only (no admin rights) in %LOCALAPPDATA%\Programs\GloPaSaSe,
-; with desktop and Start-menu shortcuts. The data folder (playlists, settings, Provider.conf,
+; with desktop and Start-menu shortcuts. The data folder (playlists, settings,
 ; Recordings) is chosen on its own page and stored in {app}\GloPaSaSe.ini, which GloPaSaSe.exe
 ; reads at start, and in HKCU\Software\GloPaSaSe\DataFolder (also the default on reinstall). Uninstalling leaves the data folder alone.
 
@@ -51,19 +51,19 @@ Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
 [CustomMessages]
 en.DataTitle=Data folder
 en.DataSubtitle=Where should GloPaSaSe keep its playlists, settings and recordings?
-en.DataText=Playlists, settings, favourites, schedules, Provider.conf and the Recordings folder are kept in this folder. Choose your existing folder to keep using your current setup.
+en.DataText=Playlists, settings, favourites, schedules and the Recordings folder are kept in this folder. Choose your existing folder to keep using your current setup.
 en.NoVlc=VLC media player (64-bit) was not found in Program Files.%n%nGloPaSaSe uses VLC to play and record. Install it from videolan.org before starting GloPaSaSe.%n%nContinue anyway?
 nl.DataTitle=Gegevensmap
 nl.DataSubtitle=Waar moet GloPaSaSe zijn afspeellijsten, instellingen en opnames bewaren?
-nl.DataText=Afspeellijsten, instellingen, favorieten, planningen, Provider.conf en de map Recordings staan in deze map. Kies je bestaande map om je huidige instellingen te blijven gebruiken.
+nl.DataText=Afspeellijsten, instellingen, favorieten, planningen en de map Recordings staan in deze map. Kies je bestaande map om je huidige instellingen te blijven gebruiken.
 nl.NoVlc=VLC media player (64-bit) is niet gevonden in Program Files.%n%nGloPaSaSe gebruikt VLC om af te spelen en op te nemen. Installeer het via videolan.org voor je GloPaSaSe start.%n%nToch doorgaan?
 de.DataTitle=Datenordner
 de.DataSubtitle=Wo soll GloPaSaSe Wiedergabelisten, Einstellungen und Aufnahmen speichern?
-de.DataText=Wiedergabelisten, Einstellungen, Favoriten, Zeitpläne, Provider.conf und der Ordner Recordings liegen in diesem Ordner. Wähle deinen bestehenden Ordner, um deine Einrichtung weiter zu nutzen.
+de.DataText=Wiedergabelisten, Einstellungen, Favoriten, Zeitpläne und der Ordner Recordings liegen in diesem Ordner. Wähle deinen bestehenden Ordner, um deine Einrichtung weiter zu nutzen.
 de.NoVlc=VLC media player (64-Bit) wurde in Program Files nicht gefunden.%n%nGloPaSaSe nutzt VLC zum Abspielen und Aufnehmen. Installiere es von videolan.org, bevor du GloPaSaSe startest.%n%nTrotzdem fortfahren?
 es.DataTitle=Carpeta de datos
 es.DataSubtitle=¿Dónde debe guardar GloPaSaSe sus listas, ajustes y grabaciones?
-es.DataText=Las listas, ajustes, favoritos, programaciones, Provider.conf y la carpeta Recordings se guardan en esta carpeta. Elige tu carpeta actual para seguir usando tu configuración.
+es.DataText=Las listas, ajustes, favoritos, programaciones y la carpeta Recordings se guardan en esta carpeta. Elige tu carpeta actual para seguir usando tu configuración.
 es.NoVlc=No se encontró VLC media player (64 bits) en Program Files.%n%nGloPaSaSe usa VLC para reproducir y grabar. Instálalo desde videolan.org antes de iniciar GloPaSaSe.%n%n¿Continuar de todos modos?
 
 [Tasks]

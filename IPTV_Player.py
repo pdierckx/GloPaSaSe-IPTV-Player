@@ -38,6 +38,8 @@ from movie_view import MovieView
 from series_catalog import group_series
 from i18n import T, format_date
 import i18n
+import error_log
+import provider_login
 
 
 def resolution_label(width, height):
@@ -187,7 +189,7 @@ class IPTVPlayer(ctk.CTk):
             with open("last_playlist.json", "w", encoding="utf-8") as f:
                 json.dump(current, f)
         except Exception as e:
-            print("Failed to save paths:", e)
+            error_log.error("Failed to save paths", e)
 
     def safe_after(self, delay, func):
         # Worker threads may finish after the window is gone (closed or Home pressed)
@@ -1983,8 +1985,15 @@ class IPTVPlayer(ctk.CTk):
         settings_win.grab_set()
 
         ctk.CTkLabel(settings_win, text=T("Playlist & EPG Configuration"), font=ctk.CTkFont(size=18, weight="bold")).pack(pady=(20, 4))
-        account_label = ctk.CTkLabel(settings_win, text=T("Subscription: checking…"), text_color=C.text_muted)
-        account_label.pack(pady=(0, 6))
+        account_row = ctk.CTkFrame(settings_win, fg_color="transparent")
+        account_row.pack(pady=(0, 6))
+        account_label = ctk.CTkLabel(account_row, text=T("Subscription: checking…"), text_color=C.text_muted)
+        account_label.pack(side="left", padx=(0, 12))
+        ctk.CTkButton(account_row, text="🔑 " + T("Provider login…"), width=150, fg_color=C.button,
+                      text_color=C.text, hover_color=C.button_hover,
+                      command=lambda: self.open_provider_login(
+                          settings_win, on_saved=lambda: threading.Thread(target=fetch_account, daemon=True).start())
+                      ).pack(side="left")
 
         def fetch_account():
             try:
@@ -2028,7 +2037,102 @@ class IPTVPlayer(ctk.CTk):
         self.build_theme_settings(settings_win)
         self.build_background_settings(settings_win)
 
-        ctk.CTkButton(settings_win, text=T("Close"), command=close_settings).pack(pady=10)
+        bottom = ctk.CTkFrame(settings_win, fg_color="transparent")
+        bottom.pack(fill="x", padx=30, pady=10)
+        # Errors (failed recordings, crashes) are kept in Logs\errors.log, login masked: safe to send
+        ctk.CTkButton(bottom, text="📄 " + T("Error log"), width=140, fg_color=C.button, text_color=C.text,
+                      hover_color=C.button_hover, command=error_log.open_log_folder).pack(side="left")
+        ctk.CTkButton(bottom, text=T("Close"), command=close_settings).pack(side="right")
+
+    # ---------- Settings: provider login (Windows Credential Manager) ----------
+    def open_provider_login(self, settings_win, on_saved=None):
+        """Server, username and password of the IPTV subscription, kept in Windows Credential
+        Manager (provider_login). A changed login rebuilds the playlists: every stream URL in
+        them contains the login."""
+        win = ctk.CTkToplevel(settings_win)
+        win.title("🔑 " + T("Provider login"))
+        win.geometry("560x400")
+        win.resizable(False, False)
+        win.transient(settings_win)
+        win.grab_set()
+        old = provider_login.load() or {}
+        try:
+            host, user, password = playlist_updater.read_provider_login()
+        except ValueError:
+            host, user, password = old.get("host", ""), old.get("username", ""), old.get("password", "")
+
+        ctk.CTkLabel(win, text=T("Provider login"), font=ctk.CTkFont(size=16, weight="bold")).pack(
+            anchor="w", padx=24, pady=(18, 2))
+        place = provider_login.where()
+        ctk.CTkLabel(win, text=T("Stored encrypted in Windows Credential Manager, for your Windows account only.")
+                     if place != "file" else T("Still in the plain-text file Provider.conf; Save moves it to "
+                                                "Windows Credential Manager."),
+                     text_color=C.text_muted, wraplength=510, justify="left").pack(anchor="w", padx=24)
+        form = ctk.CTkFrame(win, fg_color="transparent")
+        form.pack(fill="x", padx=24, pady=12)
+        form.grid_columnconfigure(1, weight=1)
+        entries = {}
+        for row, (key, label, value) in enumerate((("host", T("Server"), host), ("username", T("Username"), user),
+                                                    ("password", T("Password"), password))):
+            ctk.CTkLabel(form, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12), pady=5)
+            entry = ctk.CTkEntry(form, placeholder_text="http://example.com:8080" if key == "host" else "",
+                                 show="•" if key == "password" else "")
+            entry.grid(row=row, column=1, sticky="ew", pady=5)
+            entry.insert(0, value)
+            entries[key] = entry
+        shown = tk.BooleanVar(value=False)
+        ctk.CTkCheckBox(form, text=T("Show password"), variable=shown,
+                        command=lambda: entries["password"].configure(show="" if shown.get() else "•")).grid(
+            row=3, column=1, sticky="w", pady=(2, 0))
+        status = ctk.CTkLabel(win, text="", wraplength=510, justify="left")
+        status.pack(anchor="w", padx=24)
+
+        def save():
+            values = {key: entry.get().strip() for key, entry in entries.items()}
+            if not all(values.values()):
+                status.configure(text=T("Fill in the server, username and password."), text_color=C.error)
+                return
+            if "://" not in values["host"]:
+                values["host"] = "http://" + values["host"]
+            values["host"] = values["host"].rstrip("/")
+            changed = (values["host"], values["username"], values["password"]) != (host.rstrip("/"), user, password)
+            login = dict(old, **values)
+            if changed:
+                login["m3u_link"] = ""          # built from the new login from now on
+            try:
+                provider_login.store(login)
+            except (OSError, ValueError) as e:
+                error_log.error("Could not save the provider login", e)
+                status.configure(text=T("Could not save the login ({error})", error=type(e).__name__),
+                                 text_color=C.error)
+                return
+            provider_login.remove_conf()        # the old plain-text file is no longer needed
+            if on_saved:
+                on_saved()
+            if changed:
+                self.rebuild_playlists_for_login()
+            win.destroy()
+
+        buttons = ctk.CTkFrame(win, fg_color="transparent")
+        buttons.pack(side="bottom", fill="x", padx=24, pady=16)
+        ctk.CTkButton(buttons, text=T("Save"), command=save).pack(side="right")
+        ctk.CTkButton(buttons, text=T("Cancel"), fg_color=C.button, text_color=C.text,
+                      hover_color=C.button_hover, command=win.destroy).pack(side="right", padx=8)
+        win.bind("<Return>", lambda e: save())
+        win.bind("<Escape>", lambda e: win.destroy())
+        win.after(150, lambda: entries["host" if not host else "password"].focus_set())
+
+    def rebuild_playlists_for_login(self):
+        """New login: download the playlists again (their stream URLs carry the login)."""
+        self.show_auto_message("Updating Playlists", T("Login saved. Downloading the playlists with it… "
+                                                       "(about 5 minutes; you can keep watching)"))
+
+        def rebuild():
+            updater = playlist_updater.RUNNING or PlaylistUpdater()
+            updater.wait_until_idle()
+            if updater.update_now(reason="new provider login"):
+                self.safe_after(0, lambda: self.set_content_type(self.current_content_type))
+        threading.Thread(target=rebuild, daemon=True).start()
 
     # ---------- Settings: countries in the playlist files ----------
     COUNTRY_COLUMNS = 4
@@ -2566,6 +2670,7 @@ def main(start_hidden=False):
         and controller.commands.put("exit" if message == "exit" else "open"))
     if not lock.acquire() and background.signal_running_copy("open"):
         return                         # the running copy shows its start screen instead
+    provider_login.migrate()           # an old plain-text Provider.conf → Windows Credential Manager
     scheduler = RecordingScheduler()
     scheduler.start()
     controller = background.CONTROLLER = background.BackgroundController(scheduler, force_tray=start_hidden)
@@ -2654,7 +2759,7 @@ DATA_KEY = r"Software\GloPaSaSe"          # DataFolder value, written by the ins
 
 
 def data_folder():
-    """Folder with the playlists, settings, Provider.conf and Recordings/ (every data file is
+    """Folder with the playlists, settings and Recordings/ (every data file is
     resolved relative to the working directory). The script uses its own folder; the installed
     GloPaSaSe.exe the folder chosen in the installer: [Data] Folder in GloPaSaSe.ini next to the
     exe, else HKCU\\Software\\GloPaSaSe\\DataFolder, else %LOCALAPPDATA%\\GloPaSaSe."""
@@ -2701,23 +2806,17 @@ if __name__ == "__main__":
     folder = data_folder()
     os.makedirs(folder, exist_ok=True)
     os.chdir(folder)
-    if sys.stdout is None or sys.stderr is None:     # the .exe has no console: errors to a log file
-        log = open("GloPaSaSe.log", "a", encoding="utf-8", buffering=1)
-        log.write(f"\n--- {datetime.now():%Y-%m-%d %H:%M:%S} ---\n")
-        sys.stdout = sys.stdout or log
-        sys.stderr = sys.stderr or log
+    error_log.setup()                    # errors (login masked) to Logs\errors.log
     import app_icon
     app_icon.install()
     try:
         main(start_hidden="--background" in sys.argv)
     except Exception as e:
-        import traceback
-        print("Critical error:", e)
-        traceback.print_exc()
+        error_log.error("Critical error", e)
         if getattr(sys, "frozen", False):            # no console to read it in: show it
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, f"{type(e).__name__}: {e}\n\nDetails: "
-                                             f"{os.path.join(os.getcwd(), 'GloPaSaSe.log')}",
+            ctypes.windll.user32.MessageBoxW(None, f"{type(e).__name__}: {error_log.redact(e)}\n\n"
+                                             f"Details: {error_log.log_path()}",
                                              "GloPaSaSe IPTV-Player", 0x10)
         if sys.stdin and sys.stdin.isatty():
             try:

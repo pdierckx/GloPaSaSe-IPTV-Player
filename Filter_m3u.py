@@ -1,6 +1,6 @@
 """Update Live.m3u, Movies.m3u and Series.m3u now (download + country filter).
 
-The work is done by playlist_updater.py; the provider login is read from Provider.conf.
+The work is done by playlist_updater.py; the provider login comes from Windows Credential Manager (provider_login.py), or an old Provider.conf.
 The app itself runs the same update automatically when the files are due
 (Live weekly, Movies/Series daily).
 

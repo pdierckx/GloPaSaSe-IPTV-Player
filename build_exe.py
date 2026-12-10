@@ -5,7 +5,7 @@ GloPaSaSe-Setup-<version>.exe (Inno Setup), both in build/.
     python build_exe.py --exe      only the exe folder (build/dist/GloPaSaSe)
 
 Needs: pip install pyinstaller, and Inno Setup 6 (winget install JRSoftware.InnoSetup).
-The program files hold no personal data: playlists, settings, Provider.conf and recordings
+The program files hold no personal data: playlists, settings and recordings
 stay in the data folder chosen during setup (see data_folder() in IPTV_Player.py).
 """
 import glob
@@ -15,7 +15,7 @@ import sys
 
 import app_icon
 
-VERSION = "1.0.0"
+from error_log import APP_VERSION as VERSION   # shown in the error log too
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(ROOT, "build")
 

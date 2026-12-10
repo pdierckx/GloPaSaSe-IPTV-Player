@@ -8,6 +8,7 @@ the previous guide stays available until a refresh has finished.
 Playlist channels rarely carry a usable tvg-id, so they are matched to EPG channels
 by tvg-id first and otherwise by a normalised "COUNTRY| Name" key.
 """
+import error_log
 import gzip
 import io
 import os
@@ -208,7 +209,7 @@ class EpgGuide:
                 self.error = None
         except Exception as e:
             self.error = str(e)
-            print(f"EPG load failed: {e}" + (" (keeping the previous guide)" if self._programmes else ""))
+            error_log.error(f"EPG load failed: {e}" + (" (keeping the previous guide)" if self._programmes else ""))
         finally:
             self.loading = False
 

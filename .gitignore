@@ -34,3 +34,4 @@ watch_history.json.tmp
 # Windows program build (python build_exe.py) and the .exe log
 build/
 GloPaSaSe.log
+Logs/

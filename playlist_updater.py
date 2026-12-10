@@ -14,6 +14,8 @@ succeeded, so a failed or interrupted update never leaves a broken playlist.
 
 Run directly (python playlist_updater.py) to update now.
 """
+import error_log
+import provider_login
 import json
 import os
 import re
@@ -27,7 +29,6 @@ import series_catalog
 from i18n import T, format_date
 from theme import C
 
-PROVIDER_CONF = "Provider.conf"
 COUNTRIES = {"BE", "NL", "UK", "US", "EN"}   # default when nothing is chosen in Settings
 FILTER_SETTINGS = "filter_settings.json"     # {"countries": chosen, "active_countries": used for the current files}
 OUTPUTS = {"Live": "Live.m3u", "Movies": "Movies.m3u", "Series": "Series.m3u"}
@@ -44,39 +45,37 @@ HOST_RE = re.compile(r"^[a-z]+://[^/]+/", re.IGNORECASE)
 
 
 # ---------------------------------------------------------------- provider config
-def read_provider_url(path=PROVIDER_CONF):
-    """Playlist URL from Provider.conf: 'M3U Link:', or built from 'URL/DNS', 'Username', 'Password'."""
-    conf = {}
-    with open(path, "r", encoding="utf-8") as f:
-        for line in f:
-            if ":" in line:
-                key, value = line.split(":", 1)
-                conf[key.strip().lower()] = value.strip()
-    if conf.get("m3u link"):
-        return conf["m3u link"]
-    host, user, password = conf.get("url/dns"), conf.get("username"), conf.get("password")
+NO_LOGIN = "No provider login: enter it in Settings → 🔑 Provider login."
+
+
+def read_provider_url(path=None):
+    """Playlist URL of the provider login (provider_login: Credential Manager, or an old
+    Provider.conf): its M3U link, or built from host + username + password."""
+    login = provider_login.read_conf(path) if path else provider_login.load()
+    if not login:
+        raise ValueError(T(NO_LOGIN))
+    if login["m3u_link"]:
+        return login["m3u_link"]
+    host, user, password = login["host"], login["username"], login["password"]
     if host and user and password:
         return f"{host.rstrip('/')}/get.php?username={user}&password={password}&type=m3u_plus&output=ts"
-    raise ValueError(f"No 'M3U Link' (or 'URL/DNS' + 'Username' + 'Password') in {path}")
+    raise ValueError(T(NO_LOGIN))
 
 
-def read_provider_login(path=PROVIDER_CONF):
-    """(host, username, password) for the Xtream API, from Provider.conf or its M3U link."""
-    conf = {}
-    with open(path, "r", encoding="utf-8") as f:
-        for line in f:
-            if ":" in line:
-                key, value = line.split(":", 1)
-                conf[key.strip().lower()] = value.strip()
-    host, user, password = conf.get("url/dns"), conf.get("username"), conf.get("password")
-    if not (host and user and password) and conf.get("m3u link"):
-        link = urlparse(conf["m3u link"])
+def read_provider_login(path=None):
+    """(host, username, password) for the Xtream API, from the provider login or its M3U link."""
+    login = provider_login.read_conf(path) if path else provider_login.load()
+    if not login:
+        raise ValueError(T(NO_LOGIN))
+    host, user, password = login["host"], login["username"], login["password"]
+    if not (host and user and password) and login["m3u_link"]:
+        link = urlparse(login["m3u_link"])
         query = parse_qs(link.query)
         host = host or f"{link.scheme}://{link.netloc}"
         user = user or query.get("username", [""])[0]
         password = password or query.get("password", [""])[0]
     if not (host and user and password):
-        raise ValueError(f"No provider login (URL/DNS, Username, Password) in {path}")
+        raise ValueError(T(NO_LOGIN))
     return host.rstrip("/"), user, password
 
 
@@ -460,14 +459,13 @@ class PlaylistUpdater:
         try:
             update_series_info(self.folder)
         except Exception as e:
-            print(f"Series details update failed: {e}")
+            error_log.error("Series details update failed", e)
 
     def _message(self, title, message):
+        if "fail" in title.lower() or "error" in title.lower():
+            error_log.error(f"[{title}] {message}")     # kept in Logs\errors.log
         notify = self.notify
         if not notify:
-            # No player window open: only failures go to the console
-            if "fail" in title.lower() or "error" in title.lower():
-                print(f"[{title}] {message}")
             return
         try:
             notify(title, message)
