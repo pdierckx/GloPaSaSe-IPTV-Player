@@ -541,6 +541,23 @@ TEXTS = {
     "\"{name}\" is no longer in the playlist.": ("„{name}“ ist nicht mehr in der Wiedergabeliste.",
                                                 "«{name}» ya no está en la lista.",
                                                 "\"{name}\" staat niet meer in de afspeellijst."),
+    # reconnecting a live stream
+    "The stream stopped": ("Der Stream ist abgebrochen", "La emisión se interrumpió", "De stream is gestopt"),
+    "Reconnecting…": ("Verbindung wird wiederhergestellt…", "Reconectando…", "Opnieuw verbinden…"),
+    "Reconnected": ("Wieder verbunden", "Reconectado", "Weer verbonden"),
+    "Trying again in {seconds} s (attempt {attempt})": ("Neuer Versuch in {seconds} s (Versuch {attempt})",
+                                                        "Nuevo intento en {seconds} s (intento {attempt})",
+                                                        "Opnieuw over {seconds} s (poging {attempt})"),
+    "Connecting again… (attempt {attempt})": ("Verbinde erneut… (Versuch {attempt})",
+                                             "Conectando de nuevo… (intento {attempt})",
+                                             "Opnieuw verbinden… (poging {attempt})"),
+    "This happens with IPTV now and then; it reconnects by itself.": (
+        "Das kommt bei IPTV ab und zu vor; die Verbindung wird automatisch wiederhergestellt.",
+        "Pasa de vez en cuando con IPTV; se reconecta solo.",
+        "Dat gebeurt af en toe bij IPTV; er wordt vanzelf opnieuw verbonden."),
+    "Stop or choose another channel to cancel.": ("Zum Abbrechen Stopp drücken oder einen anderen Sender wählen.",
+                                                  "Pulsa Detener o elige otro canal para cancelar.",
+                                                  "Stop of kies een andere zender om te annuleren."),
 }
 
 WEEKDAYS = {

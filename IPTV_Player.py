@@ -118,6 +118,8 @@ class IPTVPlayer(ctk.CTk):
         self.save_progress()
         self._close_next_prompt()
         self._stop_relay()
+        self._end_reconnect()
+        self._live_watch = None
         if self.player:
             self.player.stop()
             self.player.release()
@@ -189,12 +191,13 @@ class IPTVPlayer(ctk.CTk):
 
     def safe_after(self, delay, func):
         # Worker threads may finish after the window is gone (closed or Home pressed)
+        # Returns the after id (for after_cancel), or None when nothing was scheduled.
         if not self.running:
-            return
+            return None
         try:
-            self.after(delay, func)
+            return self.after(delay, func)
         except (RuntimeError, tk.TclError):
-            pass
+            return None
 
     # ====================== PLAYLIST & EPG ======================
     def _delayed_auto_load(self):
@@ -403,7 +406,10 @@ class IPTVPlayer(ctk.CTk):
             self._series_groups_key = (channels, len(channels))
         return self._series_groups_cache
 
-    def _play_channel(self, ch):
+    def _play_channel(self, ch, reconnect=False):
+        """reconnect: the watchdog restarts the same live stream (_watch_live)."""
+        if not reconnect:
+            self._end_reconnect()
         prev = self.current_channel
         if not ch.get("recording"):
             self.open_recordings = False     # a channel/movie from the list: Stop no longer returns to the library
@@ -441,10 +447,112 @@ class IPTVPlayer(ctk.CTk):
         self.stream_resolution = None
         self.safe_after(1000, lambda url=ch["url"]: self._poll_resolution(url))
         self._fill_share_window()           # its status line depends on whether video plays
-        if self.is_live(ch):
+        if reconnect:
+            pass                             # the reconnect message stays on screen
+        elif self.is_live(ch):
             self.show_channel_banner(ch)
         else:
             self.channel_banner.hide()
+        self._live_watch = dict(url=ch["url"], bytes=0, last_progress=time.monotonic(), started=time.monotonic(),
+                                attempt=self._live_watch["attempt"] if reconnect and self._live_watch else 0,
+                                retry_job=None, healthy_since=None) if self.is_live(ch) else None
+
+    # ---------- reconnect a live stream that drops or freezes ----------
+    STALL_AFTER = 10        # s without new data while playing
+    START_TIMEOUT = 15      # s for a (re)started stream to deliver its first data
+    RECOVERED_AFTER = 5     # s of steady data before a reconnect counts as successful
+    RETRY_DELAYS = (2, 4, 8, 15, 30)   # s before attempt 1, 2, ...; then every 30 s
+
+    def _watch_live(self):
+        """Every second: a live stream that ended, failed or stopped delivering data is
+        restarted after a growing delay, until it plays again or the user stops/changes it."""
+        self.safe_after(1000, self._watch_live)
+        watch, ch = self._live_watch, self.current_channel
+        if not (watch and self.video_active and ch and self.player and ch.get("url") == watch["url"]):
+            return
+        if watch["retry_job"] or self._zap_job:
+            return                               # a retry is already waiting, or the user is zapping
+        state = self.player.get_state()
+        now = time.monotonic()
+        if state == vlc.State.Paused:            # paused on purpose: not a drop
+            watch["last_progress"] = now
+            return
+        media = self.player.get_media()
+        received = 0
+        if media:
+            stats = vlc.MediaStats()
+            if media.get_stats(stats):
+                received = stats.demux_read_bytes or stats.read_bytes
+        if received > watch["bytes"]:
+            watch["bytes"] = received
+            watch["last_progress"] = now
+            if watch["attempt"]:
+                watch["healthy_since"] = watch["healthy_since"] or now
+                if now - watch["healthy_since"] >= self.RECOVERED_AFTER:
+                    self._end_reconnect(recovered=True)
+            return
+        watch["healthy_since"] = None
+        limit = self.START_TIMEOUT if watch["bytes"] == 0 else self.STALL_AFTER
+        if state in (vlc.State.Ended, vlc.State.Error) or now - watch["last_progress"] >= limit:
+            self._schedule_reconnect()
+
+    def _schedule_reconnect(self):
+        watch, ch = self._live_watch, self.current_channel
+        delay = self.RETRY_DELAYS[min(watch["attempt"], len(self.RETRY_DELAYS) - 1)]
+        watch["attempt"] += 1
+        watch["retry_at"] = time.monotonic() + delay
+        self._show_reconnect_status()
+
+        def retry(url=ch["url"]):
+            watch["retry_job"] = None
+            if self.video_active and self.current_channel is ch and self._live_watch is watch:
+                self._play_channel(ch, reconnect=True)
+                self._show_reconnect_status(connecting=True)
+        watch["retry_job"] = self.safe_after(delay * 1000, retry)
+        self._tick_reconnect_status()
+
+    def _tick_reconnect_status(self):
+        """Count the seconds down in the message until the next attempt."""
+        watch = self._live_watch
+        if watch and watch["retry_job"]:
+            self._show_reconnect_status()
+            self.safe_after(1000, self._tick_reconnect_status)
+
+    def _show_reconnect_status(self, connecting=False):
+        watch, ch = self._live_watch, self.current_channel
+        if not (watch and ch):
+            return
+        if connecting:
+            detail = T("Connecting again… (attempt {attempt})", attempt=watch["attempt"])
+        else:
+            seconds = max(1, round(watch["retry_at"] - time.monotonic()))
+            detail = T("Trying again in {seconds} s (attempt {attempt})", seconds=seconds, attempt=watch["attempt"])
+        self.video_label.configure(text="⟳  " + T("Reconnecting…") + "\n\n" + detail)   # seen once VLC's picture is gone
+        self.channel_banner.show("⟳ " + T("The stream stopped"), ch["name"], detail,
+                                 T("This happens with IPTV now and then; it reconnects by itself."),
+                                 T("Stop or choose another channel to cancel."), hide_after=None)
+        self.now_playing.configure(text=f"⟳ {ch['name']}   |   {detail}")
+
+    def _end_reconnect(self, recovered=False):
+        """Cancel a waiting retry (channel change, Stop) or finish a successful reconnect."""
+        watch = self._live_watch
+        if not watch:
+            return
+        if watch.get("retry_job"):
+            try:
+                self.after_cancel(watch["retry_job"])
+            except tk.TclError:
+                pass
+            watch["retry_job"] = None
+        if watch["attempt"]:
+            watch["attempt"] = 0
+            watch["healthy_since"] = None
+            self.video_label.configure(text=T("Select a channel to start watching"))
+            if recovered and self.current_channel:
+                self.channel_banner.show("✓ " + T("Reconnected"), self.current_channel["name"], hide_after=2500)
+                self.update_now_playing_with_epg()
+            else:
+                self.channel_banner.hide()
 
     def _poll_resolution(self, url):
         """Read the video size from VLC once the stream has started (it is (0, 0) until the
@@ -710,6 +818,8 @@ class IPTVPlayer(ctk.CTk):
         self.go_home()
 
     def stop_playback(self):
+        self._end_reconnect()
+        self._live_watch = None
         self.save_progress()
         self._close_next_prompt()
         self._cancel_zap()
@@ -2260,6 +2370,8 @@ class IPTVPlayer(ctk.CTk):
         self._next_prompt = None         # the next-episode countdown window
         self._progress_ticks = 0
         self.safe_after(1000, self._track_progress)
+        self._live_watch = None             # reconnect state of the live stream (_watch_live)
+        self.safe_after(1000, self._watch_live)
         self._video_area_widget = self.video_label
 
         self.bottom_bar = ctk.CTkFrame(self.player_frame, height=85)

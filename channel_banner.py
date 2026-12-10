@@ -37,7 +37,8 @@ class ChannelBanner(tk.Toplevel):
         self.hint_label = tk.Label(body, text="", bg=BG, fg="#777777", font=("Segoe UI", 9), anchor="w")
         self.hint_label.pack(fill="x", pady=(6, 0))
 
-    def show(self, number, name, now="", upcoming="", hint=""):
+    def show(self, number, name, now="", upcoming="", hint="", hide_after=HIDE_AFTER):
+        """hide_after: ms, or None to stay until hide() (the reconnect message)."""
         for label, text in ((self.number_label, number), (self.name_label, name), (self.now_label, now),
                             (self.next_label, upcoming), (self.hint_label, hint)):
             label.configure(text=text)
@@ -54,7 +55,7 @@ class ChannelBanner(tk.Toplevel):
         self.lift()
         if self._hide_job:
             self.after_cancel(self._hide_job)
-        self._hide_job = self.after(HIDE_AFTER, self.hide)
+        self._hide_job = self.after(hide_after, self.hide) if hide_after else None
 
     def hide(self):
         if self._hide_job:
