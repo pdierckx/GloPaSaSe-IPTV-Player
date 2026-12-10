@@ -21,6 +21,8 @@ import playlist_updater
 from playlist_updater import PlaylistUpdater, classify, fetch_account_info, subscription_text
 from poster_grid import PosterGrid, display_title
 from playback_overlay import PlaybackOverlay
+from channel_banner import ChannelBanner
+from recordings_view import RecordingsView
 from date_picker import DatePicker
 from search_combo import SearchCombo
 import theme
@@ -111,6 +113,8 @@ class IPTVPlayer(ctk.CTk):
             self.exit_fullscreen()
         self.running = False
         self.playback_overlay.hide()
+        self.channel_banner.hide()
+        self._cancel_zap()
         self.save_progress()
         self._close_next_prompt()
         if self.player:
@@ -262,7 +266,7 @@ class IPTVPlayer(ctk.CTk):
         resolution = self.stream_resolution if channel is self.current_channel else None
         if resolution:
             text += f"   ·   {resolution_label(*resolution)}"
-        if classify(channel.get("url", "")) != "Live":
+        if not self.is_live(channel):
             pass                         # movies/episodes: the programme guide is for live TV only
         elif GUIDE.state == "loading":
             text += "   |   " + T("EPG loading…")
@@ -298,6 +302,7 @@ class IPTVPlayer(ctk.CTk):
         
     def set_content_type(self, content_type):
         self.current_content_type = content_type
+        self.open_recordings = False
         if hasattr(self, "poster_grid"):
             # Until the new .m3u has loaded, self.filtered_channels still holds the previous
             # type's list: show an empty grid now; filter_channels() fills it after loading.
@@ -398,6 +403,11 @@ class IPTVPlayer(ctk.CTk):
         return self._series_groups_cache
 
     def _play_channel(self, ch):
+        prev = self.current_channel
+        if not ch.get("recording"):
+            self.open_recordings = False     # a channel/movie from the list: Stop no longer returns to the library
+        if prev and prev.get("url") != ch.get("url") and self.is_live(prev) and self.is_live(ch):
+            self.previous_channel = prev
         self.save_progress()                 # of what played until now
         self._close_next_prompt()
         self._ended_url = None
@@ -430,6 +440,10 @@ class IPTVPlayer(ctk.CTk):
         self.stream_resolution = None
         self.safe_after(1000, lambda url=ch["url"]: self._poll_resolution(url))
         self._fill_share_window()           # its status line depends on whether video plays
+        if self.is_live(ch):
+            self.show_channel_banner(ch)
+        else:
+            self.channel_banner.hide()
 
     def _poll_resolution(self, url):
         """Read the video size from VLC once the stream has started (it is (0, 0) until the
@@ -697,6 +711,8 @@ class IPTVPlayer(ctk.CTk):
     def stop_playback(self):
         self.save_progress()
         self._close_next_prompt()
+        self._cancel_zap()
+        self.channel_banner.hide()
         if self.player:
             self.player.stop()
         self.video_active = False
@@ -906,6 +922,10 @@ class IPTVPlayer(ctk.CTk):
         """Every second: notice the end of a movie/episode; save the position every 10 s."""
         self.safe_after(1000, self._track_progress)
         ch = self.current_channel
+        if self.video_active and ch and ch.get("recording") and self.player:
+            if self.player.get_state() == vlc.State.Ended:
+                self.stop_playback()         # back to the recordings library
+            return
         if not (self.video_active and ch and self.player and watch_key(ch.get("url"))):
             return
         state = self.player.get_state()
@@ -1275,6 +1295,10 @@ class IPTVPlayer(ctk.CTk):
         or the opened movie's page; Series -> one poster per series, or the opened series' page;
         otherwise the video."""
         mode = self.current_content_type
+        if not self.video_active and self.open_recordings:
+            self._set_video_area(self.recordings_view)
+            self.recordings_view.show(playing_path=self.last_played_url)
+            return
         if self.video_active or mode not in ("Movies", "Series"):
             self.show_video_area()
             return
@@ -1301,7 +1325,7 @@ class IPTVPlayer(ctk.CTk):
         """Pack exactly one of video_label / poster_grid / series_view / movie_view in the video area."""
         if self._video_area_widget is widget:
             return
-        for other in (self.video_label, self.poster_grid, self.series_view, self.movie_view):
+        for other in (self.video_label, self.poster_grid, self.series_view, self.movie_view, self.recordings_view):
             if other is not widget:
                 other.pack_forget()
         widget.pack(fill="both", expand=True)
@@ -1322,6 +1346,30 @@ class IPTVPlayer(ctk.CTk):
     def close_movie(self):
         self.open_movie = None
         self.refresh_poster_grid()
+
+    # ---------- recordings library (recordings_view.py) ----------
+    def show_recordings(self):
+        self.open_recordings = True
+        self._show_page()                    # stops what plays, then shows the library
+
+    def close_recordings(self):
+        self.open_recordings = False
+        self.refresh_poster_grid()
+
+    def play_recording(self, rec):
+        name = rec["title"] if rec["channel"] in ("", rec["title"]) else f"{rec['title']} · {rec['channel']}"
+        self._play_channel({"name": name, "url": rec["path"], "recording": True})
+
+    def playing_recording(self):
+        return bool(self.video_active and self.current_channel and self.current_channel.get("recording"))
+
+    @staticmethod
+    def is_live(channel):
+        """Live TV (not a movie, an episode or a recording file)."""
+        return not channel.get("recording") and classify(channel.get("url", "")) == "Live"
+
+    def ask(self, title, text, yes_text, on_yes):
+        ChoiceDialog(self, title, text, [(yes_text, on_yes), (T("Cancel"), lambda: None)])
 
     def schedule_filter(self, event=None):
         """Re-filter shortly after typing stops instead of on every key (big lists take seconds)."""
@@ -1626,8 +1674,13 @@ class IPTVPlayer(ctk.CTk):
         self.bottom_bar.pack(side="bottom", fill="x", padx=12, pady=12, before=self._video_area_widget)
 
     def on_video_click(self, event=None):
-        """A click on a playing movie or episode shows (or hides) the playback controls."""
-        if not self.video_active or not self.current_channel or classify(self.current_url) == "Live":
+        """A click on a playing movie or episode shows (or hides) the playback controls.
+        A click on live TV shows the channel banner."""
+        self.focus_set()                     # keys now go to the player, not the channel list
+        if self.video_active and self.current_channel and self.is_live(self.current_channel):
+            self.show_channel_banner(self.current_channel)
+            return
+        if not self.video_active or not self.current_channel or self.is_live(self.current_channel):
             return
         self.playback_overlay.toggle(display_title(self.current_channel["name"]))
 
@@ -1637,7 +1690,98 @@ class IPTVPlayer(ctk.CTk):
             self.playback_overlay.hide()
             self.toggle_fullscreen()
 
+    # ---------- zapping live channels ----------
+    def zap_key(self, step):
+        """Page Up/Down or Ctrl+↑/↓ (step ±1), or Backspace (0 = previous channel), from the player window."""
+        focus = self.focus_get()
+        if isinstance(focus, (tk.Entry, tk.Text)) or (isinstance(focus, tk.Listbox) and focus is not self.channel_list):
+            return                           # typing, or paging through the category list
+        if step:
+            self.zap(step)
+        else:
+            self.zap_back()
+
+    def zap(self, step):
+        """Choose the next/previous channel of the shown list (wrapping around) and show its banner;
+        it starts once the keys rest for ZAP_DELAY ms, so quick presses skip channels without
+        opening each stream. Returns True when it handled the key (Live mode)."""
+        channels = self.filtered_channels
+        if self.current_content_type != "Live" or not channels or self.playing_recording():
+            return False
+        base = self._zap_target or self.current_channel
+        index = self._channel_index(base)
+        if index is None:
+            index = -1 if step > 0 else 0
+        target = channels[(index + step) % len(channels)]
+        self._zap_target = target
+        self._select_in_list(target)
+        self.show_channel_banner(target)
+        if self._zap_job:
+            self.after_cancel(self._zap_job)
+        self._zap_job = self.safe_after(self.ZAP_DELAY, self._zap_play)
+        return True
+
+    ZAP_DELAY = 450
+
+    def _zap_play(self):
+        target, self._zap_target, self._zap_job = self._zap_target, None, None
+        if target and not (self.current_channel and self.current_channel.get("url") == target.get("url")
+                           and self.video_active):
+            self._play_channel(target)
+
+    def _cancel_zap(self):
+        if self._zap_job:
+            self.after_cancel(self._zap_job)
+        self._zap_target = self._zap_job = None
+
+    def zap_back(self):
+        """Back to the channel watched before this one (pressing again swaps back)."""
+        if self.current_content_type != "Live" or not self.previous_channel or self.playing_recording():
+            return
+        self._cancel_zap()
+        target = self.previous_channel
+        self._select_in_list(target)
+        self._play_channel(target)
+
+    def _channel_index(self, channel):
+        if not channel:
+            return None
+        url = channel.get("url")
+        for i, ch in enumerate(self.filtered_channels):
+            if ch is channel or ch.get("url") == url:
+                return i
+        return None
+
+    def _select_in_list(self, channel):
+        index = self._channel_index(channel)
+        if index is not None and self.list_items is self.filtered_channels:
+            self.channel_list.selection_clear(0, tk.END)
+            self.channel_list.selection_set(index)
+            self.channel_list.see(index)
+
+    def show_channel_banner(self, channel):
+        """Banner over the video: position in the list, name, now and next from the guide."""
+        index = self._channel_index(channel)
+        number = f"{index + 1} / {len(self.filtered_channels)}" if index is not None else ""
+        if number and self.current_category not in ("All", None):
+            number += "  ·  " + T(self.current_category)
+        now = upcoming = ""
+        if GUIDE.state != "loading":
+            current, following = GUIDE.now_next(channel)
+            if current:
+                now = f"{T('Now')}  {local_hm(current.start)}–{local_hm(current.stop)}   {current.title}"
+            if following:
+                upcoming = f"{T('Next')}  {local_hm(following.start)}   {following.title}"
+        hint = T("Ctrl + ↑ / ↓ or Page Up / Down: channel   ·   Backspace: previous channel")
+        self.channel_banner.show(number, channel["name"], now, upcoming, hint)
+
     def bind_keyboard_shortcuts(self):
+        # Live TV zapping (not while typing in a field; the channel list has its own binding)
+        self.bind("<Next>", lambda e: self.zap_key(1))
+        self.bind("<Prior>", lambda e: self.zap_key(-1))
+        self.bind("<Control-Down>", lambda e: self.zap_key(1))     # keyboards without Page Up/Down
+        self.bind("<Control-Up>", lambda e: self.zap_key(-1))      # (plain ↑/↓ stay volume)
+        self.bind("<BackSpace>", lambda e: self.zap_key(0))
         self.bind("<space>", lambda e: self.toggle_pause())
         self.bind("<Left>", lambda e: self.seek_relative(-10))
         self.bind("<Right>", lambda e: self.seek_relative(10))
@@ -1929,6 +2073,8 @@ class IPTVPlayer(ctk.CTk):
         # file could finish last and replace the channels of the chosen content type.
         if open_dialog in ("settings", "settings_only"):
             self.after(300, self.open_settings)
+        if open_dialog == "recordings":
+            self.show_recordings()
         self.open_scheduler_when_loaded = open_dialog in ("scheduler", "scheduler_only")
 
         #self.video_label.bind("<Double-Button-1>", self.on_video_double_click)
@@ -2005,6 +2151,9 @@ class IPTVPlayer(ctk.CTk):
         self.channel_list = self.create_list_panel(ch_frame, list_title(self.current_content_type), width=34)
         self.channel_list.bind("<Double-Button-1>", lambda e: self.play_selected())
         self.channel_list.bind("<<ListboxSelect>>", self.on_channel_selected)
+        # Live: Page Up/Down and Ctrl+↑/↓ zap instead of moving through the list (other modes keep that)
+        for key, step in (("<Next>", 1), ("<Prior>", -1), ("<Control-Down>", 1), ("<Control-Up>", -1)):
+            self.channel_list.bind(key, lambda e, step=step: self.zap(step) and "break")
 
         self.player_frame = ctk.CTkFrame(self.main_container)
         self.player_frame.pack(side="left", fill="both", expand=True)
@@ -2019,12 +2168,20 @@ class IPTVPlayer(ctk.CTk):
             bind("<Double-Button-1>", self.on_video_double_click)
         self.playback_overlay = PlaybackOverlay(self, get_player=lambda: self.player,
                                                 anchor=self.video_label, on_fullscreen=self.toggle_fullscreen)
+        self.channel_banner = ChannelBanner(self, anchor=self.video_label, accent=C.accent)
+        self.previous_channel = None     # live channel before the current one (Backspace)
+        self._zap_target = None          # channel chosen with Page Up/Down, started after a pause
+        self._zap_job = None
         # Movies mode: poster grid in the video area while nothing is playing
         self.poster_grid = PosterGrid(self.player_frame, on_play=self.on_poster_clicked)
         self.history = WatchHistory()    # where movies and episodes were left off
         self.series_view = SeriesView(self.player_frame, image_source=self.poster_grid,
                                       on_play=self.play_episode, on_back=self.close_series,
                                       history=self.history)
+        self.recordings_view = RecordingsView(
+            self.player_frame, on_play=self.play_recording, on_back=self.close_recordings, ask=self.ask,
+            message=lambda title, text: self.show_auto_message(title, text, duration_ms=3500))
+        self.open_recordings = False     # the recordings library is shown while nothing plays
         self.movie_view = MovieView(self.player_frame, image_source=self.poster_grid,
                                     on_play=self.play_vod, on_back=self.close_movie,
                                     run_on_ui=lambda f: self.safe_after(0, f), history=self.history)
@@ -2094,7 +2251,7 @@ class IPTVPlayer(ctk.CTk):
         for label, command in (
             ("📊  Graph EPG", self.show_graphical_epg),
             ("🗓  Schedule recording", self.show_scheduler),
-            ("📁  Recordings folder", self.open_recordings_folder),
+            ("📼  Recordings", self.show_recordings),
             (None, None),
             ("📝  Subtitles", self.show_subtitles_menu),
             ("🔊  Audio track", self.show_audio_menu),
@@ -2165,12 +2322,11 @@ LAUNCH_OPTIONS = {
     "Series": ("Series", "All", None),
     "Favorites": ("Live", "Favorites", None),
     "Scheduling": ("Live", "All", "scheduler_only"),
+    "Recordings": ("Live", "All", "recordings"),
     "Settings": ("Live", "All", "settings_only"),
 }
 # Launcher choices handled without leaving the start screen
-LAUNCHER_ACTIONS = {
-    "Recordings": open_recordings_folder,
-}
+LAUNCHER_ACTIONS = {}
 
 
 # Closed windows (launcher Tk roots, player CTk apps) are kept referenced here. Background

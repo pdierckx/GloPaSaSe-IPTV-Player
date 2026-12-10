@@ -327,6 +327,10 @@ TEXTS = {
         "Läuft im Infobereich weiter, damit geplante Aufnahmen stattfinden. Zum Beenden mit der rechten Maustaste auf das Symbol klicken.",
         "Sigue en la bandeja para que se hagan las grabaciones programadas. Haz clic derecho en el icono para salir.",
         "Draait verder in het systeemvak, zodat geplande opnames doorgaan. Klik met rechts op het pictogram om af te sluiten."),
+    "Ctrl + ↑ / ↓ or Page Up / Down: channel   ·   Backspace: previous channel": (
+        "Strg + ↑ / ↓ oder Bild auf / ab: Sender   ·   Rücktaste: vorheriger Sender",
+        "Ctrl + ↑ / ↓ o Re Pág / Av Pág: canal   ·   Retroceso: canal anterior",
+        "Ctrl + ↑ / ↓ of Page Up / Down: zender   ·   Backspace: vorige zender"),
     "Share to iPad / device": ("Auf iPad / Gerät teilen", "Compartir con iPad / dispositivo", "Delen met iPad / apparaat"),
     "Send the video playing here to an iPad, iPhone or other device with VLC, on your home network.": (
         "Das hier laufende Video an ein iPad, iPhone oder anderes Gerät mit VLC in Ihrem Heimnetz senden.",
@@ -469,6 +473,53 @@ TEXTS = {
     "Turkey": ("Türkei", "Turquía", "Turkije"), "United Kingdom": ("Vereinigtes Königreich", "Reino Unido", "Verenigd Koninkrijk"),
     "Ukraine": ("Ukraine", "Ucrania", "Oekraïne"), "United States": ("Vereinigte Staaten", "Estados Unidos", "Verenigde Staten"),
     "Multi-language": ("Mehrsprachig", "Multilingüe", "Meertalig"),
+    # recordings library
+    "Recordings": ("Aufnahmen", "Grabaciones", "Opnames"),
+    "Back": ("Zurück", "Atrás", "Terug"),
+    "Cancel": ("Abbrechen", "Cancelar", "Annuleren"),
+    "Open folder": ("Ordner öffnen", "Abrir carpeta", "Map openen"),
+    "Programme": ("Sendung", "Programa", "Programma"),
+    "Channel": ("Sender", "Canal", "Zender"),
+    "Recorded": ("Aufgenommen", "Grabado", "Opgenomen"),
+    "Size": ("Größe", "Tamaño", "Grootte"),
+    "Rename": ("Umbenennen", "Renombrar", "Hernoemen"),
+    "Delete": ("Löschen", "Eliminar", "Verwijderen"),
+    "1 recording": ("1 Aufnahme", "1 grabación", "1 opname"),
+    "{count} recordings": ("{count} Aufnahmen", "{count} grabaciones", "{count} opnames"),
+    "{size} free": ("{size} frei", "{size} libres", "{size} vrij"),
+    "recording": ("nimmt auf", "grabando", "neemt op"),
+    "last played": ("zuletzt abgespielt", "última reproducida", "laatst afgespeeld"),
+    "Double-click: play   ·   F2: rename   ·   Del: delete": (
+        "Doppelklick: abspielen   ·   F2: umbenennen   ·   Entf: löschen",
+        "Doble clic: reproducir   ·   F2: renombrar   ·   Supr: eliminar",
+        "Dubbelklik: afspelen   ·   F2: hernoemen   ·   Del: verwijderen"),
+    "No recordings yet. Record a programme from the guide, the scheduler or the ⏺ Record button.": (
+        "Noch keine Aufnahmen. Nimm eine Sendung über den Programmführer, den Planer oder die ⏺ Aufnahme-Taste auf.",
+        "Aún no hay grabaciones. Graba un programa desde la guía, el programador o el botón ⏺ Grabar.",
+        "Nog geen opnames. Neem een programma op via de gids, de planner of de ⏺ Opnemen-knop."),
+    "This recording is still in progress.": ("Diese Aufnahme läuft noch.", "Esta grabación sigue en curso.",
+                                             "Deze opname is nog bezig."),
+    "A recording with that name already exists.": ("Eine Aufnahme mit diesem Namen gibt es schon.",
+                                                   "Ya existe una grabación con ese nombre.",
+                                                   "Er bestaat al een opname met die naam."),
+    "Could not rename it ({error}). Is it still playing or recording?": (
+        "Umbenennen nicht möglich ({error}). Wird sie noch abgespielt oder aufgenommen?",
+        "No se pudo renombrar ({error}). ¿Se está reproduciendo o grabando todavía?",
+        "Hernoemen lukte niet ({error}). Wordt ze nog afgespeeld of opgenomen?"),
+    "Could not delete it. Is it still playing or recording?": (
+        "Löschen nicht möglich. Wird sie noch abgespielt oder aufgenommen?",
+        "No se pudo eliminar. ¿Se está reproduciendo o grabando todavía?",
+        "Verwijderen lukte niet. Wordt ze nog afgespeeld of opgenomen?"),
+    "Delete recording?": ("Aufnahme löschen?", "¿Eliminar grabación?", "Opname verwijderen?"),
+    "\"{title}\" ({size}) goes to the Recycle Bin.": (
+        "„{title}“ ({size}) wird in den Papierkorb verschoben.",
+        "«{title}» ({size}) irá a la papelera de reciclaje.",
+        "\"{title}\" ({size}) gaat naar de prullenbak."),
+    "New name:": ("Neuer Name:", "Nuevo nombre:", "Nieuwe naam:"),
+    "Enter a name.": ("Gib einen Namen ein.", "Escribe un nombre.", "Vul een naam in."),
+    "A name can't contain any of these: {chars}": ("Ein Name darf keines dieser Zeichen enthalten: {chars}",
+                                                  "Un nombre no puede contener ninguno de estos: {chars}",
+                                                  "Een naam mag geen van deze tekens bevatten: {chars}"),
 }
 
 WEEKDAYS = {
