@@ -2383,7 +2383,8 @@ def main(start_hidden=False):
     exiting stops recordings in progress. Only one copy runs: a second start shows this one."""
     controller = None
     lock = background.InstanceLock(
-        lambda message: controller and controller.commands.put("exit" if message == "exit" else "open"))
+        lambda message: controller and message != "ping"     # ping: only "are you still running?"
+        and controller.commands.put("exit" if message == "exit" else "open"))
     if not lock.acquire() and background.signal_running_copy("open"):
         return                         # the running copy shows its start screen instead
     scheduler = RecordingScheduler()
@@ -2463,13 +2464,75 @@ def main(start_hidden=False):
         lock.release()
 
 
+DATA_KEY = r"Software\GloPaSaSe"          # DataFolder value, written by the installer
+
+
+def data_folder():
+    """Folder with the playlists, settings, Provider.conf and Recordings/ (every data file is
+    resolved relative to the working directory). The script uses its own folder; the installed
+    GloPaSaSe.exe the folder chosen in the installer: [Data] Folder in GloPaSaSe.ini next to the
+    exe, else HKCU\\Software\\GloPaSaSe\\DataFolder, else %LOCALAPPDATA%\\GloPaSaSe."""
+    if not getattr(sys, "frozen", False):
+        return os.path.dirname(os.path.abspath(__file__))
+    import configparser
+    ini = configparser.ConfigParser()
+    try:                                 # Inno Setup writes it in the ANSI code page or UTF-16
+        with open(os.path.join(os.path.dirname(sys.executable), "GloPaSaSe.ini"), "rb") as f:
+            raw = f.read()
+        if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+            text = raw.decode("utf-16")
+        else:
+            try:
+                text = raw.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = raw.decode("mbcs")
+        ini.read_string(text)
+    except (OSError, configparser.Error):
+        pass
+    folder = ini.get("Data", "Folder", fallback="").strip()
+    if folder:
+        return folder
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, DATA_KEY) as key:
+            folder = winreg.QueryValueEx(key, "DataFolder")[0]
+        if folder:
+            return folder
+    except OSError:
+        pass
+    return os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "GloPaSaSe")
+
+
 if __name__ == "__main__":
+    if "--exit" in sys.argv:            # used by the installer/uninstaller: close a running copy
+        if background.signal_running_copy("exit"):
+            for _ in range(60):          # wait until it has stopped (lock released)
+                time.sleep(0.25)
+                if not background.signal_running_copy("ping"):
+                    break
+        sys.exit(0)
     # Data files are relative to the working directory; started with Windows it is not this folder
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
+    folder = data_folder()
+    os.makedirs(folder, exist_ok=True)
+    os.chdir(folder)
+    if sys.stdout is None or sys.stderr is None:     # the .exe has no console: errors to a log file
+        log = open("GloPaSaSe.log", "a", encoding="utf-8", buffering=1)
+        log.write(f"\n--- {datetime.now():%Y-%m-%d %H:%M:%S} ---\n")
+        sys.stdout = sys.stdout or log
+        sys.stderr = sys.stderr or log
+    import app_icon
+    app_icon.install()
     try:
         main(start_hidden="--background" in sys.argv)
     except Exception as e:
+        import traceback
         print("Critical error:", e)
+        traceback.print_exc()
+        if getattr(sys, "frozen", False):            # no console to read it in: show it
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, f"{type(e).__name__}: {e}\n\nDetails: "
+                                             f"{os.path.join(os.getcwd(), 'GloPaSaSe.log')}",
+                                             "GloPaSaSe IPTV-Player", 0x10)
         if sys.stdin and sys.stdin.isatty():
             try:
                 input("\nPress Enter to close...")

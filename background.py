@@ -59,7 +59,10 @@ def script_path():
 
 
 def autostart_command():
-    """pythonw (no console window) next to the running python, with --background."""
+    """The installed GloPaSaSe.exe, or pythonw (no console window) next to the running
+    python with this script; with --background."""
+    if getattr(sys, "frozen", False):
+        return f'"{sys.executable}" --background'
     exe = sys.executable
     pythonw = os.path.join(os.path.dirname(exe), "pythonw.exe")
     if os.path.exists(pythonw):
@@ -144,13 +147,8 @@ def signal_running_copy(message="open"):
 
 # ---------------------------------------------------------------- tray icon
 def tray_image(size=64):
-    from PIL import Image, ImageDraw
-    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((2, 8, size - 3, size - 9), radius=10, fill=(0, 131, 143, 255))
-    s = size / 64
-    draw.polygon([(25 * s, 20 * s), (25 * s, 44 * s), (45 * s, 32 * s)], fill=(255, 255, 255, 255))
-    return image
+    import app_icon
+    return app_icon.draw(size)
 
 
 class BackgroundController:

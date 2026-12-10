@@ -17,7 +17,15 @@ Run from the repository root — every data file (`*.m3u`, `*.json`, `Recordings
 python IPTV_Player.py
 ```
 
-Dependencies (no requirements file): `pip install customtkinter python-vlc requests pillow`, plus `pystray` (tray icon for background mode) and optionally `qrcode` (QR code in the Share to iPad window). `python IPTV_Player.py --background` starts straight into the tray (used by start with Windows, via `pythonw`); the script `chdir`s to its own folder first, since the Run key starts it elsewhere. VLC must be installed under `C:\Program Files\VideoLAN\VLC` (or the x86 path) with the same bitness as Python: `__init__` calls `os.add_dll_directory` on it to load libVLC, and recording shells out to `vlc.exe` from the same locations (`get_vlc_path`).
+Dependencies (no requirements file): `pip install customtkinter python-vlc requests pillow`, plus `pystray` (tray icon for background mode) and optionally `qrcode` (QR code in the Share to iPad window). `python IPTV_Player.py --background` starts straight into the tray (used by start with Windows, via `pythonw`, or `GloPaSaSe.exe --background` when installed); the script `chdir`s to its own folder first, since the Run key starts it elsewhere. VLC must be installed under `C:\Program Files\VideoLAN\VLC` (or the x86 path) with the same bitness as Python: `__init__` calls `os.add_dll_directory` on it to load libVLC, and recording shells out to `vlc.exe` from the same locations (`get_vlc_path`).
+
+### Windows program (.exe + installer)
+
+```powershell
+python build_exe.py
+```
+
+builds `build\dist\GloPaSaSe\GloPaSaSe.exe` (PyInstaller, one folder, windowed, `--collect-data customtkinter`, `pystray._win32`) and `build\GloPaSaSe-Setup-<VERSION>.exe` (Inno Setup 6, `installer\GloPaSaSe.iss`); `--exe` skips the installer. Needs `pip install pyinstaller` and `winget install JRSoftware.InnoSetup`. The setup installs per user (no admin) in `%LOCALAPPDATA%\Programs\GloPaSaSe` with desktop/Start-menu shortcuts (AppUserModelID `GloPaSaSe.IPTVPlayer`, as set by `app_icon.install()`), warns when 64-bit VLC is missing, asks for the data folder (default: the folder it was built from) and writes it to `GloPaSaSe.ini` next to the exe and `HKCU\Software\GloPaSaSe\DataFolder`. The program files hold no personal data. Frozen, `data_folder()` reads that ini (then the registry, then `%LOCALAPPDATA%\GloPaSaSe`) and `chdir`s there; stdout/stderr go to `GloPaSaSe.log` there and a fatal error shows a message box. `GloPaSaSe.exe --exit` closes a running copy (setup/uninstall use it; uninstalling keeps the data folder and removes the Run value). The icon (`assets\glopasase.ico`, also the tray icon) is drawn by `app_icon.make_icon()`; `app_icon.install()` puts it on Tk and customtkinter windows. When testing from inside the Claude desktop app, its processes may see a private copy of HKCU/AppData, unlike programs started through Explorer.
 
 ## Architecture of IPTV_Player.py
 
