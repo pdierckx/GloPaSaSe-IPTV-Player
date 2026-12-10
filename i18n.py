@@ -367,10 +367,15 @@ TEXTS = {
         "In VLC auf Netzwerk → Netzwerkstream öffnen tippen und die Adresse oben eingeben.",
         "En VLC, toca Red → Abrir emisión de red e introduce la dirección de arriba.",
         "Tik in VLC op Netwerk → Netwerkstream openen en vul het adres hierboven in."),
-    "After a channel change, open the stream on the iPad again.": (
-        "Nach einem Senderwechsel den Stream auf dem iPad erneut öffnen.",
-        "Tras cambiar de canal, vuelve a abrir la emisión en el iPad.",
-        "Open de stream na een zenderwissel opnieuw op de iPad."),
+    "Change channels here as you like: the address stays the same and the iPad continues with the new channel after a short pause.": (
+        "Wechsle hier beliebig den Sender: Die Adresse bleibt gleich und das iPad spielt nach einer kurzen Pause den neuen Sender.",
+        "Cambia de canal aquí cuando quieras: la dirección no cambia y el iPad sigue con el nuevo canal tras una breve pausa.",
+        "Wissel hier gerust van zender: het adres blijft hetzelfde en de iPad gaat na een korte pauze verder met de nieuwe zender."),
+    "No device connected yet": ("Noch kein Gerät verbunden", "Ningún dispositivo conectado todavía",
+                                "Nog geen apparaat verbonden"),
+    "1 device watching": ("1 Gerät schaut zu", "1 dispositivo mirando", "1 apparaat kijkt mee"),
+    "{count} devices watching": ("{count} Geräte schauen zu", "{count} dispositivos mirando",
+                                 "{count} apparaten kijken mee"),
     "The first time, Windows may ask whether Python may accept network connections: allow it for private networks.": (
         "Beim ersten Mal fragt Windows eventuell, ob Python Netzwerkverbindungen annehmen darf: für private Netzwerke erlauben.",
         "La primera vez, Windows puede preguntar si Python puede aceptar conexiones de red: permítelo para redes privadas.",
@@ -520,6 +525,22 @@ TEXTS = {
     "A name can't contain any of these: {chars}": ("Ein Name darf keines dieser Zeichen enthalten: {chars}",
                                                   "Un nombre no puede contener ninguno de estos: {chars}",
                                                   "Een naam mag geen van deze tekens bevatten: {chars}"),
+    # search everything (start screen)
+    "Search channels, movies and series…": ("Sender, Filme und Serien suchen…", "Buscar canales, películas y series…",
+                                           "Zoek zenders, films en series…"),
+    "Preparing the search…": ("Suche wird vorbereitet…", "Preparando la búsqueda…", "Zoeken wordt voorbereid…"),
+    "Nothing found for \"{query}\".": ("Nichts gefunden für „{query}“.", "No se encontró nada para «{query}».",
+                                       "Niets gevonden voor \"{query}\"."),
+    "1 result": ("1 Treffer", "1 resultado", "1 resultaat"),
+    "{count} results": ("{count} Treffer", "{count} resultados", "{count} resultaten"),
+    "1 episode": ("1 Folge", "1 episodio", "1 aflevering"),
+    "… {count} more: type more words to narrow it down": (
+        "… {count} weitere: tippe weitere Wörter, um die Suche einzugrenzen",
+        "… {count} más: escribe más palabras para acotar la búsqueda",
+        "… nog {count}: typ meer woorden om verder te zoeken"),
+    "\"{name}\" is no longer in the playlist.": ("„{name}“ ist nicht mehr in der Wiedergabeliste.",
+                                                "«{name}» ya no está en la lista.",
+                                                "\"{name}\" staat niet meer in de afspeellijst."),
 }
 
 WEEKDAYS = {

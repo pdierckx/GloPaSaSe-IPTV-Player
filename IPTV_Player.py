@@ -117,6 +117,7 @@ class IPTVPlayer(ctk.CTk):
         self._cancel_zap()
         self.save_progress()
         self._close_next_prompt()
+        self._stop_relay()
         if self.player:
             self.player.stop()
             self.player.release()
@@ -427,8 +428,8 @@ class IPTVPlayer(ctk.CTk):
         media = self.vlc_instance.media_new(ch["url"])
         buffering_ms = int(self.buffering_var.get() or 800)
         media.add_option(f":network-caching={buffering_ms}")
-        if self.share_port:                 # also serve it to the iPad / other device
-            media.add_option(stream_share.sout_option(self.share_port))
+        if self.share_relay:                # also send it to the iPad / other device (via the relay)
+            media.add_option(stream_share.sout_option(self.share_relay.source_port))
 
         self.player.set_media(media)
         self.video_active = True
@@ -794,7 +795,7 @@ class IPTVPlayer(ctk.CTk):
         ctk.CTkLabel(win, text="📱 " + T("Share to iPad / device"),
                      font=ctk.CTkFont(size=18, weight="bold")).pack(pady=(18, 6))
         buttons = ctk.CTkFrame(win, fg_color="transparent")
-        if not self.share_port:
+        if not self.share_relay:
             ctk.CTkLabel(win, text=T("Send the video playing here to an iPad, iPhone or other device "
                                      "with VLC, on your home network."),
                          wraplength=480, justify="left").pack(padx=30, pady=(10, 20))
@@ -802,12 +803,16 @@ class IPTVPlayer(ctk.CTk):
             ctk.CTkButton(buttons, text="▶ " + T("Start sharing"), width=160,
                           command=self.start_sharing).pack(side="left", padx=8)
         else:
-            url = stream_share.stream_url(self.share_port)
+            url = stream_share.stream_url(self.share_relay.port)
             if self.video_active:
                 status, colour = T("Sharing: the video playing here is also sent to your network."), C.ok
             else:
                 status, colour = T("Sharing is on: it starts with the next video you play."), C.text_muted
-            ctk.CTkLabel(win, text=status, text_color=colour, wraplength=480).pack(padx=30, pady=(0, 10))
+            ctk.CTkLabel(win, text=status, text_color=colour, wraplength=480).pack(padx=30, pady=(0, 2))
+            self._share_devices_label = ctk.CTkLabel(win, text="", text_color=C.text_muted,
+                                                     font=ctk.CTkFont(size=12))
+            self._share_devices_label.pack(pady=(0, 8))
+            self._update_share_devices()
             qr = stream_share.qr_image(stream_share.vlc_link(url))
             if qr:
                 self._share_qr = ctk.CTkImage(light_image=qr, dark_image=qr, size=qr.size)
@@ -832,7 +837,8 @@ class IPTVPlayer(ctk.CTk):
                 "1. " + T("Install VLC for iOS from the App Store."),
                 "2. " + T("Connect the iPad to the same Wi-Fi network as this PC."),
                 "3. " + open_it,
-                "4. " + T("After a channel change, open the stream on the iPad again."),
+                "4. " + T("Change channels here as you like: the address stays the same and the iPad "
+                          "continues with the new channel after a short pause."),
             ))
             ctk.CTkLabel(win, text=steps, justify="left", anchor="w", wraplength=500).pack(
                 fill="x", padx=30, pady=(10, 6))
@@ -849,18 +855,40 @@ class IPTVPlayer(ctk.CTk):
         scaling = ctk.ScalingTracker.get_window_scaling(win)
         win.geometry(f"560x{int(win.winfo_reqheight() / scaling) + 10}")
 
+    def _update_share_devices(self):
+        """'N devices watching' in the share window, refreshed every 2 s while it is open."""
+        label = getattr(self, "_share_devices_label", None)
+        if not (self.share_relay and label and label.winfo_exists()):
+            return
+        count = self.share_relay.client_count
+        label.configure(text=T("No device connected yet") if count == 0 else
+                        T("1 device watching") if count == 1 else T("{count} devices watching", count=count))
+        label.after(2000, self._update_share_devices)
+
     def start_sharing(self):
         port = stream_share.free_port()
-        if port is None:
+        relay = stream_share.Relay(port) if port else None
+        try:
+            if relay:
+                relay.start()
+        except OSError:
+            relay = None
+        if relay is None:
             self.show_auto_message("Warning", T("No free network port ({first}–{last}) for sharing.",
                                                 first=stream_share.PORTS[0], last=stream_share.PORTS[-1]))
             return
-        self.share_port = port
+        self.share_relay = relay
         self._after_share_change()
 
     def stop_sharing(self):
-        self.share_port = None
+        self._stop_relay()
         self._after_share_change()
+
+    def _stop_relay(self):
+        """Close the shared address (devices' streams end). Also when the player closes."""
+        if self.share_relay:
+            self.share_relay.stop()
+            self.share_relay = None
 
     def _after_share_change(self):
         """Play the current video again so the change takes effect (VLC sets the output up when it
@@ -872,7 +900,7 @@ class IPTVPlayer(ctk.CTk):
             self._play_channel(self.current_channel)
             if position > 0:
                 self._seek_when_playing(position)
-        label = "📱  " + T("Share to iPad / device") + ("  ✓" if self.share_port else "")
+        label = "📱  " + T("Share to iPad / device") + ("  ✓" if self.share_relay else "")
         self.more_menu.entryconfigure(self.more_menu.index("end"), label=label)
         self._fill_share_window()
 
@@ -1211,6 +1239,40 @@ class IPTVPlayer(ctk.CTk):
         if getattr(self, "open_scheduler_when_loaded", False) and self.channels:
             self.open_scheduler_when_loaded = False
             self.show_scheduler()
+        item = getattr(self, "open_item_when_loaded", None)
+        if item and self.channels and item["kind"] == self.current_content_type:
+            self.open_item_when_loaded = None
+            self.open_search_result(item)
+
+    def open_search_result(self, item):
+        """Show a search result from the start screen: play a live channel, open a movie's
+        or a series' page."""
+        if item["kind"] == "Series":
+            series = next((s for s in self._series_groups() if s["name"] == item["key"]), None)
+            if series:
+                self._select_list_item(series)
+                self.show_series_page(series)
+                return
+        else:
+            channel = next((ch for ch in self.filtered_channels if ch.get("url") == item["key"]), None)
+            if channel:
+                self._select_list_item(channel)
+                if item["kind"] == "Live":
+                    self._play_channel(channel)
+                else:
+                    self.show_movie_page(channel)
+                return
+        self.show_auto_message("Search", T("\"{name}\" is no longer in the playlist.", name=item["name"]),
+                               duration_ms=3500)
+
+    def _select_list_item(self, item):
+        """Select and show item (channel or series) in the channel list."""
+        for i, listed in enumerate(self.list_items):
+            if listed is item:
+                self.channel_list.selection_clear(0, tk.END)
+                self.channel_list.selection_set(i)
+                self.channel_list.see(i)
+                return
 
     @staticmethod
     def list_style():
@@ -1999,7 +2061,7 @@ class IPTVPlayer(ctk.CTk):
         threading.Thread(target=rebuild, daemon=True).start()
 
     # ====================== INIT ======================
-    def __init__(self, initial_content="Live", initial_category="All", open_dialog=None):
+    def __init__(self, initial_content="Live", initial_category="All", open_dialog=None, open_item=None):
         """open_dialog: None, "settings" (opened right away), "scheduler" (opened once the
         playlist has loaded, since it lists the channels), or "settings_only" /
         "scheduler_only": only that window, the player window stays hidden and closing the
@@ -2076,6 +2138,7 @@ class IPTVPlayer(ctk.CTk):
         if open_dialog == "recordings":
             self.show_recordings()
         self.open_scheduler_when_loaded = open_dialog in ("scheduler", "scheduler_only")
+        self.open_item_when_loaded = open_item   # start-screen search result (global_search.py)
 
         #self.video_label.bind("<Double-Button-1>", self.on_video_double_click)
 
@@ -2191,7 +2254,7 @@ class IPTVPlayer(ctk.CTk):
         self.open_movie = None           # Movies mode: the movie whose page is shown
         self._series_groups_key = self._series_groups_cache = None
         self.last_played_url = None      # marks the episode played last on the series page
-        self.share_port = None           # HTTP port while the video is shared with a device
+        self.share_relay = None          # stream_share.Relay while the video is shared with a device
         self.share_window = None
         self._ended_url = None           # VOD whose end was handled (next episode offered)
         self._next_prompt = None         # the next-episode countdown window
@@ -2345,6 +2408,10 @@ def run_launcher(controller=None):
     root = tk.Tk()
 
     def on_select(value):
+        if isinstance(value, dict):    # {"search": entry}: a search result was chosen
+            choice["value"] = value
+            root.quit()
+            return
         if value == "Exit":            # no choice -> main() goes to the tray or shuts down
             root.quit()
             return
@@ -2434,14 +2501,21 @@ def main(start_hidden=False):
                         hidden = True
                         continue
                     return
-                content, category, dialog = LAUNCH_OPTIONS[choice]
+                open_item = None
+                if isinstance(choice, dict):    # search result: open it in its own mode
+                    open_item = choice["search"]
+                    content, category, dialog = open_item["kind"], "All", None
+                else:
+                    content, category, dialog = LAUNCH_OPTIONS[choice]
             theme.load()                        # it may have been changed in Settings
-            app = IPTVPlayer(initial_content=content, initial_category=category, open_dialog=dialog)
+            app = IPTVPlayer(initial_content=content, initial_category=category, open_dialog=dialog,
+                             open_item=open_item)
             # Show scheduler messages in the player while it is open
             notify = lambda title, msg, app=app: app.safe_after(0, lambda: app.show_auto_message(title, msg))
             scheduler.notify = updater.notify = notify
             controller.watch(app, app.go_home)
             app.mainloop()
+            app._stop_relay()                   # closed with ✕: free the shared address too
             scheduler.notify = updater.notify = None
             _closed_windows.append(app)
             if controller.exit_requested:
