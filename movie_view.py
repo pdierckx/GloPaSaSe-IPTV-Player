@@ -12,6 +12,7 @@ import webbrowser
 import customtkinter as ctk
 
 from i18n import T
+from playback_overlay import clock
 from theme import C
 from playlist_updater import fetch_movie_info, movie_stream_id
 from poster_grid import POSTER_H, POSTER_W, display_title
@@ -59,8 +60,11 @@ def _cast(info):
 
 
 class MovieView(ctk.CTkFrame):
-    def __init__(self, master, image_source, on_play, on_back, run_on_ui, **kwargs):
+    def __init__(self, master, image_source, on_play, on_back, run_on_ui, history=None, **kwargs):
+        """on_play(movie, start_ms): start_ms > 0 continues where the movie was left off."""
         super().__init__(master, fg_color=C.surface, **kwargs)
+        self.history = history                # watch_history.WatchHistory (optional)
+        self.resume_at = 0
         self.image_source = image_source      # PosterGrid: shared image loading/cache
         self.on_play = on_play
         self.on_back = on_back
@@ -96,8 +100,14 @@ class MovieView(ctk.CTkFrame):
         buttons.pack(anchor="w", pady=(18, 0))
         self.play_button = ctk.CTkButton(buttons, text=T("▶ Play"), width=150, height=40,
                                          font=ctk.CTkFont(size=15, weight="bold"),
-                                         command=lambda: self.movie and self.on_play(self.movie))
+                                         command=lambda: self.movie and self.on_play(self.movie, self.resume_at))
         self.play_button.pack(side="left")
+        self.restart_button = ctk.CTkButton(buttons, text="⟲ " + T("From the start"), width=150, height=40,
+                                            fg_color=C.button, hover_color=C.button_hover, text_color=C.text,
+                                            command=lambda: self.movie and self.on_play(self.movie, 0))
+        self.progress_label = ctk.CTkLabel(details, text="", text_color=C.ok, font=ctk.CTkFont(size=12),
+                                           anchor="w")
+        self.progress_label.pack(anchor="w", pady=(6, 0))
         self.trailer_button = ctk.CTkButton(buttons, text="🎬 " + T("Trailer"), width=130, height=40,
                                             fg_color=C.button, hover_color=C.button_hover,
                                             text_color=C.text, command=self._open_trailer)
@@ -139,7 +149,26 @@ class MovieView(ctk.CTkFrame):
 
     # ---------- internals ----------
     def _show_played(self, last_played):
-        self.play_button.configure(text=T("▶ Play again") if last_played else T("▶ Play"))
+        """Play button text and progress line from the watch history."""
+        url = self.movie.get("url")
+        entry = self.history.get(url) if self.history else None
+        self.resume_at = self.history.resume_position(url) if self.history else 0
+        progress = ""
+        if self.resume_at:
+            self.play_button.configure(text=T("▶ Continue ({time})", time=clock(self.resume_at)), width=200)
+            # right after Play (the Trailer button may already be packed, even while hidden)
+            self.restart_button.pack(side="left", padx=(10, 0), before=self.trailer_button
+                                     if self.trailer_button.winfo_manager() else None)
+            if entry.get("length"):
+                progress = T("Stopped at {time} of {length}", time=clock(self.resume_at),
+                             length=clock(entry["length"]))
+        else:
+            watched = bool(entry and entry.get("finished"))
+            self.play_button.configure(text=T("▶ Play again") if last_played or watched else T("▶ Play"),
+                                       width=150)
+            self.restart_button.pack_forget()
+            progress = "✓ " + T("Watched") if watched else ""
+        self.progress_label.configure(text=progress)
 
     def _show_info(self, movie, info, error):
         if self.movie is not movie or not self.winfo_exists():

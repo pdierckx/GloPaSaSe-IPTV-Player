@@ -15,10 +15,11 @@ from theme import C
 
 
 class SeriesView(ctk.CTkFrame):
-    def __init__(self, master, image_source, on_play, on_back, **kwargs):
+    def __init__(self, master, image_source, on_play, on_back, history=None, **kwargs):
         super().__init__(master, fg_color=C.surface, **kwargs)
         self.image_source = image_source      # PosterGrid: shared image loading/cache
         self.on_play = on_play
+        self.history = history                # watch_history.WatchHistory: watched marks
         self.on_back = on_back
         self.series = None
         self.season = None
@@ -110,9 +111,12 @@ class SeriesView(ctk.CTkFrame):
         labels = []
         for ep in self.season_episodes:
             _, s, e, rest = parse_episode(ep)
-            label = "  " + (T("Episode {number}", number=e) if s or e else T("▶ Play"))
+            label = self._mark(ep) + (T("Episode {number}", number=e) if s or e else T("▶ Play"))
             if rest:
                 label += f"   {rest}"
+            left = self._minutes_left(ep)
+            if left:
+                label += "     " + T("{minutes} min left", minutes=left)
             if ep.get("url") == self.playing_url:
                 label += "     " + T("● last played")
             labels.append(label)
@@ -124,6 +128,21 @@ class SeriesView(ctk.CTkFrame):
                 self.episode_list.see(i)
 
     # ---------- internals ----------
+    def _mark(self, ep):
+        """✓ watched, ◐ started, or blank (keeps the labels aligned)."""
+        if not self.history:
+            return "  "
+        if self.history.is_finished(ep.get("url")):
+            return "✓  "
+        return "◐  " if self.history.resume_position(ep.get("url")) else "     "
+
+    def _minutes_left(self, ep):
+        if not self.history:
+            return 0
+        position = self.history.resume_position(ep.get("url"))
+        length = (self.history.get(ep.get("url")) or {}).get("length") or 0
+        return max(1, round((length - position) / 60000)) if position and length > position else 0
+
     def _build_season_buttons(self):
         for child in self.season_bar.winfo_children():
             child.destroy()

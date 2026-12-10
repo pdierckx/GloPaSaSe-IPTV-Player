@@ -26,3 +26,7 @@ __pycache__/
 # last opened playlist/EPG, and app settings such as the bottom bar button style
 last_playlist.json
 app_settings.json
+
+# Where movies and episodes were left off (watch progress)
+watch_history.json
+watch_history.json.tmp

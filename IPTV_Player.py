@@ -26,6 +26,11 @@ from search_combo import SearchCombo
 import theme
 from theme import C
 import stream_share
+import background
+from watch_history import WatchHistory, watch_key
+from choice_dialog import ChoiceDialog
+from playback_overlay import clock
+from series_catalog import parse_episode
 from series_view import SeriesView
 from movie_view import MovieView
 from series_catalog import group_series
@@ -106,6 +111,8 @@ class IPTVPlayer(ctk.CTk):
             self.exit_fullscreen()
         self.running = False
         self.playback_overlay.hide()
+        self.save_progress()
+        self._close_next_prompt()
         if self.player:
             self.player.stop()
             self.player.release()
@@ -391,6 +398,9 @@ class IPTVPlayer(ctk.CTk):
         return self._series_groups_cache
 
     def _play_channel(self, ch):
+        self.save_progress()                 # of what played until now
+        self._close_next_prompt()
+        self._ended_url = None
         self.current_channel = ch
         self.current_url = ch["url"]
 
@@ -611,6 +621,53 @@ class IPTVPlayer(ctk.CTk):
         i18n.save_language(code)
         self.rebuild_with_settings()
 
+    # ---------- background mode (background.py) ----------
+    def build_background_settings(self, parent):
+        section = ctk.CTkFrame(parent)
+        section.pack(fill="x", padx=30, pady=(0, 8))
+        ctk.CTkLabel(section, text=T("Background"),
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 2))
+        tray_var = ctk.BooleanVar(value=background.keep_in_tray())
+        start_var = ctk.BooleanVar(value=background.autostart_enabled())
+        status = ctk.CTkLabel(section, text="", text_color=C.text_muted, anchor="w", justify="left",
+                              wraplength=600, font=ctk.CTkFont(size=12))
+
+        def tray_changed():
+            background.set_keep_in_tray(tray_var.get())
+            start_var.set(background.autostart_enabled())     # switched off with the tray
+            show_status()
+
+        def start_changed():
+            try:
+                if start_var.get():
+                    background.set_keep_in_tray(True)
+                    tray_var.set(True)
+                background.set_autostart(start_var.get())
+            except OSError as e:
+                start_var.set(background.autostart_enabled())
+                status.configure(text=T("Could not change the Windows start-up entry ({error})",
+                                        error=type(e).__name__), text_color=C.error)
+                return
+            show_status()
+
+        def show_status():
+            if start_var.get():
+                text = T("Starts in the tray when you sign in to Windows. Recordings are saved in {folder}.",
+                         folder=os.path.join(os.getcwd(), "Recordings"))
+            elif tray_var.get():
+                text = T("Closing the windows leaves the app in the tray (bottom right). "
+                         "Right-click its icon to exit.")
+            else:
+                text = T("Scheduled recordings only happen while the app is open.")
+            status.configure(text=text, text_color=C.text_muted)
+
+        ctk.CTkSwitch(section, text=T("Keep running in the tray after closing, so scheduled recordings still happen"),
+                      variable=tray_var, command=tray_changed).pack(anchor="w", padx=12, pady=3)
+        ctk.CTkSwitch(section, text=T("Start with Windows (in the tray)"),
+                      variable=start_var, command=start_changed).pack(anchor="w", padx=12, pady=3)
+        status.pack(anchor="w", fill="x", padx=12, pady=(2, 8))
+        show_status()
+
     # ---------- colour theme ----------
     def build_theme_settings(self, parent):
         section = ctk.CTkFrame(parent)
@@ -638,6 +695,8 @@ class IPTVPlayer(ctk.CTk):
         self.go_home()
 
     def stop_playback(self):
+        self.save_progress()
+        self._close_next_prompt()
         if self.player:
             self.player.stop()
         self.video_active = False
@@ -800,6 +859,94 @@ class IPTVPlayer(ctk.CTk):
         label = "📱  " + T("Share to iPad / device") + ("  ✓" if self.share_port else "")
         self.more_menu.entryconfigure(self.more_menu.index("end"), label=label)
         self._fill_share_window()
+
+    # ---------- watch progress: continue where you left off, next episode ----------
+    def play_vod(self, item, start_ms=0):
+        """Play a movie or episode, from start_ms if given (the movie page's Continue button)."""
+        self._play_channel(item)
+        if start_ms > 0:
+            self._seek_when_playing(start_ms)
+
+    def play_episode(self, episode):
+        """An episode from the series page: ask first if it was left off halfway."""
+        position = self.history.resume_position(episode["url"])
+        if not position:
+            self.play_vod(episode)
+            return
+        length = (self.history.get(episode["url"]) or {}).get("length") or 0
+        where = (T("You stopped at {time} of {length}.", time=clock(position), length=clock(length))
+                 if length else T("You stopped at {time}.", time=clock(position)))
+        ChoiceDialog(self, T("Continue watching?"), self.episode_title(episode) + "\n" + where,
+                     [("▶ " + T("Continue"), lambda: self.play_vod(episode, position)),
+                      ("⟲ " + T("From the start"), lambda: self.play_vod(episode, 0))])
+
+    @staticmethod
+    def episode_title(episode):
+        series, season, number, rest = parse_episode(episode)
+        if not (season or number):
+            return display_title(episode["name"])
+        text = display_title(series) + "\n" + T("Season {season} · Episode {episode}", season=season, episode=number)
+        return text + (f" · {rest}" if rest else "")
+
+    def save_progress(self):
+        """Remember where the playing movie/episode is (not for live channels)."""
+        ch = self.current_channel
+        if not (ch and self.player and self.video_active and watch_key(ch.get("url"))):
+            return
+        if self._ended_url == ch["url"]:
+            return                           # already marked watched at its end
+        try:
+            position, length = self.player.get_time(), self.player.get_length()
+        except Exception:
+            return
+        if position and position > 0 and self.history.update(ch["url"], ch["name"], position, length):
+            self.history.save()
+
+    def _track_progress(self):
+        """Every second: notice the end of a movie/episode; save the position every 10 s."""
+        self.safe_after(1000, self._track_progress)
+        ch = self.current_channel
+        if not (self.video_active and ch and self.player and watch_key(ch.get("url"))):
+            return
+        state = self.player.get_state()
+        if state == vlc.State.Ended:
+            if self._ended_url != ch["url"]:
+                self._ended_url = ch["url"]
+                self.on_vod_ended(ch)
+            return
+        if state in (vlc.State.Playing, vlc.State.Paused):
+            self._progress_ticks += 1
+            if self._progress_ticks % 10 == 0:
+                self.save_progress()
+
+    def on_vod_ended(self, ch):
+        self.history.mark_finished(ch["url"], ch["name"])
+        self.history.save()
+        following = self.next_episode(ch)
+        if following is None:
+            self.stop_playback()             # back to the movie or series page
+            return
+        self._next_prompt = ChoiceDialog(
+            self, T("Next episode"), self.episode_title(following),
+            [("▶ " + T("Play now"), lambda: self.play_vod(following, self.history.resume_position(following["url"]))),
+             ("✕ " + T("Stop"), self.stop_playback)],
+            on_cancel=self.stop_playback, countdown=10, countdown_text=T("Starts in {seconds} s"))
+
+    def next_episode(self, ch):
+        """The episode after `ch` in the open series (next season too), or None."""
+        series = self.open_series
+        if not series:
+            return None
+        urls = [ep.get("url") for ep in series["episodes"]]
+        if ch.get("url") not in urls:
+            return None
+        index = urls.index(ch["url"]) + 1
+        return series["episodes"][index] if index < len(urls) else None
+
+    def _close_next_prompt(self):
+        prompt, self._next_prompt = self._next_prompt, None
+        if prompt is not None and prompt.winfo_exists():
+            prompt.close()
 
     def _seek_when_playing(self, ms, tries=20):
         if not self.player:
@@ -1507,7 +1654,7 @@ class IPTVPlayer(ctk.CTk):
     def open_settings(self):
         settings_win = ctk.CTkToplevel(self)
         settings_win.title("⚙️ " + T("Settings"))
-        settings_win.geometry("700x800")
+        settings_win.geometry("700x900")
         if self.settings_only:
             # Opened from the start screen: the player window stays hidden and closing
             # Settings returns to the start screen.
@@ -1563,6 +1710,7 @@ class IPTVPlayer(ctk.CTk):
         self.build_bottom_bar_settings(settings_win)
         self.build_language_settings(settings_win)
         self.build_theme_settings(settings_win)
+        self.build_background_settings(settings_win)
 
         ctk.CTkButton(settings_win, text=T("Close"), command=close_settings).pack(pady=10)
 
@@ -1873,11 +2021,13 @@ class IPTVPlayer(ctk.CTk):
                                                 anchor=self.video_label, on_fullscreen=self.toggle_fullscreen)
         # Movies mode: poster grid in the video area while nothing is playing
         self.poster_grid = PosterGrid(self.player_frame, on_play=self.on_poster_clicked)
+        self.history = WatchHistory()    # where movies and episodes were left off
         self.series_view = SeriesView(self.player_frame, image_source=self.poster_grid,
-                                      on_play=self._play_channel, on_back=self.close_series)
+                                      on_play=self.play_episode, on_back=self.close_series,
+                                      history=self.history)
         self.movie_view = MovieView(self.player_frame, image_source=self.poster_grid,
-                                    on_play=self._play_channel, on_back=self.close_movie,
-                                    run_on_ui=lambda f: self.safe_after(0, f))
+                                    on_play=self.play_vod, on_back=self.close_movie,
+                                    run_on_ui=lambda f: self.safe_after(0, f), history=self.history)
         self.video_active = False
         self.stream_resolution = None    # (width, height) of the playing video, from VLC
         self.open_series = None          # Series mode: the series whose page is shown
@@ -1886,6 +2036,10 @@ class IPTVPlayer(ctk.CTk):
         self.last_played_url = None      # marks the episode played last on the series page
         self.share_port = None           # HTTP port while the video is shared with a device
         self.share_window = None
+        self._ended_url = None           # VOD whose end was handled (next episode offered)
+        self._next_prompt = None         # the next-episode countdown window
+        self._progress_ticks = 0
+        self.safe_after(1000, self._track_progress)
         self._video_area_widget = self.video_label
 
         self.bottom_bar = ctk.CTkFrame(self.player_frame, height=85)
@@ -2019,7 +2173,15 @@ LAUNCHER_ACTIONS = {
 }
 
 
-def run_launcher():
+# Closed windows (launcher Tk roots, player CTk apps) are kept referenced here. Background
+# threads (account check, EPG loop, …) may hold the last reference to a closed window; if it
+# were freed there, Tcl aborts the process ("Tcl_AsyncDelete: async handler deleted by the
+# wrong thread"). With the tray the app keeps running after its windows close, so they are
+# simply never freed (a few hundred KB each).
+_closed_windows = []
+
+
+def run_launcher(controller=None):
     """Show the start screen from iptv_frontend.py; return the chosen option or None if closed."""
     from iptv_frontend import IPTVPlayerUI
 
@@ -2027,7 +2189,7 @@ def run_launcher():
     root = tk.Tk()
 
     def on_select(value):
-        if value == "Exit":            # no choice -> main() returns and shuts down cleanly
+        if value == "Exit":            # no choice -> main() goes to the tray or shuts down
             root.quit()
             return
         if value in LAUNCHER_ACTIONS:
@@ -2037,58 +2199,123 @@ def run_launcher():
         root.quit()
 
     IPTVPlayerUI(root, on_select=on_select)
+    root.protocol("WM_DELETE_WINDOW", root.quit)   # ✕ = Exit (destroying it here broke destroy() below)
+    if controller:
+        controller.watch(root, root.quit)      # tray: Open brings it to the front, Exit closes it
     root.mainloop()
     cancel_pending_afters(root)  # stop the clock before destroying
     root.destroy()
+    release_tk_variables(root)
+    _closed_windows.append(root)
     return choice.get("value")
 
 
-def main():
-    """Start screen -> player; the player's Home button returns to the start screen.
-    The recording scheduler runs throughout; exiting the app stops recordings in progress."""
-    scheduler = RecordingScheduler()
-    scheduler.start()
-    # Refresh Live.m3u weekly and Movies/Series.m3u daily from the provider (in the background)
-    updater = PlaylistUpdater()
-    updater.start()
-    # Start loading the programme guide while the start screen is shown (takes ~30 s for a big EPG)
+def load_guide():
+    """Start loading the programme guide (~30 s for a big EPG; a no-op once loaded)."""
     try:
         with open("last_playlist.json", "r", encoding="utf-8") as f:
             GUIDE.load_async(json.load(f).get("epg"))
     except (OSError, ValueError):
-        pass
+        GUIDE.load_async()
+
+
+def main(start_hidden=False):
+    """Start screen -> player; the player's Home button returns to the start screen.
+    The recording scheduler runs throughout. Closing the windows exits the app, or, with
+    background mode on (Settings) or when started with --background (start with Windows),
+    leaves it running in the tray (background.py) so scheduled recordings still happen;
+    exiting stops recordings in progress. Only one copy runs: a second start shows this one."""
+    controller = None
+    lock = background.InstanceLock(
+        lambda message: controller and controller.commands.put("exit" if message == "exit" else "open"))
+    if not lock.acquire() and background.signal_running_copy("open"):
+        return                         # the running copy shows its start screen instead
+    scheduler = RecordingScheduler()
+    scheduler.start()
+    controller = background.CONTROLLER = background.BackgroundController(scheduler, force_tray=start_hidden)
+    controller.update_tray()
+    # Refresh Live.m3u weekly and Movies/Series.m3u daily from the provider (in the background)
+    updater = PlaylistUpdater()
+    updater.start()
+    if not start_hidden:
+        load_guide()                   # while the start screen is shown; in the tray it waits
     i18n.load_language()
     reopen = None          # (content, category, dialog) when the player rebuilds itself (language change)
+    hidden = start_hidden
+
+    def go_to_tray_or_exit():
+        """Windows closed: True = keep running in the tray, False = exit the app."""
+        if controller.tray_wanted() and not controller.exit_requested:
+            controller.update_tray()
+            controller.tell_still_running()
+            return True
+        return False
+
     try:
         while True:
+            if hidden:
+                # In the tray: recordings are reported as Windows notifications
+                scheduler.notify = controller.notify
+                command = controller.commands.get()
+                if command == "exit":
+                    return
+                if command == "recordings":
+                    background.open_recordings()
+                    continue
+                hidden = False
+                load_guide()
+                continue
+            scheduler.notify = controller.notify if controller.icon else None
             if reopen:
                 (content, category, dialog), reopen = reopen, None
             else:
-                choice = run_launcher()
+                choice = run_launcher(controller)
+                if controller.exit_requested:
+                    return
                 if choice is None:
+                    if go_to_tray_or_exit():
+                        hidden = True
+                        continue
                     return
                 content, category, dialog = LAUNCH_OPTIONS[choice]
             theme.load()                        # it may have been changed in Settings
             app = IPTVPlayer(initial_content=content, initial_category=category, open_dialog=dialog)
-            # Show scheduler messages in the player while it is open (console only otherwise)
+            # Show scheduler messages in the player while it is open
             notify = lambda title, msg, app=app: app.safe_after(0, lambda: app.show_auto_message(title, msg))
             scheduler.notify = updater.notify = notify
+            controller.watch(app, app.go_home)
             app.mainloop()
             scheduler.notify = updater.notify = None
+            _closed_windows.append(app)
+            if controller.exit_requested:
+                app.destroy()
+                release_tk_variables(app)
+                return
             if app.reopen_with:
                 reopen = app.reopen_with
             elif not app.return_home:
-                release_tk_variables(app)       # window closed with ✕: app exits
+                release_tk_variables(app)       # window closed with ✕
+                if go_to_tray_or_exit():
+                    hidden = True
+                    continue
                 return
             app.destroy()
             release_tk_variables(app)           # after destroy: widgets still use them while closing
     finally:
         scheduler.shutdown()
+        controller.stop_tray()
+        lock.release()
 
 
 if __name__ == "__main__":
+    # Data files are relative to the working directory; started with Windows it is not this folder
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
     try:
-        main()
+        main(start_hidden="--background" in sys.argv)
     except Exception as e:
         print("Critical error:", e)
-        input("\nPress Enter to close...")
+        if sys.stdin and sys.stdin.isatty():
+            try:
+                input("\nPress Enter to close...")
+            except EOFError:
+                pass
