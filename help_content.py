@@ -188,6 +188,11 @@ Changing the language or the theme reopens the window with Settings open.
 - Keep running in the tray after closing: closing the window leaves the app in the tray (bottom right of the taskbar), so scheduled recordings and downloads continue. The tray icon's menu has Open, Recordings folder and Exit.
 - Start with Windows: starts the app in the tray when you log on (this turns on the tray too).
 
+## Backup and restore
+Settings → Backup and restore → Save backup… writes your Live favourites, My list, watch history, scheduled and series recordings, chosen countries and settings to one file (GloPaSaSe-backup-<date>.json; Documents by default). Keep it on a USB stick or in the cloud.
+On a new PC or after a reinstall: install GloPaSaSe, enter the provider login, then Restore backup… and choose the file. It replaces that data, after saving what was there in the folder Backups, and reopens the program. If the countries differ, the playlists are downloaded again (about 5 minutes).
+The provider login is not in the backup, and neither are stream addresses (they contain the login), downloads or recordings.
+
 ## Updates
 Once a day the program checks on GitHub whether a newer version exists. If so, the start screen shows "⬆ Version x available" at the bottom; click it to see what is new and choose Install now (the setup is downloaded and started; it closes the program and keeps your data), Later, or Skip this version. Settings → Updates has the switch for the daily check and Check now.
 

@@ -179,6 +179,11 @@ Een andere taal of een ander thema opent het venster opnieuw, met Instellingen o
 - Na sluiten in het systeemvak blijven draaien: het venster sluiten laat de app in het systeemvak (rechtsonder in de taakbalk), zodat geplande opnames en downloads doorgaan. Het menu van het pictogram heeft Openen, Map met opnames en Afsluiten.
 - Met Windows starten: start de app in het systeemvak als je aanmeldt (zet ook het systeemvak aan).
 
+## Back-up en herstellen
+Instellingen → Back-up en herstellen → Back-up opslaan… schrijft je live-favorieten, Mijn lijst, kijkgeschiedenis, geplande en serie-opnames, gekozen landen en instellingen naar één bestand (GloPaSaSe-backup-<datum>.json; standaard in Documenten). Bewaar het op een usb-stick of in de cloud.
+Op een nieuwe pc of na een herinstallatie: installeer GloPaSaSe, vul de providerlogin in, dan Back-up terugzetten… en kies het bestand. Het vervangt die gegevens, nadat wat er was in de map Backups is bewaard, en opent het programma opnieuw. Zijn de landen anders, dan worden de afspeellijsten opnieuw gedownload (ongeveer 5 minuten).
+De providerlogin zit niet in de back-up, net als streamadressen (die bevatten de login), downloads en opnames.
+
 ## Updates
 Eén keer per dag kijkt het programma op GitHub of er een nieuwere versie is. Dan toont het startscherm onderaan "⬆ Versie x beschikbaar"; klik erop om te zien wat er nieuw is en kies Nu installeren (de setup wordt gedownload en gestart; die sluit het programma en houdt je gegevens), Later of Deze versie overslaan. Onder Instellingen → Updates staan de schakelaar voor de dagelijkse controle en Nu controleren.
 

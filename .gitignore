@@ -54,3 +54,6 @@ series_recordings.json.tmp
 # Update check: last answer from GitHub (update_check.py)
 update_check.json
 update_check.json.tmp
+
+# Safety copies made before restoring a backup (backup.py)
+Backups/

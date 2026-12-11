@@ -179,6 +179,11 @@ Eine andere Sprache oder ein anderes Design öffnet das Fenster neu, mit geöffn
 - Nach dem Schließen im Infobereich weiterlaufen: Schließen des Fensters lässt die App im Infobereich (unten rechts in der Taskleiste), damit geplante Aufnahmen und Downloads weiterlaufen. Das Menü des Symbols hat Öffnen, Aufnahmeordner und Beenden.
 - Mit Windows starten: startet die App beim Anmelden im Infobereich (schaltet den Infobereich auch ein).
 
+## Sichern und wiederherstellen
+Einstellungen → Sichern und wiederherstellen → Sicherung speichern… schreibt deine Live-Favoriten, Meine Liste, den Verlauf, geplante und Serienaufnahmen, die gewählten Länder und die Einstellungen in eine Datei (GloPaSaSe-backup-<Datum>.json; standardmäßig in Dokumente). Bewahre sie auf einem USB-Stick oder in der Cloud auf.
+Auf einem neuen PC oder nach einer Neuinstallation: GloPaSaSe installieren, die Anbieter-Anmeldung eingeben, dann Sicherung wiederherstellen… und die Datei wählen. Das ersetzt diese Daten, nachdem das Vorhandene im Ordner Backups gesichert wurde, und öffnet das Programm neu. Sind die Länder anders, werden die Wiedergabelisten neu heruntergeladen (etwa 5 Minuten).
+Die Anbieter-Anmeldung ist nicht in der Sicherung, ebenso wenig Stream-Adressen (sie enthalten die Anmeldung), Downloads oder Aufnahmen.
+
 ## Updates
 Einmal täglich prüft das Programm auf GitHub, ob es eine neuere Version gibt. Dann zeigt der Startbildschirm unten „⬆ Version x verfügbar“; klicke darauf, um zu sehen, was neu ist, und wähle Jetzt installieren (das Setup wird heruntergeladen und gestartet; es schließt das Programm und behält deine Daten), Später oder Diese Version überspringen. Unter Einstellungen → Updates findest du den Schalter für die tägliche Prüfung und Jetzt prüfen.
 

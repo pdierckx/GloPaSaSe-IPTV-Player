@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import webbrowser
+from datetime import datetime
 import tkinter as tk
 import customtkinter as ctk
 import playlist_updater
@@ -22,6 +23,7 @@ from i18n import T
 from player_util import BAR_STYLES, save_app_setting, load_app_settings
 from help_page import HelpPage
 import update_check
+import backup
 
 
 class SettingsMixin:
@@ -151,6 +153,89 @@ class SettingsMixin:
                                      "⋯ More still switch tracks by hand."),
                      text_color=C.text_muted, wraplength=420, justify="left", anchor="w",
                      font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x", padx=12, pady=(2, 8))
+
+    # ---------- backup and restore (backup.py) ----------
+    def build_backup_settings(self, parent):
+        section = ctk.CTkFrame(parent)
+        section.pack(fill="x", padx=30, pady=(0, 8))
+        ctk.CTkLabel(section, text=T("Backup and restore"),
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 2))
+        ctk.CTkLabel(section, text=T("Favourites, My list, watch history, scheduled and series recordings, "
+                                     "countries and settings in one file, for a new PC or a reinstall. "
+                                     "The provider login is not included: enter it again on the new PC."),
+                     text_color=C.text_muted, wraplength=420, justify="left", anchor="w",
+                     font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x", padx=12)
+        row = ctk.CTkFrame(section, fg_color="transparent")
+        row.pack(anchor="w", padx=12, pady=(6, 10))
+        ctk.CTkButton(row, text="💾 " + T("Save backup…"), width=170, command=self.save_backup).pack(side="left")
+        ctk.CTkButton(row, text="↩ " + T("Restore backup…"), width=170, command=self.ask_restore_backup,
+                      fg_color=C.button, hover_color=C.button_hover, text_color=C.text).pack(side="left", padx=8)
+
+    def save_backup(self):
+        from tkinter import filedialog
+        path = filedialog.asksaveasfilename(
+            parent=self, title=T("Save backup"), initialdir=os.path.join(os.path.expanduser("~"), "Documents"),
+            initialfile=backup.default_name(), defaultextension=".json",
+            filetypes=[(T("GloPaSaSe backup"), "*.json")])
+        if not path:
+            return
+        if getattr(self, "video_active", False):
+            self.save_progress()             # the position of what plays now too
+        try:
+            made = backup.create_backup(path)
+        except OSError as e:
+            error_log.error("Backup could not be saved", e)
+            self.show_auto_message(T("Backup"), T("The backup could not be saved ({error}).",
+                                                  error=type(e).__name__), duration_ms=5000)
+            return
+        count = sum(n for _, n in backup.summary(made))
+        self.show_auto_message(T("Backup"), T("Saved {count} items in {file}.", count=count,
+                                              file=os.path.basename(path)), duration_ms=4000)
+
+    def ask_restore_backup(self):
+        from tkinter import filedialog
+        from choice_dialog import ChoiceDialog
+        path = filedialog.askopenfilename(
+            parent=self, title=T("Restore backup"), initialdir=os.path.join(os.path.expanduser("~"), "Documents"),
+            filetypes=[(T("GloPaSaSe backup"), "*.json"), (T("All files"), "*.*")])
+        if not path:
+            return
+        try:
+            saved = backup.read_backup(path)
+        except ValueError as e:
+            self.show_auto_message(T("Backup"), T("{file} can't be restored: {reason}.",
+                                                  file=os.path.basename(path), reason=T(str(e))), duration_ms=5000)
+            return
+        try:
+            when = i18n.format_date(datetime.fromisoformat(saved["created"]), "short") + " " + saved["created"][11:16]
+        except (ValueError, TypeError, KeyError):
+            when = "?"
+        lines = "\n".join(f"{T(label)}: {count}" for label, count in backup.summary(saved))
+        source = f" ({saved['computer']})" if saved.get("computer") else ""
+        message = (T("Backup of {when}{source}:", when=when, source=source) + "\n" + lines + "\n\n"
+                   + T("This replaces the same data on this PC. What is here now is saved first in the "
+                       "folder Backups. The program then reopens."))
+        ChoiceDialog(self, T("Restore backup?"), message,
+                     [(T("Restore"), lambda: self.restore_backup(saved)), (T("Cancel"), lambda: None)])
+
+    def restore_backup(self, saved):
+        if getattr(self, "video_active", False):
+            self.stop_playback()             # saves its position before the history is replaced
+        try:
+            backup.restore(saved)
+        except OSError as e:
+            error_log.error("Backup could not be restored", e)
+            self.show_auto_message(T("Backup"), T("The backup could not be restored ({error}).",
+                                                  error=type(e).__name__), duration_ms=5000)
+            return
+        i18n.load_language()                 # the restored language and theme apply on reopening
+        if playlist_updater.selected_countries() != playlist_updater.active_countries()[0]:
+            def rebuild():                   # other countries: build the playlists for them now
+                updater = playlist_updater.RUNNING or PlaylistUpdater()
+                updater.wait_until_idle()
+                updater.update_now(reason="restored countries")
+            threading.Thread(target=rebuild, daemon=True).start()
+        self.rebuild_with_settings()         # reload favourites, My list, history, settings
 
     # ---------- update check (update_check.py) ----------
     def start_update_check(self, force=False, on_done=None):
@@ -437,6 +522,7 @@ class SettingsMixin:
         self.build_track_settings(settings_win)
         self.build_theme_settings(settings_win)
         self.build_background_settings(settings_win)
+        self.build_backup_settings(settings_win)
         self.build_update_settings(settings_win)
 
         bottom = ctk.CTkFrame(settings_win, fg_color="transparent")

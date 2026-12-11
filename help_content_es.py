@@ -179,6 +179,11 @@ Al cambiar el idioma o el tema, la ventana se vuelve a abrir con Ajustes abierto
 - Seguir en la bandeja al cerrar: al cerrar la ventana la aplicación sigue en la bandeja (abajo a la derecha de la barra de tareas), para que continúen las grabaciones programadas y las descargas. El menú del icono tiene Abrir, Carpeta de grabaciones y Salir.
 - Iniciar con Windows: inicia la aplicación en la bandeja al entrar en Windows (también activa la bandeja).
 
+## Copia de seguridad y restauración
+Ajustes → Copia de seguridad y restauración → Guardar copia… escribe tus favoritos en directo, Mi lista, el historial, las grabaciones programadas y de series, los países elegidos y los ajustes en un solo archivo (GloPaSaSe-backup-<fecha>.json; en Documentos por defecto). Guárdalo en una memoria USB o en la nube.
+En un PC nuevo o tras reinstalar: instala GloPaSaSe, introduce el inicio de sesión del proveedor, luego Restaurar copia… y elige el archivo. Sustituye esos datos, tras guardar lo que había en la carpeta Backups, y vuelve a abrir el programa. Si los países son distintos, las listas se descargan de nuevo (unos 5 minutos).
+El inicio de sesión del proveedor no está en la copia, ni las direcciones de las emisiones (contienen el inicio de sesión), las descargas o las grabaciones.
+
 ## Actualizaciones
 Una vez al día el programa comprueba en GitHub si hay una versión más nueva. Si la hay, la pantalla de inicio muestra abajo «⬆ Versión x disponible»; haz clic para ver qué hay de nuevo y elige Instalar ahora (se descarga y arranca el instalador; cierra el programa y conserva tus datos), Más tarde u Omitir esta versión. En Ajustes → Actualizaciones están el interruptor de la comprobación diaria y Comprobar ahora.
 
