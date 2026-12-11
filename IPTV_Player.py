@@ -18,6 +18,7 @@ import threading
 import time
 import tkinter as tk
 import customtkinter as ctk
+import pages
 import requests
 import vlc
 import theme
@@ -61,6 +62,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
     def go_home(self):
         """Close the player and return to the start screen (see the loop in __main__)."""
         self.return_home = True
+        self.pages.close_all()
         if self.is_fullscreen:
             self.exit_fullscreen()
         self.running = False
@@ -162,15 +164,12 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.save_last_playlist(epg=path_or_url)
 
     def show_auto_message(self, title, message, duration_ms=1500):
+        """A short message at the top of the window (pages.toast), shown a little longer than
+        the old pop-up since it is smaller."""
         try:
-            msg = ctk.CTkToplevel(self)
-            msg.title(T(title))
-            msg.geometry("400x150")
-            ctk.CTkLabel(msg, text=message, wraplength=380).pack(pady=20, padx=20)
-            msg.after(100, msg.lift)          # above a scheduler or settings window
-            msg.after(duration_ms, msg.destroy)
-        except:
-            pass
+            pages.toast(self, title, message, duration_ms=max(duration_ms, 2500))
+        except tk.TclError:
+            pass                              # the window is closing
 
     def load_playlist_and_epg(self):
         playlist_input = self.url_entry.get().strip()
@@ -204,8 +203,6 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         super().__init__()
         self.settings_only = open_dialog == "settings_only"
         self.scheduler_only = open_dialog == "scheduler_only"
-        if self.settings_only or self.scheduler_only:
-            self.withdraw()               # before mainloop: CTk then keeps the window hidden
         self.initial_content = initial_content
         self.title("GloPaSaSe IPTV-Player")
         self.geometry("2200x1200")
@@ -264,6 +261,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
             sys.exit(1)
 
         self.create_widgets()
+        self.pages = pages.PageHost(self, self.main_container, on_change=self._pages_changed)
         self.bind_keyboard_shortcuts()
         # The playlist for initial_content is loaded by set_content_type() in create_widgets().
         # Auto-loading last_playlist_path here as well raced with it: the slower (larger)
@@ -356,9 +354,13 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.player_frame = ctk.CTkFrame(self.main_container)
         self.player_frame.pack(side="left", fill="both", expand=True)
 
-        self.video_label = ctk.CTkLabel(self.player_frame, text=T("Select a channel to start watching"), 
-                                       font=ctk.CTkFont(size=16), text_color=C.text_muted)
-        self.video_label.pack(fill="both", expand=True)
+        # A child of the window (not of player_frame) packed into player_frame, so it can also be
+        # placed as a mini video over a page (pages.py) without being re-created: VLC draws into it.
+        self.video_label = ctk.CTkLabel(self, text=T("Select a channel to start watching"),
+                                       font=ctk.CTkFont(size=16), text_color=C.text_muted,
+                                       fg_color=self.player_frame.cget("fg_color"))
+        self.video_label.pack(in_=self.player_frame, fill="both", expand=True)
+        self._mini_video = False
         # Clicks on the video pass through VLC's window (see video_set_mouse_input) to the
         # label's inner canvas, which CTkLabel.bind covers; the frame binding is for its edges.
         for bind in (self.video_label.bind, lambda *a: tk.Frame.bind(self.video_label, *a)):

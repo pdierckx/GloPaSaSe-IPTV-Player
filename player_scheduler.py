@@ -52,7 +52,7 @@ class SchedulerMixin:
         if not self.channels:
             self.show_auto_message("Warning", T("Please load your playlist first!"))
             return
-        modal = ctk.CTkToplevel(self)
+        modal = self.pages.open(scroll=True)
         modal.title(T("Recording Scheduler"))
         modal.geometry("950x720")
         if self.scheduler_only:

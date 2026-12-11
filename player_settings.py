@@ -169,7 +169,7 @@ class SettingsMixin:
 
     # ====================== SETTINGS ======================
     def open_settings(self):
-        settings_win = ctk.CTkToplevel(self)
+        settings_win = self.pages.open(scroll=True)
         settings_win.title("⚙️ " + T("Settings"))
         settings_win.geometry("700x900")
         if self.settings_only:
@@ -248,7 +248,7 @@ class SettingsMixin:
         """Server, username and password of the IPTV subscription, kept in Windows Credential
         Manager (provider_login). A changed login rebuilds the playlists: every stream URL in
         them contains the login."""
-        win = ctk.CTkToplevel(settings_win)
+        win = self.pages.open()
         win.title("🔑 " + T("Provider login"))
         win.geometry("560x400")
         win.resizable(False, False)
@@ -354,7 +354,7 @@ class SettingsMixin:
     def open_country_selector(self, settings_win, settings_active_label):
         """Checkboxes for the provider's countries; Apply saves the choice and rebuilds
         Live/Movies/Series.m3u with it (one ~5 min download, in the background)."""
-        win = ctk.CTkToplevel(settings_win)
+        win = self.pages.open()
         win.title("🌍 " + T("Country selection"))
         win.geometry("800x540")
         win.transient(settings_win)

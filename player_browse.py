@@ -33,6 +33,8 @@ class BrowseMixin:
             json.dump({"favorites": list(self.favorites)}, f)
 
     def set_content_type(self, content_type):
+        if getattr(self, "pages", None):
+            self.pages.close_all()           # another section: leave the open pages
         if self.video_active and content_type != self.current_content_type:
             self.stop_playback()             # another type: stop what plays (a movie keeps its position)
         self.current_content_type = content_type
@@ -422,6 +424,7 @@ class BrowseMixin:
 
     def show_video_area(self):
         self._set_video_area(self.video_label)
+        self._place_video_label()            # video_active may have changed: full or mini
 
     def _set_video_area(self, widget):
         """Pack exactly one of video_label / poster_grid / series_view / movie_view in the video area."""
@@ -430,10 +433,38 @@ class BrowseMixin:
         for other in (self.video_label, self.poster_grid, self.series_view, self.movie_view, self.recordings_view):
             if other is not widget:
                 other.pack_forget()
-        widget.pack(fill="both", expand=True)
         self._video_area_widget = widget
+        if widget is not self.video_label:
+            widget.pack(fill="both", expand=True)
+        self._place_video_label()
         if widget is self.video_label:
             self.update_idletasks()     # map the label before VLC gets its window handle
+
+    def _place_video_label(self):
+        """The video fills the video area, or, while a page is open (pages.py), plays on as a
+        mini video in the bottom-right corner over it (a click on it closes the pages)."""
+        label = self.video_label
+        pages_open = getattr(self, "pages", None) is not None and self.pages.active
+        mini = (pages_open and self.video_active and self._video_area_widget is label
+                and not self.is_fullscreen)
+        if mini:
+            if label.winfo_manager() != "place":
+                label.pack_forget()
+                tk.Place.place_configure(label, in_=self.main_container, relx=1, rely=1, anchor="se",
+                                         x=-24, y=-24, width=400, height=225)
+                self.playback_overlay.hide()
+                self.channel_banner.hide()
+            label.lift()
+        else:
+            if label.winfo_manager() == "place":
+                tk.Place.place_forget(label)
+            if self._video_area_widget is label and label.winfo_manager() != "pack":
+                label.pack(in_=self.player_frame, fill="both", expand=True)
+        self._mini_video = mini
+
+    def _pages_changed(self, restack_only=False):
+        """pages.PageHost: a page opened, the last one closed, or the stack changed."""
+        self._place_video_label()
 
     def on_poster_clicked(self, item):
         if item.get("is_series"):

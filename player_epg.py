@@ -63,7 +63,7 @@ class EpgMixin:
         if problem:
             self.show_auto_message("EPG", problem)
             return
-        modal = ctk.CTkToplevel(self)
+        modal = self.pages.open()
         modal.title(T("EPG - {channel}", channel=channel["name"]))
         modal.geometry("900x700")
         modal.transient(self)
@@ -113,7 +113,7 @@ class EpgMixin:
             self.show_auto_message("EPG", problem)
             return
 
-        modal = ctk.CTkToplevel(self)
+        modal = self.pages.open(width=None)
         modal.title(T("Graphical EPG - {channel}", channel=channel["name"]))
         modal.geometry("1180x300")
         modal.transient(self)

@@ -16,6 +16,7 @@ from datetime import datetime
 from tkinter import ttk
 
 import customtkinter as ctk
+from pages import Card
 
 from i18n import T, format_date
 from theme import C
@@ -263,7 +264,7 @@ class RecordingsView(ctk.CTkFrame):
         self._refresh_job = self.after(5000, self._auto_refresh)
 
 
-class RenameDialog(ctk.CTkToplevel):
+class RenameDialog(Card):
     def __init__(self, parent, name, on_ok):
         super().__init__(parent)
         self.on_ok = on_ok
@@ -283,12 +284,7 @@ class RenameDialog(ctk.CTkToplevel):
                       text_color=C.text, command=self.destroy).pack(side="left", padx=6)
         self.entry.bind("<Return>", lambda e: self.ok())
         self.bind("<Escape>", lambda e: self.destroy())
-        self.update_idletasks()
-        top = parent.winfo_toplevel()
-        self.geometry(f"+{top.winfo_rootx() + (top.winfo_width() - self.winfo_reqwidth()) // 2}"
-                      f"+{top.winfo_rooty() + (top.winfo_height() - self.winfo_reqheight()) // 2}")
-        self.after(80, lambda: (self.lift(), self.entry.focus_force(), self.entry.select_range(0, "end")))
-        self.grab_set()
+        self.after(80, lambda: (self.entry.focus_set(), self.entry.select_range(0, "end")))
 
     def ok(self):
         name = self.entry.get().strip().rstrip(".")

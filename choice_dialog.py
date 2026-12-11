@@ -1,16 +1,17 @@
-"""Small question window centred over the player, e.g. "Continue from 23:10?".
+"""Small question panel in the middle of the player window (a pages.Card), e.g. "Continue from 23:10?".
 
 Buttons are (text, callback) pairs; the window closes before a callback runs. With
 `countdown` seconds the first button is chosen automatically when it runs out (the
 remaining seconds replace "{seconds}" in `countdown_text`). Closing the window with ✕ or
-Escape runs `on_cancel`. It stays on top, so it also shows over the fullscreen video.
+Escape runs `on_cancel`. It is part of the window, so it also shows over the fullscreen video.
 """
 import customtkinter as ctk
 
+from pages import Card
 from theme import C
 
 
-class ChoiceDialog(ctk.CTkToplevel):
+class ChoiceDialog(Card):
     def __init__(self, parent, title, message, buttons, on_cancel=None, countdown=0, countdown_text=""):
         super().__init__(parent)
         self.on_cancel = on_cancel
@@ -40,11 +41,7 @@ class ChoiceDialog(ctk.CTkToplevel):
         self.bind("<Escape>", lambda e: self.cancel())
         self.bind("<Return>", lambda e: self.choose(self.first))
 
-        self.update_idletasks()
-        x = parent.winfo_rootx() + (parent.winfo_width() - self.winfo_reqwidth()) // 2
-        y = parent.winfo_rooty() + (parent.winfo_height() - self.winfo_reqheight()) // 2
-        self.geometry(f"+{max(0, x)}+{max(0, y)}")
-        self.after(50, lambda: (self.lift(), self.focus_force()))
+        self.after(50, self.focus_set)
         if countdown:
             self._tick()
 

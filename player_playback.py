@@ -14,6 +14,7 @@ import vlc
 import io
 import audio_session
 import stream_share
+import pages
 from datetime import datetime
 from PIL import Image
 from recording_scheduler import get_vlc_path, recording_sout
@@ -247,7 +248,7 @@ class PlaybackMixin:
             self.control_window.lift()
             return
 
-        self.control_window = ctk.CTkToplevel(self)
+        self.control_window = pages.Card(self, dock="se")
         self.control_window.title("🎬 " + T("Controls"))
         self.control_window.geometry("540x210")
         self.control_window.resizable(False, False)
@@ -459,7 +460,7 @@ class PlaybackMixin:
             self.show_auto_message("Warning", T("Play a channel first."))
             return
 
-        dialog = ctk.CTkToplevel(self)
+        dialog = pages.Card(self)
         dialog.title(T("Subtitle Track Selection"))
         dialog.geometry("460x420")
         dialog.resizable(False, False)
@@ -515,7 +516,7 @@ class PlaybackMixin:
             self.show_auto_message("Warning", T("Play a channel first."))
             return
 
-        menu = ctk.CTkToplevel(self)
+        menu = pages.Card(self)
         menu.title(T("Audio Track Selection"))
         menu.geometry("460x420")
         menu.resizable(False, False)
@@ -575,6 +576,7 @@ class PlaybackMixin:
 
     def enter_fullscreen(self):
         if self.is_fullscreen or not self.video_active: return
+        self.pages.close_all()               # the video fills the screen: no page over it
         self.is_fullscreen = True
 
         self.top_bar.pack_forget()
@@ -582,10 +584,9 @@ class PlaybackMixin:
         self.bottom_bar.pack_forget()
 
         self.video_label.pack_forget()
-        self.video_label.pack(fill="both", expand=True, padx=0, pady=0)
+        self.video_label.pack(in_=self.player_frame, fill="both", expand=True, padx=0, pady=0)
 
         self.attributes("-fullscreen", True)
-        self.bind("<Escape>", lambda e: self.exit_fullscreen())
 
     def exit_fullscreen(self):
         if not self.is_fullscreen: return
@@ -604,6 +605,10 @@ class PlaybackMixin:
         """A click on a playing movie or episode shows (or hides) the playback controls.
         A click on live TV shows the channel banner."""
         self.focus_set()                     # keys now go to the player, not the channel list
+        if self._mini_video:                 # the mini video over a page: back to the full video
+            self._mini_closed_at = time.monotonic()
+            self.pages.close_all()
+            return
         if self.video_active and self.current_channel and self.is_live(self.current_channel):
             self.show_channel_banner(self.current_channel)
             return
@@ -612,7 +617,9 @@ class PlaybackMixin:
         self.playback_overlay.toggle(display_title(self.current_channel["name"]))
 
     def on_video_double_click(self, event=None):
-        """Double-click on the video: fullscreen on / off."""
+        """Double-click on the video: fullscreen on / off (not the click that closed the pages)."""
+        if time.monotonic() - getattr(self, "_mini_closed_at", 0) < 0.8:
+            return
         if self.video_active:
             self.playback_overlay.hide()
             self.toggle_fullscreen()
@@ -700,6 +707,8 @@ class PlaybackMixin:
             if following:
                 upcoming = f"{T('Next')}  {local_hm(following.start)}   {following.title}"
         hint = T("Ctrl + ↑ / ↓ or Page Up / Down: channel   ·   Backspace: previous channel")
+        if self._mini_video:
+            return                           # a page is open: the banner would cover it
         self.channel_banner.show(number, channel["name"], now, upcoming, hint)
 
     def bind_keyboard_shortcuts(self):
@@ -714,7 +723,9 @@ class PlaybackMixin:
         self.bind("<Right>", lambda e: self.seek_relative(10))
         self.bind("<Up>", lambda e: self.change_volume(5))
         self.bind("<Down>", lambda e: self.change_volume(-5))
-        self.bind("<Escape>", lambda e: self.exit_fullscreen() if getattr(self, 'is_fullscreen', False) else None)
+        # add: pages.PageHost's Escape (close the top page or card) comes first and stops it
+        self.bind("<Escape>", lambda e: self.exit_fullscreen() if getattr(self, 'is_fullscreen', False) else None,
+                  add="+")
 
     def change_volume(self, delta: int):
         self.current_volume = max(0, min(100, self.current_volume + delta))

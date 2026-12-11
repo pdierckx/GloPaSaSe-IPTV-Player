@@ -32,7 +32,7 @@ class ShareMixin:
         if self.share_window and self.share_window.winfo_exists():
             self.share_window.lift()
             return
-        win = ctk.CTkToplevel(self)
+        win = self.pages.open(scroll=True)
         self.share_window = win
         win.title("📱 " + T("Share to iPad / device"))
         win.geometry("560x300")             # height set by _fill_share_window
