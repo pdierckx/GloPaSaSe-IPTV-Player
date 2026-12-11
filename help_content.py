@@ -91,6 +91,9 @@ At the end of an episode a 10-second countdown offers the next one (also across 
 ## Recording from the guide
 Click a programme in either guide and choose ⏺ Record. The recording starts 2 minutes before and stops 5 minutes after the listed times, so a programme that starts a little early or ends late is complete. Scheduled programmes are marked ⏺ (or with a red outline in the graph). Click it again to cancel. A programme that is on now records from now on.
 
+## Catch-up TV (watch again)
+About 450 channels (mainly UK, US, NL and BE) keep an archive of the last 1 to 3 days. In the guide of such a channel (📅 EPG) the past programmes are listed above today's, marked ▶. Click one and choose ▶ Watch: it plays like a movie, with pause, 10 s back/forward and the progress bar to jump through it. A programme that is on now can be watched from its start: click it and choose ⏮ Watch from the start. At the end of the programme, playback stops. Which channels have an archive is fetched from the provider once a day.
+
 ## About the guide data
 The guide combines two sources: your provider's own guide and an online guide. Both are downloaded when the app starts and refreshed every 6 hours. Together they cover the normal TV channels of most countries; pay-per-view event channels, 24/7 movie loops and radio usually have no listings, so they show no programmes. Settings can point to another online guide file or address.
 """),

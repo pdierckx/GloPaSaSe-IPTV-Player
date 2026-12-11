@@ -249,7 +249,7 @@ class ShareMixin:
         self.safe_after(400, lambda: self._remote_tick(server))
 
     def _remote_command(self, action, value):
-        player, active = self.player, self.video_active and self.player
+        player, active = self.player_view(), self.video_active and self.player
         if action == "toggle" and active:
             self.toggle_pause()
         elif action == "seek" and active and player.is_seekable():
@@ -286,7 +286,7 @@ class ShareMixin:
                  if self.share_relay else None}
         if channel is None:
             return state
-        player = self.player
+        player = self.player_view()
         live = self.is_live(channel)
         state.update(kind="live" if live else "vod", title=channel["name"], subtitle="",
                      playing=bool(player.is_playing()), paused=player.get_state() == vlc.State.Paused,

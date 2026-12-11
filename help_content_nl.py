@@ -82,6 +82,9 @@ Aan het einde van een aflevering biedt een aftelling van 10 seconden de volgende
 ## Opnemen vanuit de gids
 Klik in een van beide gidsen op een programma en kies ⏺ Opnemen. De opname begint 2 minuten voor en stopt 5 minuten na de vermelde tijden, zodat een programma dat iets vroeger begint of later eindigt volledig is. Geplande programma's krijgen ⏺ (of een rode rand in de tijdlijn). Klik er nog eens op om te annuleren. Een programma dat nu bezig is, wordt vanaf nu opgenomen.
 
+## Terugkijken (catch-up)
+Zo'n 450 zenders (vooral UK, US, NL en BE) bewaren de laatste 1 tot 3 dagen. In de gids van zo'n zender (📅 EPG) staan de voorbije programma's boven die van vandaag, met ▶ ervoor. Klik er een aan en kies ▶ Bekijken: het speelt als een film, met pauze, 10 s terug/vooruit en de voortgangsbalk om te springen. Een programma dat nu bezig is, kun je van het begin bekijken: klik erop en kies ⏮ Bekijken vanaf het begin. Aan het einde van het programma stopt het afspelen. Welke zenders een archief hebben, wordt eens per dag bij de provider opgevraagd.
+
 ## Over de gidsgegevens
 De gids combineert twee bronnen: de eigen gids van je provider en een online gids. Beide worden bij het starten gehaald en elke 6 uur vernieuwd. Samen dekken ze de gewone tv-zenders van de meeste landen; betaal-evenementen, 24/7-filmlussen en radio hebben meestal geen gegevens en tonen dus geen programma's. In Instellingen kun je een ander online bestand of adres opgeven.
 """),

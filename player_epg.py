@@ -2,12 +2,15 @@
 a programme from the guide.
 
 Mixin of IPTVPlayer: methods use the player's attributes through self."""
+import threading
 import time
 import tkinter as tk
 import customtkinter as ctk
 from datetime import datetime, timezone, timedelta
 from recording_scheduler import programme_schedule, covering_schedule, GUIDE_MARGIN_AFTER, GUIDE_MARGIN_BEFORE
 from epg import GUIDE
+from catchup import ARCHIVE
+import error_log
 from theme import C
 from i18n import format_date, T
 from player_util import resolution_label, local_hm
@@ -68,7 +71,11 @@ class EpgMixin:
         modal.title(T("EPG - {channel}", channel=channel["name"]))
         modal.geometry("900x700")
         modal.transient(self)
-        ctk.CTkLabel(modal, text=T("Click a programme to record it"), text_color=C.text_muted).pack(pady=(10, 0))
+        days = ARCHIVE.archive_days(channel)
+        hint = (T("⏪ Catch-up: programmes of the last {days} days can be watched again (▶). "
+                  "Click a programme to watch or record it.", days=days) if days
+                else T("Click a programme to record it"))
+        ctk.CTkLabel(modal, text=hint, text_color=C.text_muted, wraplength=820).pack(pady=(10, 0))
         text = tk.Text(modal, wrap="word", font=("Segoe UI", 11), bg=C.panel, fg=C.text,
                        relief="flat", padx=15, pady=10, highlightthickness=0, cursor="arrow")
         text.pack(fill="both", expand=True, padx=15, pady=(6, 15))
@@ -78,13 +85,45 @@ class EpgMixin:
         text.tag_configure("now", background=C.accent, foreground=C.accent_text)
         text.tag_configure("rec", foreground="#ff4444", font=("Segoe UI", 11, "bold"))
         text.tag_configure("desc", foreground=C.text_muted, lmargin1=110, lmargin2=110, spacing3=6)
+        text.tag_configure("past", foreground=C.text_soft)
+        text.tag_configure("play", foreground=C.ok, font=("Segoe UI", 11, "bold"))
+        archive = {"items": None, "error": None}     # past programmes of the archive (catch-up)
 
-        def render():
+        def load_archive():
+            try:
+                archive["items"] = ARCHIVE.listings(channel)
+            except Exception as e:
+                archive["error"] = True
+                error_log.error("Catch-up programmes could not be loaded: " + error_log.redact(e))
+            self.safe_after(0, lambda: modal.winfo_exists() and render(scroll_to_now=True))
+
+        def render(scroll_to_now=False):
             top = text.yview()[0]
             text.configure(state="normal")
             text.delete("1.0", "end")
             now = datetime.now(timezone.utc)
             last_day = None
+            if days:
+                past = [p for p in archive["items"] or [] if p.archived and p.stop <= now]
+                if archive["items"] is None and not archive["error"]:
+                    text.insert("end", "⏪ " + T("Loading the programmes you can watch again…") + "\n", "past")
+                elif archive["error"]:
+                    text.insert("end", "⏪ " + T("The archive of this channel could not be loaded.") + "\n", "past")
+                for i, p in enumerate(past):
+                    day = format_date(p.start.astimezone(), "day")
+                    if day != last_day:
+                        text.insert("end", day + "\n", "day")
+                        last_day = day
+                    tag = f"past{i}"
+                    text.insert("end", f"{local_hm(p.start)} – {local_hm(p.stop)}   ", ("time", tag))
+                    text.insert("end", "▶ ", ("play", tag))
+                    text.insert("end", p.title + "\n", ("title", "past", tag))
+                    if p.desc:
+                        text.insert("end", p.desc + "\n", ("desc", tag))
+                    text.tag_bind(tag, "<Button-1>", lambda e, p=p: self.programme_menu(e, channel, p, render, archived=True))
+                    text.tag_bind(tag, "<Enter>", lambda e: text.configure(cursor="hand2"))
+                    text.tag_bind(tag, "<Leave>", lambda e: text.configure(cursor="arrow"))
+            now_index = None
             for i, p in enumerate(GUIDE.upcoming(channel, now)):
                 start = p.start.astimezone()
                 day = format_date(start, "day")
@@ -94,6 +133,8 @@ class EpgMixin:
                 tag = f"prog{i}"                 # everything of one programme: clickable together
                 is_now = p.start <= now < p.stop
                 extra = ("now",) if is_now else ()
+                if is_now:
+                    now_index = text.index("end-1c")
                 text.insert("end", f"{local_hm(p.start)} – {local_hm(p.stop)}   ", ("time", tag) + extra)
                 if self.programme_recording(channel, p):
                     text.insert("end", "⏺ ", ("rec", tag))
@@ -104,8 +145,14 @@ class EpgMixin:
                 text.tag_bind(tag, "<Enter>", lambda e: text.configure(cursor="hand2"))
                 text.tag_bind(tag, "<Leave>", lambda e: text.configure(cursor="arrow"))
             text.configure(state="disabled")
-            text.yview_moveto(top)
+            if scroll_to_now and now_index:
+                text.see(now_index)                  # past programmes above, today in view
+                text.yview_scroll(-3, "units")
+            else:
+                text.yview_moveto(top)
         render()
+        if days:
+            threading.Thread(target=load_archive, daemon=True).start()
 
     def show_graphical_epg(self):
         channel = self.current_channel
@@ -203,11 +250,22 @@ class EpgMixin:
                                  programme.start.astimezone().replace(tzinfo=None),
                                  programme.stop.astimezone().replace(tzinfo=None))
 
-    def programme_menu(self, event, channel, programme, redraw):
-        """Pop-up menu at the click: record the programme, or cancel its recording."""
+    def programme_menu(self, event, channel, programme, redraw, archived=False):
+        """Pop-up menu at the click: watch an archived programme again (catch-up), watch the
+        running one from its start, record the programme, or cancel its recording."""
         menu = tk.Menu(self, tearoff=0, bg=C.panel, fg=C.text, activebackground=C.accent,
                        activeforeground=C.accent_text, font=("Segoe UI", 11))
         times = f"{local_hm(programme.start)}–{local_hm(programme.stop)}"
+        now = datetime.now(timezone.utc)
+        if archived:
+            menu.add_command(label="▶  " + T("Watch \"{title}\" ({times})", title=programme.title, times=times),
+                             command=lambda: self.play_catchup(channel, programme))
+            self._popup(menu, event)
+            return
+        if ARCHIVE.archive_days(channel) and programme.start <= now < programme.stop:
+            menu.add_command(label="⏮  " + T("Watch \"{title}\" from the start", title=programme.title),
+                             command=lambda: self.play_catchup(channel, programme))
+            menu.add_separator()
         existing = self.programme_recording(channel, programme)
         if existing is None:
             menu.add_command(label="⏺  " + T("Record \"{title}\" ({times})", title=programme.title, times=times),
@@ -217,10 +275,24 @@ class EpgMixin:
                              command=lambda: (self.cancel_schedule(existing), redraw()))
         else:                                   # covered by a schedule made in the scheduler
             menu.add_command(label="⏺  " + T("Already recorded by a scheduled recording"), state="disabled")
+        self._popup(menu, event)
+
+    @staticmethod
+    def _popup(menu, event):
         try:
             menu.tk_popup(event.x_root, event.y_root)
         finally:
             menu.grab_release()
+
+    def play_catchup(self, channel, programme):
+        """Play a programme from the provider's archive (catch-up.py), from its start."""
+        try:
+            item = ARCHIVE.play_channel(channel, programme)
+        except Exception as e:
+            self.show_auto_message("Error", T("Catch-up is not available: {error}", error=error_log.redact(e)))
+            return
+        self.pages.close_all()
+        self._play_channel(item)
 
     def record_programme(self, channel, programme):
         schedule = programme_schedule(channel["name"], channel.get("url"), programme.title,

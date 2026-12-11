@@ -42,3 +42,7 @@ Logs/
 Downloads/
 downloads.json
 downloads.json.tmp
+
+# Which live channels keep an archive (catch-up), cached daily
+catchup.json
+catchup.json.tmp

@@ -82,6 +82,9 @@ Al final de un episodio, una cuenta atrás de 10 segundos ofrece el siguiente (t
 ## Grabar desde la guía
 Haz clic en un programa en cualquiera de las dos guías y elige ⏺ Grabar. La grabación empieza 2 minutos antes y termina 5 minutos después de las horas indicadas, para que un programa que empieza algo antes o termina tarde quede completo. Los programas programados llevan ⏺ (o un borde rojo en la guía gráfica). Haz clic otra vez para cancelar. Un programa que se emite ahora se graba desde ahora.
 
+## TV a la carta (volver a ver)
+Unos 450 canales (sobre todo de UK, US, NL y BE) guardan los últimos 1 a 3 días. En la guía de esos canales (📅 EPG) los programas pasados aparecen encima de los de hoy, marcados con ▶. Haz clic en uno y elige ▶ Ver: se reproduce como una película, con pausa, 10 s atrás/adelante y la barra de progreso para saltar. Un programa que se emite ahora se puede ver desde el principio: haz clic en él y elige ⏮ Ver desde el principio. Al final del programa la reproducción se detiene. Qué canales tienen archivo se consulta al proveedor una vez al día.
+
 ## Sobre los datos de la guía
 La guía combina dos fuentes: la guía propia de tu proveedor y una guía en línea. Las dos se descargan al iniciar la aplicación y se actualizan cada 6 horas. Juntas cubren los canales de televisión normales de la mayoría de los países; los canales de eventos de pago, los bucles de películas 24/7 y la radio no suelen tener datos, así que no muestran programas. En Ajustes puedes indicar otro archivo o dirección en línea.
 """),

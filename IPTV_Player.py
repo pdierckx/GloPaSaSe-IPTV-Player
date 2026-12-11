@@ -20,6 +20,7 @@ import tkinter as tk
 import customtkinter as ctk
 import pages
 import downloads
+import catchup
 import requests
 import vlc
 import theme
@@ -441,7 +442,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         for bind in (self.video_label.bind, lambda *a: tk.Frame.bind(self.video_label, *a)):
             bind("<Button-1>", self.on_video_click)
             bind("<Double-Button-1>", self.on_video_double_click)
-        self.playback_overlay = PlaybackOverlay(self, get_player=lambda: self.player,
+        self.playback_overlay = PlaybackOverlay(self, get_player=self.player_view,
                                                 anchor=self.video_label, on_fullscreen=self.toggle_fullscreen)
         self.channel_banner = ChannelBanner(self, anchor=self.video_label, accent=C.accent)
         self.previous_channel = None     # live channel before the current one (Backspace)
@@ -607,6 +608,7 @@ def main(start_hidden=False):
     # Refresh Live.m3u weekly and Movies/Series.m3u daily from the provider (in the background)
     updater = PlaylistUpdater()
     updater.start()
+    catchup.ARCHIVE.refresh_async()    # which channels keep an archive (daily, in the background)
     downloader = downloads.get()       # downloads continue on the start screen and in the tray
     downloader.hold_checks.append(lambda: bool(scheduler._active))   # a recording uses the connection
     if not start_hidden:

@@ -82,6 +82,9 @@ Am Ende einer Folge bietet ein 10-Sekunden-Countdown die nächste an (auch über
 ## Aus dem Programmführer aufnehmen
 Klicke in einer der beiden Ansichten auf eine Sendung und wähle ⏺ Aufnehmen. Die Aufnahme beginnt 2 Minuten vor und endet 5 Minuten nach den angegebenen Zeiten, damit eine Sendung, die etwas früher beginnt oder später endet, vollständig ist. Geplante Sendungen sind mit ⏺ markiert (in der Zeitleiste rot umrandet). Klicke erneut, um abzubrechen. Eine laufende Sendung wird ab jetzt aufgenommen.
 
+## Catch-up-TV (nochmal ansehen)
+Etwa 450 Sender (vor allem UK, US, NL und BE) speichern die letzten 1 bis 3 Tage. Im Programmführer eines solchen Senders (📅 EPG) stehen die vergangenen Sendungen über denen von heute, mit ▶ markiert. Klicke eine an und wähle ▶ Ansehen: Sie läuft wie ein Film, mit Pause, 10 s zurück/vor und dem Fortschrittsbalken zum Springen. Eine Sendung, die gerade läuft, kannst du von Anfang an sehen: anklicken und ⏮ Von Anfang an ansehen wählen. Am Ende der Sendung stoppt die Wiedergabe. Welche Sender ein Archiv haben, wird einmal täglich beim Anbieter abgefragt.
+
 ## Über die Programmdaten
 Der Programmführer kombiniert zwei Quellen: den eigenen Programmführer deines Anbieters und einen Online-Programmführer. Beide werden beim Start geladen und alle 6 Stunden erneuert. Zusammen decken sie die normalen Fernsehsender der meisten Länder ab; Pay-per-View-Event-Sender, 24/7-Filmschleifen und Radio haben meist keine Daten und zeigen keine Sendungen. In den Einstellungen kannst du eine andere Online-Datei oder Adresse angeben.
 """),

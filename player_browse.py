@@ -523,7 +523,8 @@ class BrowseMixin:
     @staticmethod
     def is_live(channel):
         """Live TV (not a movie, an episode or a recording file)."""
-        return not channel.get("recording") and classify(channel.get("url", "")) == "Live"
+        return (not channel.get("recording") and not channel.get("catchup")
+                and classify(channel.get("url", "")) == "Live")
 
     # ---------- downloads (downloads.py) ----------
     def download_items(self, items):

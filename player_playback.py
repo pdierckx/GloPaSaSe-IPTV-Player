@@ -411,9 +411,9 @@ class PlaybackMixin:
             self.on_marks_changed()          # ⬇ marks in the list and on the posters
             if self.open_series is not None and self._video_area_widget is self.series_view:
                 self.series_view.show(self.open_series, playing_url=self.last_played_url)
-        if self.video_active and ch and ch.get("recording") and self.player:
+        if self.video_active and ch and (ch.get("recording") or ch.get("catchup")) and self.player:
             if self.player.get_state() == vlc.State.Ended:
-                self.stop_playback()         # back to the recordings library
+                self.stop_playback()         # back to the recordings library / the list
             return
         if not (self.video_active and ch and self.player and watch_key(ch.get("url"))):
             return
@@ -739,6 +739,14 @@ class PlaybackMixin:
         self.bind("<Escape>", lambda e: self.exit_fullscreen() if getattr(self, 'is_fullscreen', False) else None,
                   add="+")
 
+    def player_view(self):
+        """The media player for the playback bar and the remote. A catch-up stream reports no
+        length, so its programme's length is given instead (positions do work)."""
+        known = (self.current_channel or {}).get("length_ms")
+        if self.player is None or not known:
+            return self.player
+        return _KnownLength(self.player, known)
+
     def change_volume(self, delta: int):
         self.current_volume = max(0, min(100, self.current_volume + delta))
         self.apply_volume()
@@ -755,3 +763,17 @@ class PlaybackMixin:
         label = getattr(self, "volume_label", None)
         if label is not None and label.winfo_exists():
             label.configure(text=T("Volume: {volume}%", volume=self.current_volume))
+
+
+class _KnownLength:
+    """A VLC media player whose get_length() returns a known length when VLC reports none."""
+
+    def __init__(self, player, length_ms):
+        self._player = player
+        self._length = length_ms
+
+    def get_length(self):
+        return self._player.get_length() or self._length
+
+    def __getattr__(self, name):
+        return getattr(self._player, name)
