@@ -7,6 +7,11 @@ only when the audio is in another language). The languages go to VLC as media op
 stream has one (most MKV movies and episodes; live channels rarely). A track without a
 language tag is left as the stream sends it. The other two rules (subtitles off, or only for
 another audio language) are applied once the tracks are known (`subtitle_rule`).
+
+`subtitle_size` (percent, SUBTITLE_SIZES) scales subtitles that are text (most movies and
+series); picture subtitles (DVB, often on live channels) keep their size. VLC only takes it
+when its player starts (--sub-text-scale; the media option :sub-text-scale does nothing), so
+a change rebuilds the player window (`instance_args`).
 """
 import re
 
@@ -19,6 +24,20 @@ LANGUAGES = [
     ("Japanese", "jpn"), ("Chinese", "chi,zho"),
 ]
 DEFAULTS = {"audio_language": "eng", "subtitle_language": "eng", "subtitles_only_other": False}
+# (English name for the list, percent of VLC's normal size)
+SUBTITLE_SIZES = [("Small", 75), ("Normal", 100), ("Large", 140), ("Extra large", 180)]
+
+
+def subtitle_size(settings):
+    """The chosen subtitle size in percent (100 when unset or not one of SUBTITLE_SIZES)."""
+    value = settings.get("subtitle_size", 100)
+    return value if value in [v for _, v in SUBTITLE_SIZES] else 100
+
+
+def instance_args(settings):
+    """vlc.Instance arguments for the subtitle size."""
+    size = subtitle_size(settings)
+    return [] if size == 100 else [f"--sub-text-scale={size}"]
 
 
 def preferences(settings):

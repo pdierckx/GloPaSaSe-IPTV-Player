@@ -1,7 +1,7 @@
 """track_prefs.py: preferred audio/subtitle language options and the subtitle rule."""
 import unittest
 
-from track_prefs import DEFAULTS, media_options, preferences, subtitle_rule, track_language
+from track_prefs import DEFAULTS, instance_args, media_options, preferences, subtitle_rule, subtitle_size, track_language
 
 
 class TrackPrefsTest(unittest.TestCase):
@@ -30,6 +30,19 @@ class TrackPrefsTest(unittest.TestCase):
         self.assertIsNone(subtitle_rule(only_other, b"Track 1", 3, b"Track 1 - [English]"))   # unknown audio
         self.assertEqual(subtitle_rule(off, b"Track 1 - [English]", 3, b"Track 1 - [English]"), -1)
         self.assertIsNone(subtitle_rule(off, b"Track 1 - [English]", -1, b"Disable"))           # already off
+
+
+class SubtitleSizeTest(unittest.TestCase):
+    def test_size(self):
+        self.assertEqual(subtitle_size({}), 100)
+        self.assertEqual(subtitle_size({"subtitle_size": 140}), 140)
+        self.assertEqual(subtitle_size({"subtitle_size": 999}), 100)        # not one of the choices
+        self.assertEqual(subtitle_size({"subtitle_size": "big"}), 100)
+
+    def test_instance_args(self):
+        self.assertEqual(instance_args({}), [])
+        self.assertEqual(instance_args({"subtitle_size": 100}), [])
+        self.assertEqual(instance_args({"subtitle_size": 180}), ["--sub-text-scale=180"])
 
 
 if __name__ == "__main__":

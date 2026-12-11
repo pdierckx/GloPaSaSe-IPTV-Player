@@ -186,6 +186,7 @@ iOS has to allow VLC to use the local network: on the iPad open Settings → Pri
 ## Audio and subtitles
 - Preferred audio language (default English): the audio track in that language plays when the video has one; "As the stream sends it" leaves the choice to the stream.
 - Subtitles (default English): subtitles in that language are shown when the video has them; Off shows none.
+- Subtitle size: Small, Normal, Large or Extra large. Changing it reopens the window (a playing video stops; its position is kept, so ▶ Continue picks it up). It applies to subtitles sent as text, as in most movies and series; subtitles sent as pictures, as on some live channels, keep their size.
 - Show subtitles only when the audio is in another language: no English subtitles on an English movie, but still on a film in another language.
 Most movies and series name the language of their tracks; live channels rarely do. A track without a language name plays as the stream sends it. The choice applies from the next video you start; ⋯ More → Audio track and Subtitles still switch by hand.
 

@@ -147,6 +147,18 @@ class SettingsMixin:
 
         selector(0, T("Preferred audio language:"), "audio_language", T("As the stream sends it"))
         selector(1, T("Subtitles:"), "subtitle_language", T("Off"))
+        sizes = [(T(name), value) for name, value in track_prefs.SUBTITLE_SIZES]
+        current_size = track_prefs.subtitle_size(load_app_settings())
+        ctk.CTkLabel(grid, text=T("Subtitle size:")).grid(row=2, column=0, sticky="w", padx=(0, 12), pady=3)
+
+        def choose_size(name):
+            value = dict(sizes)[name]
+            if value != track_prefs.subtitle_size(load_app_settings()):
+                save_app_setting("subtitle_size", value)
+                self.rebuild_with_settings()     # VLC takes the size only when its player starts
+        ctk.CTkOptionMenu(grid, values=[name for name, _ in sizes], width=230, command=choose_size,
+                          variable=ctk.StringVar(value=next(n for n, v in sizes if v == current_size))
+                          ).grid(row=2, column=1, sticky="w", pady=3)
         only_var = ctk.BooleanVar(value=bool(prefs["subtitles_only_other"]))
         ctk.CTkSwitch(section, text=T("Show subtitles only when the audio is in another language"),
                       variable=only_var, command=lambda: save_app_setting("subtitles_only_other", only_var.get())
@@ -154,7 +166,9 @@ class SettingsMixin:
         ctk.CTkLabel(section, text=T("Used when a movie, episode or channel has tracks in that language "
                                      "(most movies and series do); otherwise the stream's own choice plays. "
                                      "Applies from the next video you start. 🔊 Audio track and 📝 Subtitles in "
-                                     "⋯ More still switch tracks by hand."),
+                                     "⋯ More still switch tracks by hand. A new subtitle size reopens the "
+                                     "window; it applies to text subtitles, not to subtitles sent as pictures "
+                                     "(some live channels)."),
                      text_color=C.text_muted, wraplength=420, justify="left", anchor="w",
                      font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x", padx=12, pady=(2, 8))
 

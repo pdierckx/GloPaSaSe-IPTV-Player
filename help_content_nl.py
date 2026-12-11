@@ -177,6 +177,7 @@ iOS moet VLC het lokale netwerk laten gebruiken: open op de iPad Instellingen �
 ## Audio en ondertitels
 - Voorkeurstaal audio (standaard Engels): het audiospoor in die taal speelt als de video er een heeft; "Zoals de stream ze stuurt" laat de keuze aan de stream.
 - Ondertitels (standaard Engels): ondertitels in die taal worden getoond als de video ze heeft; Uit toont er geen.
+- Ondertitelgrootte: Klein, Normaal, Groot of Extra groot. Wijzigen opent het venster opnieuw (een spelende video stopt; zijn positie blijft bewaard, ▶ Verder gaat daar verder). Ze geldt voor ondertitels die als tekst binnenkomen, zoals bij de meeste films en series; ondertitels die als beeld binnenkomen, zoals bij sommige livezenders, houden hun grootte.
 - Ondertitels alleen tonen als de audio in een andere taal is: geen Engelse ondertitels bij een Engelse film, wel bij een film in een andere taal.
 De meeste films en series geven de taal van hun sporen aan; livezenders zelden. Een spoor zonder taal speelt zoals de stream het stuurt. De keuze geldt vanaf de volgende video; ⋯ Meer → Audiospoor en Ondertitels wisselen nog steeds met de hand.
 

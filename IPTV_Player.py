@@ -30,6 +30,7 @@ import i18n
 import error_log
 import provider_login
 import m3u
+import track_prefs
 from PIL import Image
 from recording_scheduler import RecordingScheduler
 from epg import GUIDE
@@ -331,7 +332,8 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
                 if os.path.exists(path):
                     os.add_dll_directory(path)
                     break
-            self.vlc_instance = vlc.Instance("--quiet", "--no-video-title-show")
+            self.vlc_instance = vlc.Instance("--quiet", "--no-video-title-show",
+                                             *track_prefs.instance_args(load_app_settings()))
             self.player = self.vlc_instance.media_player_new()
             # Let clicks and keys on the video reach Tk (VLC's video window swallows them otherwise)
             self.player.video_set_mouse_input(False)
