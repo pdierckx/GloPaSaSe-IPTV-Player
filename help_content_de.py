@@ -150,6 +150,7 @@ Teilen starten oder beenden startet das Video kurz neu; ein Film läuft an derse
 
 ## Die Fernbedienung
 Während du teilst, zeigt die Seite eine zweite Adresse mit QR-Code: eine Fernbedienung, die sich in Safari auf dem iPad öffnet. Sie hat Abspielen/Pause, 10 Sekunden zurück und vor, einen Fortschrittsbalken, die Lautstärke des PCs und Stumm, und bei Live-TV Sender hoch/runter, den vorherigen Sender und deine Favoriten. Speichere sie als Lesezeichen; die Adresse bleibt gleich.
+Ihr Suchfeld durchsucht Live-Sender, Filme und Serien zugleich: Tippe auf ein Ergebnis und es startet auf dem PC (ein Film dort, wo du aufgehört hast, eine Serie mit der Folge, die du gerade schaust, oder der nächsten). Darunter zeigt Weiterschauen, was du mittendrin beendet hast, zum Fortsetzen mit einem Tipp.
 
 ## Wenn das iPad „Playback Failed!“ zeigt
 iOS muss VLC das lokale Netzwerk erlauben: öffne auf dem iPad Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk und schalte VLC ein. Prüfe auch, dass iPad und PC im selben Netzwerk sind.

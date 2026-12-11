@@ -150,6 +150,7 @@ Delen starten of stoppen herstart de video even; een film gaat verder waar hij w
 
 ## De afstandsbediening
 Terwijl je deelt, toont de pagina ook een tweede adres met QR-code: een afstandsbediening die in Safari op de iPad opent. Ze heeft afspelen/pauze, 10 seconden terug en vooruit, een voortgangsbalk, het volume van de pc en dempen, en bij live-tv zender op/neer, de vorige zender en je favorieten. Bewaar ze als bladwijzer; het adres blijft hetzelfde.
+Het zoekvak doorzoekt livezenders, films en series tegelijk: tik op een resultaat en het start op de pc (een film waar je gebleven was, een serie met de aflevering die je aan het kijken was of de volgende). Daaronder toont Verder kijken wat je halverwege stopte, om met één tik verder te gaan.
 
 ## Als de iPad "Playback Failed!" toont
 iOS moet VLC het lokale netwerk laten gebruiken: open op de iPad Instellingen → Privacy en beveiliging → Lokaal netwerk en zet VLC aan. Kijk ook na of de iPad en de pc op hetzelfde netwerk zitten.

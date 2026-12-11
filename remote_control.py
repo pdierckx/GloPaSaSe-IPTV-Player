@@ -12,10 +12,12 @@ The key is random, kept in app_settings.json so a bookmark on the iPad keeps wor
 without it get 404.
 """
 import json
+import re
 import queue
 import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 from i18n import T
 
@@ -24,7 +26,11 @@ MAX_BODY = 1024
 
 # What the page may send: action → the type of its value (None: no value)
 ACTIONS = {"toggle": None, "seek": int, "seek_to": float, "volume": int,
-           "zap": int, "back": None, "channel": str}
+           "zap": int, "back": None, "channel": str,
+           "open": str,          # a search result, by the token /search gave it
+           "resume": str}        # a Continue watching item, by its stream id ("movie/123")
+SEARCH_PER_KIND = 12
+RESUME_RE = re.compile(r"^(movie|series)/\d{1,12}$")
 
 
 def new_key():
@@ -57,7 +63,33 @@ def parse_command(body):
         return None
     if action == "channel" and not 0 < len(value) <= 300:
         return None
+    if action == "open" and not re.fullmatch(r"[A-Za-z0-9_-]{8,40}", value):
+        return None
+    if action == "resume" and not RESUME_RE.match(value):
+        return None
     return action, value
+
+
+def search_results(index, query, tokens, per_kind=SEARCH_PER_KIND):
+    """Search results for the page: [{t, kind, name, sub}]. An entry's own key is the stream
+    URL, which holds the provider login, so the page only gets a random token; `tokens`
+    (token -> entry) is how the player finds the entry again."""
+    found = index.search(query[:100], per_kind=per_kind)
+    result = []
+    for kind in ("Live", "Movies", "Series"):
+        for entry in found.get(kind, ([], 0))[0]:
+            token = secrets.token_urlsafe(9)
+            tokens[token] = entry
+            sub = entry.get("group") or ""
+            if kind == "Series" and entry.get("episodes"):
+                sub = T("{count} episodes", count=entry["episodes"])
+            result.append({"t": token, "kind": kind, "name": entry["name"], "sub": sub})
+    try:
+        while len(tokens) > 2000:            # oldest searches first
+            tokens.pop(next(iter(tokens)), None)
+    except RuntimeError:                     # another request changed it meanwhile
+        pass
+    return result
 
 
 class RemoteServer:
@@ -66,6 +98,8 @@ class RemoteServer:
         self.key = key
         self.state = {"kind": "none"}        # replaced by the player every 0.5 s
         self.commands = queue.Queue()
+        self.tokens = {}                     # search result token -> global_search entry
+        self.index = None                    # global_search.INDEX (set by the player)
         self.server = None
 
     def start(self):
@@ -96,6 +130,13 @@ class RemoteServer:
                     self._send(200, page_html(), "text/html; charset=utf-8")
                 elif route == "state":
                     self._send(200, json.dumps(remote.state), "application/json")
+                elif route == "search" and remote.index is not None:
+                    query = parse_qs(urlsplit(self.path).query).get("q", [""])[0]
+                    if remote.index.state != "ready":
+                        remote.index.load_async()
+                    results = search_results(remote.index, query, remote.tokens) if query.strip() else []
+                    self._send(200, json.dumps({"results": results, "ready": remote.index.state == "ready"}),
+                               "application/json")
                 else:
                     self.send_error(404)
 
@@ -148,6 +189,9 @@ def page_html():
         "watch": "Watch on this device in VLC", "volume": "Sound on the PC",
         "mute": "Mute", "unmute": "Unmute", "favourites": "Favorites", "previous": "Previous channel",
         "offline": "No connection with the PC", "channel": "Channel",
+        "search": "Search channels, movies and series…", "continue": "Continue watching",
+        "Live": "LIVE", "Movies": "MOVIES", "Series": "SERIES", "noresults": "Nothing found",
+        "loading": "Loading…", "starting": "Starting on the PC…",
     }.items()}
     return PAGE.replace("__WORDS__", json.dumps(words)).replace("__TITLE__", words["title"])
 
@@ -186,6 +230,12 @@ PAGE = """<!DOCTYPE html>
   #favs button.on { background:var(--accent); }
   #offline { display:none; background:#7a2a2a; border-radius:12px; padding:10px 14px; margin-bottom:14px; font-size:15px; }
   .hidden { display:none !important; }
+  #q { width:100%; border:0; border-radius:12px; background:var(--button); color:#eef2f5; font-size:17px;
+       padding:13px 14px; font-family:inherit; -webkit-user-select:text; user-select:text; }
+  .list button { display:block; width:100%; text-align:left; font-size:16px; padding:11px 14px; margin-top:8px; }
+  .list button small { display:block; color:var(--muted); font-size:13px; margin-top:2px; }
+  .list h2 { font-size:13px; color:var(--muted); margin:14px 0 0; letter-spacing:.04em; }
+  #hint { color:var(--muted); font-size:14px; margin-top:10px; }
 </style></head>
 <body>
 <h1 id="h"></h1>
@@ -217,6 +267,12 @@ PAGE = """<!DOCTYPE html>
     <span id="vol"></span>
   </div>
 </div>
+<div class="card">
+  <input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false">
+  <div id="hint" class="hidden"></div>
+  <div id="results" class="list"></div>
+</div>
+<div class="card hidden" id="contcard"><h1 id="conttitle" style="margin:0"></h1><div id="cont" class="list"></div></div>
 <a class="watch hidden" id="watch"></a>
 <div class="card hidden" id="favcard" style="margin-top:14px"><h1 id="favtitle" style="margin:0"></h1><div id="favs"></div></div>
 <script>
@@ -226,7 +282,43 @@ const $ = id => document.getElementById(id);
 $("h").textContent = W.title; $("prev").textContent = "↩ " + W.previous;
 $("voltitle").textContent = W.volume; $("favtitle").textContent = W.favourites; $("watch").textContent = "▶ " + W.watch;
 $("offline").textContent = W.offline;
-let S = {}, dragging = false, volBusy = 0, beforeMute = 50, favKey = "";
+$("q").placeholder = W.search; $("conttitle").textContent = W.continue;
+let S = {}, dragging = false, volBusy = 0, beforeMute = 50, favKey = "", contKey = "", searchTimer = 0, searchNo = 0;
+const ICON = {Live: "📡", Movies: "🎥", Series: "📺"};
+
+function item(text, sub, onclick) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  if (sub) { const s = document.createElement("small"); s.textContent = sub; b.appendChild(s); }
+  b.onclick = onclick;
+  return b;
+}
+function started() {
+  $("hint").textContent = W.starting; $("hint").classList.remove("hidden");
+  setTimeout(() => $("hint").classList.add("hidden"), 4000);
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+function search() {
+  const q = $("q").value.trim(), no = ++searchNo;
+  if (!q) { $("results").innerHTML = ""; $("hint").classList.add("hidden"); return; }
+  fetch(base + "/search?q=" + encodeURIComponent(q), {cache: "no-store"}).then(r => r.json()).then(d => {
+    if (no !== searchNo) return;
+    $("results").innerHTML = "";
+    $("hint").classList.toggle("hidden", d.results.length > 0);
+    $("hint").textContent = d.ready ? W.noresults : W.loading;
+    if (!d.ready) setTimeout(search, 1500);
+    let kind = "";
+    for (const r of d.results) {
+      if (r.kind !== kind) {
+        kind = r.kind; const h = document.createElement("h2");
+        h.textContent = ICON[kind] + " " + W[kind]; $("results").appendChild(h);
+      }
+      $("results").appendChild(item(r.name, r.sub, () => { send("open", r.t); started(); }));
+    }
+  }).catch(() => {});
+}
+$("q").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, 300); };
+$("q").onkeydown = e => { if (e.key === "Enter") { clearTimeout(searchTimer); search(); $("q").blur(); } };
 
 function send(a, v) {
   fetch(base + "/cmd", {method: "POST", body: JSON.stringify(v === undefined ? {a} : {a, v})})
@@ -255,6 +347,12 @@ function render() {
   $("mute").textContent = S.volume > 0 ? "🔇 " + W.mute : "🔊 " + W.unmute;
   $("watch").classList.toggle("hidden", !S.watch);
   if (S.watch) $("watch").href = S.watch;
+  const cont = S.continue || [], ck = JSON.stringify(cont);
+  $("contcard").classList.toggle("hidden", !cont.length);
+  if (ck !== contKey) {
+    contKey = ck; $("cont").innerHTML = "";
+    for (const c of cont) $("cont").appendChild(item(c.name, c.detail, () => { send("resume", c.key); started(); }));
+  }
   const favs = S.favourites || [], key = JSON.stringify([favs, S.title]);
   $("favcard").classList.toggle("hidden", !favs.length);
   if (key !== favKey) {

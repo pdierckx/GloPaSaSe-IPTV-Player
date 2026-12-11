@@ -12,6 +12,8 @@ from epg import GUIDE
 from theme import C
 from i18n import T
 from player_util import load_app_settings, save_app_setting, local_hm
+from global_search import INDEX
+from poster_grid import display_title
 
 
 FEED_LOST_AFTER = 8          # s without VLC's feed while video plays and a device watches → restart
@@ -220,6 +222,8 @@ class ShareMixin:
             error_log.error(f"Remote control: no free port in {remote_control.PORTS[0]}–{remote_control.PORTS[-1]}")
             return
         self.remote = server
+        server.index = INDEX                 # search on the page (global_search.py)
+        INDEX.load_async()
         self._remote_ip = stream_share.local_ip()
         self._remote_favs = (None, [])
         self._remote_tick(server)
@@ -263,12 +267,52 @@ class ShareMixin:
             self.zap(value)
         elif action == "back":
             self.zap_back()
+        elif action == "open":               # a search result on the page
+            entry = self.remote.tokens.get(value) if self.remote else None
+            if entry:
+                self._remote_open(entry["kind"], {**entry, "play": True})
+        elif action == "resume":             # a Continue watching item on the page
+            item = next((i for i in self.history.continue_watching(50) if i["key"] == value), None)
+            if item:
+                self._remote_open(item["kind"], {**item, "resume": True})
         elif action == "channel" and self.current_content_type == "Live":
             channel = next((ch for ch in self.channels if ch["name"] == value), None)
             if channel:
                 self._cancel_zap()
                 self._select_in_list(channel)
                 self._play_channel(channel)
+
+    def _remote_open(self, kind, item):
+        """Play a search result or Continue watching item chosen on the remote page: in the
+        playlist already shown, or after switching to its kind (open_search_result then)."""
+        self.pages.close_all()
+        if self.current_content_type == kind and self.channels:
+            if self.current_category != "All":
+                self.select_category("All")  # the item may not be in the category shown
+            self.open_search_result(item)
+        else:
+            self.enter_mode(kind, "All", open_item=item)
+
+    def _remote_continue(self):
+        """Continue watching for the page: [{key, name, detail}]."""
+        result = []
+        for item in self.history.continue_watching(6):
+            name = item.get("name", "")
+            if item["kind"] == "Series":
+                series = item.get("series") or name
+                title = display_title(series)
+                episode = name[len(series):].strip(" -") if name.startswith(series) else ""
+            else:
+                title, episode = display_title(name), ""
+            if item.get("up_next"):
+                detail = T("Next episode")
+            elif item.get("left"):
+                detail = T("{minutes} min left", minutes=max(1, round(item["left"] / 60000)))
+            else:
+                detail = ""
+            result.append({"key": item["key"], "name": title,
+                           "detail": "  ·  ".join(x for x in (episode, detail) if x)})
+        return result
 
     def _remote_favourites(self):
         """Live favourites in playlist order (cached until the list or the favourites change)."""
@@ -282,6 +326,7 @@ class ShareMixin:
     def _remote_state(self):
         channel = self.current_channel if self.video_active and self.player else None
         state = {"kind": "none", "volume": self.current_volume, "favourites": self._remote_favourites(),
+                 "continue": self._remote_continue(),
                  "watch": stream_share.vlc_link(f"http://{self._remote_ip}:{self.share_relay.port}{stream_share.PATH}")
                  if self.share_relay else None}
         if channel is None:

@@ -159,6 +159,7 @@ Starting or stopping sharing restarts the video briefly; a movie continues where
 
 ## The remote control
 While sharing, the page also shows a second address and QR code: a remote control that opens in Safari on the iPad. It has play/pause, 10 seconds back and forward, a progress bar, the PC's volume and mute, and for live TV channel up/down, the previous channel and your favourites. Save it as a bookmark; the address stays the same.
+Its search box searches live channels, movies and series at once: tap a result and it starts on the PC (a movie where you left off, a series with the episode you were watching or the next one). Under it, Continue watching lists what you stopped halfway, to pick up with one tap.
 
 ## If the iPad shows "Playback Failed!"
 iOS has to allow VLC to use the local network: on the iPad open Settings → Privacy & Security → Local Network and switch VLC on. Also check that the iPad and the PC are on the same network.

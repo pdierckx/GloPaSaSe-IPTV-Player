@@ -150,6 +150,7 @@ Empezar o dejar de compartir reinicia el vídeo un momento; una película sigue 
 
 ## El mando a distancia
 Mientras compartes, la página muestra también una segunda dirección con código QR: un mando a distancia que se abre en Safari en el iPad. Tiene reproducir/pausa, 10 segundos atrás y adelante, una barra de progreso, el volumen del PC y silencio, y en directo canal arriba/abajo, el canal anterior y tus favoritos. Guárdalo como marcador; la dirección no cambia.
+Su cuadro de búsqueda busca a la vez canales en directo, películas y series: toca un resultado y empieza en el PC (una película donde la dejaste, una serie con el episodio que estabas viendo o el siguiente). Debajo, Seguir viendo muestra lo que dejaste a medias, para retomarlo con un toque.
 
 ## Si el iPad muestra «Playback Failed!»
 iOS tiene que permitir a VLC usar la red local: en el iPad abre Ajustes → Privacidad y seguridad → Red local y activa VLC. Comprueba también que el iPad y el PC están en la misma red.

@@ -297,11 +297,15 @@ class BrowseMixin:
         if item.get("resume"):
             self.resume_item(item)
             return
+        play = item.get("play")                  # chosen on the remote page: start it too
         if item["kind"] == "Series":
             series = next((s for s in self._series_groups() if s["name"] == item["key"]), None)
             if series:
                 self._select_list_item(series)
                 self.show_series_page(series)
+                if play:
+                    episode = self.episode_to_continue(series)
+                    self.play_vod(episode, self.history.resume_position(episode["url"]))
                 return
         else:
             channel = next((ch for ch in self.filtered_channels if ch.get("url") == item["key"]), None)
@@ -311,9 +315,26 @@ class BrowseMixin:
                     self._play_channel(channel)
                 else:
                     self.show_movie_page(channel)
+                    if play:
+                        self.play_vod(channel, self.history.resume_position(channel["url"]))
                 return
         self.show_auto_message("Search", T("\"{name}\" is no longer in the playlist.", name=item["name"]),
                                duration_ms=3500)
+
+    def episode_to_continue(self, series):
+        """The episode of a series to play next: the one watched last if unfinished, the one
+        after it if finished, else the first."""
+        episodes = series["episodes"]
+        latest, latest_time = None, -1
+        for i, ep in enumerate(episodes):
+            entry = self.history.get(ep["url"])
+            if entry and entry.get("updated", 0) > latest_time:
+                latest, latest_time = i, entry.get("updated", 0)
+        if latest is None:
+            return episodes[0]
+        if self.history.is_finished(episodes[latest]["url"]) and latest + 1 < len(episodes):
+            return episodes[latest + 1]
+        return episodes[latest]
 
     def resume_item(self, item):
         """A start-screen Continue watching card: continue the movie or episode where it was left
