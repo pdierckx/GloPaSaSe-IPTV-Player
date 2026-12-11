@@ -12,6 +12,7 @@ import customtkinter as ctk
 import requests
 import vlc
 import io
+import audio_session
 import stream_share
 from datetime import datetime
 from PIL import Image
@@ -66,8 +67,11 @@ class PlaybackMixin:
         self.last_played_url = ch["url"]
         self.show_video_area()
         self.player.set_hwnd(self.video_label.winfo_id())
-        self.player.audio_set_volume(self.current_volume)
+        self.apply_volume()
         self.player.play()
+        if self.share_relay:                # the shared sound opens at full volume: set it as it starts
+            for delay in (300, 700, 1200, 2000, 3500):
+                self.safe_after(delay, self.apply_volume)
         self.stream_resolution = None
         self.safe_after(1000, lambda url=ch["url"]: self._poll_resolution(url))
         self._fill_share_window()           # its status line depends on whether video plays
@@ -714,5 +718,17 @@ class PlaybackMixin:
 
     def change_volume(self, delta: int):
         self.current_volume = max(0, min(100, self.current_volume + delta))
-        if self.player:
-            self.player.audio_set_volume(self.current_volume)
+        self.apply_volume()
+
+    def apply_volume(self):
+        """Set the PC's volume to current_volume. While sharing, libVLC refuses (-1: the sound goes
+        through the stream output, so the player has no audio output of its own); then this
+        program's volume in the Windows mixer is set instead, with VLC's cubic curve. It only
+        changes what the PC plays, not the stream to the device."""
+        if not self.player:
+            return
+        if self.player.audio_set_volume(self.current_volume) == -1:
+            audio_session.set_volume((self.current_volume / 100) ** 3)
+        label = getattr(self, "volume_label", None)
+        if label is not None and label.winfo_exists():
+            label.configure(text=T("Volume: {volume}%", volume=self.current_volume))

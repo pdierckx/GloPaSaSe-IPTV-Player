@@ -163,6 +163,8 @@ class ShareMixin:
         if relay is not self.share_relay or not relay.running:
             return                           # sharing stopped or restarted
         self.safe_after(2000, lambda: self._watch_share_feed(relay))
+        if self.video_active:
+            self.apply_volume()              # a new stream's sound starts at full volume in the mixer
         if not (relay.client_count and self.video_active and self.current_channel and self.player):
             return
         if self._zap_target or self.player.get_state() != vlc.State.Playing:
@@ -255,11 +257,7 @@ class ShareMixin:
             player.set_time(int(value * player.get_length()))
         elif action == "volume":
             self.current_volume = value
-            if player:
-                player.audio_set_volume(value)
-            label = getattr(self, "volume_label", None)
-            if label is not None and label.winfo_exists():
-                label.configure(text=T("Volume: {volume}%", volume=value))
+            self.apply_volume()
         elif action == "zap":
             self.zap(value)
         elif action == "back":
