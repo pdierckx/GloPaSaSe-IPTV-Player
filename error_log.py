@@ -18,7 +18,7 @@ LOG_DIR = "Logs"
 LOG_NAME = "errors.log"
 MAX_BYTES = 1024 * 1024
 KEEP = 2                         # rotated parts kept
-APP_VERSION = "1.7.0"
+APP_VERSION = "1.8.0"
 
 _lock = threading.RLock()
 _secrets = None                  # literal strings to mask (provider username/password)
