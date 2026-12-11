@@ -33,6 +33,7 @@ class ShareMixin:
             self.share_window.lift()
             return
         win = self.pages.open(scroll=True)
+        win.help_topic = "ipad"
         self.share_window = win
         win.title("📱 " + T("Share to iPad / device"))
         win.geometry("560x300")             # height set by _fill_share_window

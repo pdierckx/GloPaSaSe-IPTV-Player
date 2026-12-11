@@ -53,6 +53,7 @@ class SchedulerMixin:
             self.show_auto_message("Warning", T("Please load your playlist first!"))
             return
         modal = self.pages.open(scroll=True)
+        modal.help_topic = "recordings"
         modal.title(T("Recording Scheduler"))
         modal.geometry("950x720")
         if self.scheduler_only:

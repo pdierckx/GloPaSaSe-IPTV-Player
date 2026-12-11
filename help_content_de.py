@@ -1,0 +1,210 @@
+"""German manual (see help_content.py for the markup)."""
+
+DE = [
+    ("start", "Erste Schritte", """
+GloPaSaSe IPTV-Player spielt die Live-Sender, Filme und Serien deines IPTV-Abos ab. Alles geschieht in einem Fenster: der Startbildschirm, der Player und Seiten wie die Einstellungen oder diese Hilfe.
+
+## Beim ersten Mal
+- Öffne die Einstellungen (oben rechts auf dem Startbildschirm) und klicke auf Anbieter-Anmeldung… Trage Server, Benutzername und Passwort deines Anbieters ein, oder den M3U-Link, den du bekommen hast. Die Anmeldung wird verschlüsselt in der Windows-Anmeldeinformationsverwaltung gespeichert, nur für dein Windows-Konto.
+- Klicke auf Länder auswählen… und hake die Länder an, deren Sender, Filme und Serien du möchtest. Übernehmen erstellt die Wiedergabelisten; das dauert etwa 5 Minuten, und du kannst die App währenddessen weiter benutzen.
+- Danach aktualisieren sich die Listen von selbst: Live-Sender jede Woche, Filme und Serien jeden Tag.
+
+## Der Startbildschirm
+- LIVE, FILME und SERIEN öffnen den Player in diesem Bereich.
+- FAVORITEN öffnet deine Lieblingssender, AUFNAHMEN deine aufgenommenen Sendungen, DOWNLOADS deine heruntergeladenen Filme und Folgen, ZEITPLAN die geplanten Aufnahmen.
+- Das Suchfeld durchsucht Live-Sender, Filme und Serien gleichzeitig. Tippe ein paar Buchstaben eines Namens; mit ↓ gehst du in die Ergebnisse, Enter oder ein Doppelklick öffnet eines, Esc geht zurück.
+- Unten: wie lange dein Abo noch läuft, die Version und die Uhr.
+- Beenden schließt das Fenster. Ist der Hintergrundmodus an (siehe Einstellungen), läuft die App im Infobereich weiter, damit geplante Aufnahmen stattfinden.
+
+## Seiten und das Mini-Video
+Einstellungen, Programmführer, Aufnahmeplaner, Downloads und diese Hilfe öffnen sich als Seiten über dem Player. ← Zurück oder Esc schließt eine Seite. Läuft ein Video, spielt es als kleines Bild unten rechts weiter; klicke darauf, um die Seiten zu schließen und wieder groß zu schauen.
+
+🏠 Start (oben links im Player) stoppt die Wiedergabe, merkt sich die Stelle eines Films oder einer Folge und kehrt zum Startbildschirm zurück.
+"""),
+    ("live", "Live-TV", """
+## Einen Sender wählen
+Links stehen die Kategorien (Alle, Favoriten, dann die Gruppen des Anbieters), daneben die Sender der gewählten Kategorie. Doppelklicke einen Sender, um ihn abzuspielen. Das Suchfeld über den Listen filtert die Sender beim Tippen.
+
+## Umschalten (Zappen)
+Bild↓ / Bild↑ :: nächster / vorheriger Sender in der angezeigten Kategorie
+Strg+↓ / Strg+↑ :: dasselbe, für Tastaturen ohne Bild-Tasten
+Rücktaste :: zurück zum vorherigen Sender (nochmal drücken wechselt zurück)
+
+Wenn du schnell umschaltest, startet der Sender erst, wenn du kurz nicht drückst. Ein Banner oben links zeigt Nummer, Name und was jetzt und danach läuft; es erscheint beim Start eines Senders und wieder, wenn du auf das Bild klickst.
+
+## Favoriten
+⭐ Favorit in der unteren Leiste nimmt den laufenden Sender in die Favoriten auf oder entfernt ihn. Favoriten ist eine Kategorie in der Liste und eine Kachel auf dem Startbildschirm.
+
+## Wenn ein Stream abbricht
+Bricht ein Live-Stream ab, verbindet der Player sich selbst neu: nach 2, 4, 8, 15 und 30 Sekunden, danach alle 30 Sekunden, mit einem Countdown im Banner und in der unteren Leiste. Sobald das Bild zurück ist, erscheint „✓ Wieder verbunden“. Ein anderer Sender oder Stopp bricht das ab.
+
+## Die untere Leiste
+- ⏹ Stopp beendet das Video.
+- 🎛 Steuerung öffnet ein kleines Feld mit Zurück, Pause, Vor und Stopp.
+- ⭐ Favorit: Lieblingssender (Live) oder Meine Liste (Film oder Serie).
+- ⏺ Aufnehmen nimmt den Sender jetzt in einem eigenen VLC-Fenster auf; schließe das Fenster, um aufzuhören.
+- 📅 EPG zeigt den Programmführer des Senders.
+- ⛶ Vollbild; Esc oder ein Doppelklick auf das Bild beendet es.
+- ⋯ Mehr: EPG-Zeitleiste, Aufnahme planen, Aufnahmen, Downloads, Untertitel, Tonspur, Stream-URL kopieren und Teilen mit einem iPad.
+
+Der Text neben den Schaltflächen zeigt den laufenden Sender und die Bildgröße (zum Beispiel 1920×1080 FHD). Einstellungen → Schaltflächen unten wählt Symbole mit Text, nur Symbole oder nur Text.
+"""),
+    ("movies", "Filme und Serien", """
+## Stöbern
+Bei Filmen und Serien zeigt der Videobereich Poster, 48 pro Seite (◀ Zurück / Weiter ▶). Die Kategorien links funktionieren wie bei Live; „Meine Liste“ enthält, was du für später gespeichert hast. Ein Klick auf ein Poster oder einen Namen in der Liste öffnet seine Seite.
+
+## Die Seite eines Films
+- ▶ Abspielen, oder ▶ Weiter (Zeit), wenn du mittendrin aufgehört hast; ⟲ Von vorne spielt ihn vom Anfang.
+- 🎬 Trailer öffnet den Trailer auf YouTube in deinem Browser.
+- ☆ Zu meiner Liste / ★ In meiner Liste.
+- ✓ Als gesehen markieren / Als ungesehen markieren.
+- ⬇ Herunterladen speichert eine Kopie auf diesem PC (siehe Downloads).
+Die Seite zeigt außerdem Jahr, Genre, Bewertung, Dauer, Bildgröße, Regie, Besetzung und Handlung, von deinem Anbieter geladen.
+
+## Die Seite einer Serie
+Wähle oben eine Staffel und klicke eine Folge an, um sie abzuspielen. Hast du eine Folge mittendrin beendet, wirst du gefragt, ob du weiterschauen oder von vorne beginnen willst. Rechtsklick auf eine Folge markiert sie (oder die ganze Staffel) als gesehen oder ungesehen oder lädt sie herunter. ⬇ Staffel herunterladen lädt alle Folgen der angezeigten Staffel.
+
+## Beim Schauen
+Klicke auf das Bild, um die Wiedergabeleiste zu zeigen: ⏪ 10 s zurück, ⏸ Pause, 10 s ⏩ vor, Vollbild und ein Fortschrittsbalken zum Ziehen. Sie verschwindet nach 4 Sekunden. ← und → springen ebenfalls 10 Sekunden, die Leertaste pausiert.
+
+Am Ende einer Folge bietet ein 10-Sekunden-Countdown die nächste an (auch über Staffeln hinweg). Stopp kehrt zur Seite des Films oder der Serie zurück.
+
+## Gesehen-Markierungen
+✓ heißt gesehen, ◐ angefangen. Sie stehen vor Namen in der Liste, auf Postern (ein grünes ✓ oder ein Fortschrittsstreifen) und bei Folgen. Ein Film wird ab 1 Minute gemerkt; fehlen weniger als 5 %, gilt er als gesehen. Rechtsklick auf ein Poster ändert Markierungen, Meine Liste oder lädt herunter.
+"""),
+    ("guide", "Programmführer", """
+## Der Programmführer eines Senders
+📅 EPG in der unteren Leiste zeigt, was auf dem laufenden (oder gewählten) Live-Sender heute und in den nächsten Tagen kommt; die laufende Sendung ist markiert.
+
+## Die Zeitleiste
+⋯ Mehr → EPG-Zeitleiste zeigt viele Sender auf einmal auf einer Zeitachse, mit einer Linie bei der aktuellen Uhrzeit.
+
+## Aus dem Programmführer aufnehmen
+Klicke in einer der beiden Ansichten auf eine Sendung und wähle ⏺ Aufnehmen. Die Aufnahme beginnt 2 Minuten vor und endet 5 Minuten nach den angegebenen Zeiten, damit eine Sendung, die etwas früher beginnt oder später endet, vollständig ist. Geplante Sendungen sind mit ⏺ markiert (in der Zeitleiste rot umrandet). Klicke erneut, um abzubrechen. Eine laufende Sendung wird ab jetzt aufgenommen.
+
+## Über die Programmdaten
+Der Programmführer wird beim Start aus dem Internet geladen und alle 6 Stunden erneuert. Er deckt nur einen Teil der Sender ab (etwa jeden achten); Sender ohne Daten zeigen keine Sendungen. In den Einstellungen kannst du eine andere Datei oder Adresse angeben.
+"""),
+    ("recordings", "Aufnehmen und die Aufnahmen", """
+## Jetzt aufnehmen
+⏺ Aufnehmen in der unteren Leiste nimmt den laufenden Live-Sender in einem eigenen VLC-Fenster auf. Die Aufnahme läuft, bis du dieses Fenster schließt.
+
+## Eine Aufnahme planen
+ZEITPLAN auf dem Startbildschirm, oder ⋯ Mehr → Aufnahme planen:
+- Sender: tippe ein paar Buchstaben und wähle den Sender aus der Liste (▾ zeigt alle).
+- Datum: klicke auf das Feld oder 📅 für einen Kalender. Uhrzeit: 24-Stunden-Format, vorausgefüllt mit den nächsten 5 Minuten.
+- Dauer in Minuten, und „Täglich wiederholen“, wenn du es jeden Tag möchtest. Dann klicke auf Aufnahme planen.
+Die Liste zeigt die geplanten Aufnahmen; „● Aufnahme läuft“ markiert eine laufende, „(vorbei)“ eine vergangene. Doppelklicke einen Eintrag, oder wähle ihn und klicke auf Auswahl löschen, um ihn zu löschen.
+
+Geplante Aufnahmen finden nur statt, solange die App läuft. Schalte in den Einstellungen den Hintergrundmodus ein, damit die App nach dem Schließen im Infobereich bleibt. Bricht der Stream während einer Aufnahme ab, startet die Aufnahme von selbst neu und fügt die Teile zu einer Datei zusammen.
+
+## Die Aufnahmen
+AUFNAHMEN auf dem Startbildschirm, oder ⋯ Mehr → Aufnahmen, listet die Aufnahmen mit Sendung, Sender, Datum und Größe, dazu den freien Speicherplatz.
+Enter oder ▶ Abspielen :: die gewählte Aufnahme abspielen
+F2 :: umbenennen (nur den Titel; Sender und Datum bleiben)
+Entf :: in den Papierkorb verschieben
+Die Dateien liegen im Ordner Recordings deines Datenordners. Eine Aufnahme, die noch geschrieben wird, kann nicht umbenannt oder gelöscht werden.
+"""),
+    ("downloads", "Downloads", """
+## Herunterladen
+Speichere eine Kopie eines Films oder einer Folge auf diesem PC, um sie ohne Puffern, ohne Internet oder bei Problemen des Anbieters zu schauen:
+- Seite eines Films: ⬇ Herunterladen.
+- Seite einer Serie: ⬇ Staffel herunterladen, oder Rechtsklick auf eine Folge → Folge herunterladen / Staffel herunterladen / Alle Folgen herunterladen.
+- Rechtsklick auf ein Poster → Herunterladen.
+Downloads laufen nacheinander im Hintergrund, auch auf dem Startbildschirm und im Infobereich. Die Schaltfläche zeigt den Fortschritt; heruntergeladene Titel bekommen ein ⬇ in der Liste, auf dem Poster und bei der Folge.
+
+## Die Seite Downloads
+DOWNLOADS auf dem Startbildschirm oder ⋯ Mehr → Downloads zeigt die Warteschlange mit Fortschritt, Geschwindigkeit und Restzeit. ⏸ Pause / ▶ Fortsetzen und ✕ Abbrechen gelten pro Download; fertige Downloads haben ▶ Abspielen und 🗑 Löschen (in den Papierkorb). 📂 Ordner öffnen zeigt die Dateien im Explorer.
+
+## Gut zu wissen
+- Ein unterbrochener Download (App geschlossen, Verbindung weg, pausiert) macht dort weiter, wo er aufgehört hat.
+- Erlaubt dein Abo nur eine Verbindung gleichzeitig, wartet ein Download, während du etwas vom Anbieter schaust oder eine geplante Aufnahme läuft, und macht danach weiter. Einen heruntergeladenen Titel zu schauen braucht keine Verbindung.
+- Ein Download startet nur, wenn mindestens 1 GB auf dem Laufwerk frei bleibt.
+- Die Dateien kommen nach Downloads\\Movies und Downloads\\Series\\<Serie> in deinem Datenordner. Ein heruntergeladener Titel spielt von dieser Datei; die gemerkte Stelle und die Gesehen-Markierungen funktionieren wie gewohnt.
+- Prüfe die Bedingungen deines Anbieters: manche erlauben das Herunterladen nicht.
+"""),
+    ("ipad", "Auf einem iPad oder anderen Gerät schauen", """
+## Das Video teilen
+⋯ Mehr → Auf iPad / Gerät teilen schickt, was auf dem PC läuft, an ein Gerät in deinem Heimnetz. Die Seite zeigt die Adresse und einen QR-Code.
+- Installiere auf dem iPad VLC for iOS. Scanne den QR-Code mit der Kamera, oder wähle in VLC Netzwerk → Netzwerkstream öffnen und tippe die Adresse ein.
+- Das Teilen bleibt an, wenn du den Sender wechselst; das iPad folgt nach ein paar Sekunden.
+- Der Anbieter sieht eine Verbindung, und deine Anmeldung bleibt auf dem PC.
+- Beim ersten Mal fragt Windows, ob Python / GloPaSaSe Verbindungen annehmen darf: erlaube es für private Netzwerke.
+Teilen starten oder beenden startet das Video kurz neu; ein Film läuft an derselben Stelle weiter.
+
+## Die Fernbedienung
+Während du teilst, zeigt die Seite eine zweite Adresse mit QR-Code: eine Fernbedienung, die sich in Safari auf dem iPad öffnet. Sie hat Abspielen/Pause, 10 Sekunden zurück und vor, einen Fortschrittsbalken, die Lautstärke des PCs und Stumm, und bei Live-TV Sender hoch/runter, den vorherigen Sender und deine Favoriten. Speichere sie als Lesezeichen; die Adresse bleibt gleich.
+
+## Wenn das iPad „Playback Failed!“ zeigt
+iOS muss VLC das lokale Netzwerk erlauben: öffne auf dem iPad Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk und schalte VLC ein. Prüfe auch, dass iPad und PC im selben Netzwerk sind.
+"""),
+    ("settings", "Einstellungen", """
+## Anbieter und Wiedergabelisten
+- Anbieter-Anmeldung…: Server, Benutzername und Passwort, oder der M3U-Link. Eine geänderte Anmeldung erstellt die Listen neu.
+- Die Abo-Zeile zeigt, bis wann dein Abo läuft.
+- Wiedergabeliste und EPG: eine eigene Adresse oder Datei für die Liste oder den Programmführer; Wiedergabeliste & EPG jetzt laden lädt sie.
+- Pufferung: wie viel der Player puffert (in Millisekunden). Weniger ergibt weniger Verzögerung; erhöhe sie, wenn Streams ruckeln. Empfohlen ist 800.
+- Länder in den Wiedergabelisten → Länder auswählen…: welche Länder mit ihren Sendern, Filmen und Serien in den Listen stehen.
+
+## Aussehen
+- Schaltflächen unten: Symbole + Text, nur Symbole oder nur Text.
+- Sprache: English, Deutsch, Español, Nederlands.
+- Design: Dunkel, Hell, Mitternacht (echtes Schwarz) oder Kino (warmes Braun).
+Eine andere Sprache oder ein anderes Design öffnet das Fenster neu, mit geöffneten Einstellungen.
+
+## Hintergrund
+- Nach dem Schließen im Infobereich weiterlaufen: Schließen des Fensters lässt die App im Infobereich (unten rechts in der Taskleiste), damit geplante Aufnahmen und Downloads weiterlaufen. Das Menü des Symbols hat Öffnen, Aufnahmeordner und Beenden.
+- Mit Windows starten: startet die App beim Anmelden im Infobereich (schaltet den Infobereich auch ein).
+
+## Fehlerprotokoll
+📄 Fehlerprotokoll öffnet den Ordner mit errors.log. Die Datei ist leer, wenn nichts schiefging. Deine Anmeldung ist darin unkenntlich gemacht, du kannst sie also jemandem schicken, der dir hilft.
+"""),
+    ("keys", "Tastatur und Maus", """
+## Wiedergabe
+Leertaste :: Pause / Abspielen
+← / → :: 10 Sekunden zurück / vor (Filme und Folgen)
+↑ / ↓ :: lauter / leiser
+Esc :: die oberste Seite oder Frage schließen; Vollbild beenden
+F1 :: diese Hilfe, beim Abschnitt zu dem, was gerade zu sehen ist
+
+## Live-TV
+Bild↓ / Bild↑ :: nächster / vorheriger Sender
+Strg+↓ / Strg+↑ :: nächster / vorheriger Sender
+Rücktaste :: vorheriger Sender
+
+## Maus
+Klick auf Live-Bild :: Senderbanner zeigen
+Klick auf einen Film oder eine Folge :: Wiedergabeleiste zeigen
+Doppelklick auf das Bild :: Vollbild an / aus
+Klick auf das Mini-Video :: Seiten schließen, wieder groß
+Rechtsklick auf Poster oder Folge :: Markierungen, Meine Liste, Herunterladen
+
+## Listen und Seiten
+Doppelklick auf einen Live-Sender :: abspielen
+Klick auf einen Film oder eine Serie :: seine Seite öffnen
+Enter :: die hervorgehobene Antwort einer Frage wählen; die gewählte Aufnahme abspielen
+F2 / Entf :: Aufnahme umbenennen / löschen (in den Aufnahmen)
+"""),
+    ("trouble", "Probleme lösen", """
+## Ein Sender startet nicht oder bricht immer wieder ab
+Der Player verbindet sich selbst neu. Klappt es weiterhin nicht, ist der Sender beim Anbieter vielleicht gestört: probiere einen anderen. Mehr Pufferung in den Einstellungen hilft gegen Ruckeln.
+
+## Keine Sender, Filme oder Serien
+Prüfe die Anbieter-Anmeldung in den Einstellungen und dass mindestens ein Land gewählt ist. Nach einer Änderung dauert das Erstellen der Listen etwa 5 Minuten.
+
+## Kein Programmführer für einen Sender
+Der Programmführer deckt nur einen Teil der Sender ab; das ist kein Fehler.
+
+## „Playback Failed!“ auf dem iPad
+Schalte auf dem iPad Lokales Netzwerk für VLC ein (Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk), und erlaube das Programm bei der Frage der Windows-Firewall.
+
+## Eine geplante Aufnahme fand nicht statt
+Die App muss zu dieser Zeit laufen: schalte in den Einstellungen „Im Infobereich weiterlaufen“ ein. Prüfe die geplante Zeit im Aufnahmeplaner (24-Stunden-Format).
+
+## VLC
+Der Player braucht den VLC media player (64 Bit), installiert von videolan.org.
+
+## Etwas anderes
+Einstellungen → 📄 Fehlerprotokoll zeigt, was schiefging; die Anmeldung darin ist unkenntlich gemacht.
+"""),
+]

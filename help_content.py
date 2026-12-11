@@ -1,0 +1,263 @@
+"""The manual shown on the Help page (help_page.py), per language.
+
+Each language is a list of (topic, title, text) in the same order; the topic ids are shared,
+so F1 can open the section that belongs to what is on screen. Text markup, one item per line:
+    ## Heading
+    - bullet
+    Key :: what it does        (a row of a two-column table)
+    other lines                (a paragraph; a blank line separates paragraphs)
+English is in this module; German, Spanish and Dutch in help_content_de/es/nl.py.
+"""
+
+EN = [
+    ("start", "Getting started", """
+GloPaSaSe IPTV-Player plays the live channels, movies and series of your IPTV subscription. Everything happens in one window: the start screen, the player, and pages such as Settings or this help.
+
+## The first time
+- Open Settings (top right of the start screen) and click Provider login… Fill in the server, username and password from your provider, or the M3U link they gave you. The login is stored encrypted in Windows Credential Manager, for your Windows account only.
+- Click Choose countries… and tick the countries whose channels, movies and series you want. Apply builds the playlists; this takes about 5 minutes and you can keep using the app meanwhile.
+- After that the playlists update by themselves: live channels every week, movies and series every day.
+
+## The start screen
+- LIVE, MOVIES and SERIES open the player in that section.
+- FAVORITES opens your favourite live channels, RECORDINGS your recorded programmes, DOWNLOADS your downloaded movies and episodes, SCHEDULING the recording schedule.
+- The search box looks through live channels, movies and series at the same time. Type a few letters of a name; press ↓ to go into the results, Enter or a double-click to open one, Escape to go back.
+- At the bottom: how long your subscription still runs, the version and the clock.
+- Exit closes the window. If background mode is on (see Settings), the app keeps running in the tray so scheduled recordings still happen.
+
+## Pages and the mini video
+Settings, the programme guide, the scheduler, the downloads and this help open as pages over the player. ← Back or Escape closes a page. If a video is playing, it keeps playing in a small picture in the bottom-right corner; click it to close the pages and watch full size again.
+
+🏠 Home (top left in the player) stops what is playing, remembers where a movie or episode was, and returns to the start screen.
+"""),
+    ("live", "Live TV", """
+## Choosing a channel
+On the left are the categories (All, Favorites, then the provider's groups), next to them the channels of the chosen category. Double-click a channel to play it. The search field above the lists filters the channels as you type.
+
+## Zapping
+Page Down / Page Up :: next / previous channel in the shown category
+Ctrl+↓ / Ctrl+↑ :: the same, for keyboards without Page keys
+Backspace :: back to the previous channel (press again to swap back)
+
+When you zap quickly, the channel only starts once you stop pressing for a moment. A banner at the top left shows the channel number, name, and what is on now and next; it appears when a channel starts, and again when you click the video.
+
+## Favorites
+⭐ Favorite in the bottom bar adds the playing channel to Favorites, or removes it. Favorites is a category in the list and a tile on the start screen.
+
+## When a stream stops
+If a live stream drops, the player reconnects by itself: it tries again after 2, 4, 8, 15 and 30 seconds, then every 30 seconds, with a countdown in the banner and the bottom bar. "✓ Reconnected" shows once the picture is back. Choosing another channel or Stop cancels it.
+
+## The bottom bar
+- ⏹ Stop stops the video.
+- 🎛 Controls opens a small panel with rewind, pause, forward and stop.
+- ⭐ Favorite: favourite channel (live), or My list (movie or series).
+- ⏺ Record records the channel now in a separate VLC window; close that window to stop.
+- 📅 EPG shows the programme guide of the channel.
+- ⛶ Fullscreen; Escape or a double-click on the video leaves it.
+- ⋯ More: the graph guide, scheduling, recordings, downloads, subtitles, audio track, copy the stream address, and sharing to an iPad.
+
+The text next to the buttons shows the playing channel and the picture size (for example 1920×1080 FHD). Settings → Bottom bar buttons chooses icons with text, icons only or text only.
+"""),
+    ("movies", "Movies and series", """
+## Browsing
+In Movies and Series the video area shows posters, 48 per page (◀ Prev / Next ▶). The categories on the left work as in Live; "My list" holds what you saved for later. Clicking a poster, or a name in the list, opens its page.
+
+## A movie's page
+- ▶ Play, or ▶ Continue (time) if you stopped halfway; ⟲ From the start plays it from the beginning.
+- 🎬 Trailer opens the trailer on YouTube in your browser.
+- ☆ Add to my list / ★ In my list.
+- ✓ Mark as watched / Mark as unwatched.
+- ⬇ Download keeps a copy on this PC (see Downloads).
+The page also shows the year, genre, rating, duration, picture size, director, cast and story, fetched from your provider.
+
+## A series' page
+Choose a season with the buttons at the top, then click an episode to play it. If you stopped an episode halfway, you are asked to continue or start from the beginning. Right-click an episode to mark it (or the whole season) watched or unwatched, or to download it. ⬇ Download season downloads all episodes of the shown season.
+
+## While watching
+Click the video to show the playback bar: ⏪ 10 s back, ⏸ pause, 10 s ⏩ forward, fullscreen, and a progress bar you can drag. It hides after 4 seconds. ← and → also jump 10 seconds, the space bar pauses.
+
+At the end of an episode a 10-second countdown offers the next one (also across seasons). Stop returns to the movie or series page.
+
+## Watched marks
+✓ means watched, ◐ started. They appear before names in the list, on posters (a green ✓ or a progress strip) and on episodes. A movie is remembered from 1 minute on; when less than 5% is left it counts as watched. Right-click a poster to change marks, My list or to download.
+"""),
+    ("guide", "Programme guide", """
+## The guide of a channel
+📅 EPG in the bottom bar shows what is on the playing (or selected) live channel today and the coming days, with the current programme marked.
+
+## The graph guide
+⋯ More → Graph EPG shows a timeline of many channels at once, with a line at the current time.
+
+## Recording from the guide
+Click a programme in either guide and choose ⏺ Record. The recording starts 2 minutes before and stops 5 minutes after the listed times, so a programme that starts a little early or ends late is complete. Scheduled programmes are marked ⏺ (or with a red outline in the graph). Click it again to cancel. A programme that is on now records from now on.
+
+## About the guide data
+The guide is downloaded from the internet when the app starts and refreshed every 6 hours. It covers only part of the channels (about one in eight); channels without data show no programmes. Settings can point to another guide file or address.
+"""),
+    ("recordings", "Recording and the recordings library", """
+## Recording now
+⏺ Record in the bottom bar records the playing live channel in a separate VLC window. It keeps recording until you close that window.
+
+## Scheduling a recording
+SCHEDULING on the start screen, or ⋯ More → Schedule recording:
+- Channel: type a few letters and pick the channel from the list (▾ shows all).
+- Date: click the field or 📅 for a calendar. Time: 24-hour clock, filled in with the next 5 minutes.
+- Duration in minutes, and "Repeat daily" if you want it every day. Then click Add Schedule.
+The list shows the planned recordings; "● recording" marks one that is running and "(passed)" one that is over. Double-click an entry, or select it and click Delete Selected, to delete it.
+
+Scheduled recordings only happen while the app runs. Turn on background mode in Settings so the app stays in the tray after closing the window. If the stream drops during a recording, the recorder starts again by itself and joins the parts into one file.
+
+## The recordings library
+RECORDINGS on the start screen, or ⋯ More → Recordings, lists the recordings with programme, channel, date and size, plus the free disk space.
+Enter or ▶ Play :: play the selected recording
+F2 :: rename it (only the title; the channel and date stay)
+Delete :: move it to the Recycle Bin
+The files are in the Recordings folder of your data folder. A recording that is still being written cannot be renamed or deleted.
+"""),
+    ("downloads", "Downloads", """
+## Downloading
+Keep a copy of a movie or episode on this PC, to watch it without buffering, without internet or when the provider has a problem:
+- Movie page: ⬇ Download.
+- Series page: ⬇ Download season, or right-click an episode → Download episode / Download season / Download all episodes.
+- Right-click a poster → Download.
+Downloads run one at a time in the background, also on the start screen and in the tray. The button shows the progress; downloaded items get a ⬇ mark in the list, on the poster and on the episode.
+
+## The Downloads page
+DOWNLOADS on the start screen or ⋯ More → Downloads shows the queue with progress, speed and time left. ⏸ Pause / ▶ Resume and ✕ Cancel work per download; finished downloads have ▶ Play and 🗑 Delete (to the Recycle Bin). 📂 Open folder shows the files in Explorer.
+
+## Good to know
+- An interrupted download (app closed, connection lost, paused) continues where it stopped.
+- If your subscription allows only one connection at a time, a download waits while you watch something from the provider or while a scheduled recording runs, and continues afterwards. Watching a downloaded item does not use the connection.
+- A download only starts when at least 1 GB stays free on the disk.
+- Files go to Downloads\\Movies and Downloads\\Series\\<series> in your data folder. A downloaded item plays from that file; where you stopped and the watched marks work as usual.
+- Check your provider's terms: some do not allow downloading.
+"""),
+    ("ipad", "Watching on an iPad or other device", """
+## Sharing the video
+⋯ More → Share to iPad / device sends what plays on the PC to a device in your home network. The share page shows the address and a QR code.
+- On the iPad, install VLC for iOS. Scan the QR code with the camera, or in VLC choose Network → Open Network Stream and type the address.
+- Sharing stays on when you change channels; the iPad follows within a few seconds.
+- The provider sees one connection, and your login stays on the PC.
+- The first time, Windows asks whether Python / GloPaSaSe may accept connections: allow it for private networks.
+Starting or stopping sharing restarts the video briefly; a movie continues where it was.
+
+## The remote control
+While sharing, the page also shows a second address and QR code: a remote control that opens in Safari on the iPad. It has play/pause, 10 seconds back and forward, a progress bar, the PC's volume and mute, and for live TV channel up/down, the previous channel and your favourites. Save it as a bookmark; the address stays the same.
+
+## If the iPad shows "Playback Failed!"
+iOS has to allow VLC to use the local network: on the iPad open Settings → Privacy & Security → Local Network and switch VLC on. Also check that the iPad and the PC are on the same network.
+"""),
+    ("settings", "Settings", """
+## Provider and playlists
+- Provider login…: the server, username and password, or the M3U link. A changed login rebuilds the playlists.
+- The subscription line shows until when your subscription runs.
+- Playlist and EPG: a playlist or guide address or file of your own; Load Playlist & EPG Now loads them.
+- Buffering: how much the player buffers (in milliseconds). Lower gives less delay; raise it if streams stutter. 800 is recommended.
+- Countries in the playlists → Choose countries…: which countries' channels, movies and series are in the lists.
+
+## Appearance
+- Bottom bar buttons: icons with text, icons only, or text only.
+- Language: English, Deutsch, Español, Nederlands.
+- Theme: Dark, Light, Midnight (true black) or Cinema (warm brown).
+Changing the language or the theme reopens the window with Settings open.
+
+## Background
+- Keep running in the tray after closing: closing the window leaves the app in the tray (bottom right of the taskbar), so scheduled recordings and downloads continue. The tray icon's menu has Open, Recordings folder and Exit.
+- Start with Windows: starts the app in the tray when you log on (this turns on the tray too).
+
+## Error log
+📄 Error log opens the folder with errors.log. It is empty when nothing went wrong. Your login is masked in it, so you can send it to someone who helps you.
+"""),
+    ("keys", "Keyboard and mouse", """
+## Playback
+Space :: pause / play
+← / → :: 10 seconds back / forward (movies and episodes)
+↑ / ↓ :: volume up / down
+Escape :: close the top page or question; leave fullscreen
+F1 :: this help, at the section for what is on screen
+
+## Live TV
+Page Down / Page Up :: next / previous channel
+Ctrl+↓ / Ctrl+↑ :: next / previous channel
+Backspace :: previous channel
+
+## Mouse
+Click on live video :: show the channel banner
+Click on a movie or episode :: show the playback bar
+Double-click on the video :: fullscreen on / off
+Click on the mini video :: close the pages, back to full size
+Right-click a poster or episode :: marks, My list, download
+
+## Lists and pages
+Double-click a live channel :: play it
+Click a movie or series :: open its page
+Enter :: answer the highlighted choice of a question; play the selected recording
+F2 / Delete :: rename / delete a recording (recordings library)
+"""),
+    ("trouble", "Troubleshooting", """
+## A channel does not start or keeps stopping
+The player reconnects by itself. If it keeps failing, the channel may be offline at the provider: try another one. Raising Buffering in Settings helps against stutter.
+
+## No channels, movies or series
+Check Provider login in Settings and that at least one country is chosen. Building the playlists after a change takes about 5 minutes.
+
+## No programme guide for a channel
+The guide covers only part of the channels; it is not a fault.
+
+## "Playback Failed!" on the iPad
+Switch on Local Network for VLC on the iPad (Settings → Privacy & Security → Local Network), and allow the program in the Windows firewall question.
+
+## A scheduled recording did not happen
+The app has to run at that time: turn on "Keep running in the tray" in Settings. Check the planned time in the scheduler (24-hour clock).
+
+## VLC
+The player needs VLC media player (64-bit) installed from videolan.org.
+
+## Something else
+Settings → 📄 Error log shows what went wrong; the login in it is masked.
+"""),
+]
+
+TOPICS = [topic for topic, _, _ in EN]
+
+
+def sections(language):
+    """[(topic, title, text)] in `language` ("en", "de", "es", "nl"); English when missing."""
+    if language == "de":
+        from help_content_de import DE as text
+    elif language == "es":
+        from help_content_es import ES as text
+    elif language == "nl":
+        from help_content_nl import NL as text
+    else:
+        return EN
+    return text
+
+
+def parse(text):
+    """Markup -> [(kind, content)]: ("heading", str), ("bullet", str), ("row", (key, what)),
+    ("para", str)."""
+    items, paragraph = [], []
+
+    def flush():
+        if paragraph:
+            items.append(("para", " ".join(paragraph)))
+            paragraph.clear()
+    for raw in text.strip().splitlines():
+        line = raw.strip()
+        if not line:
+            flush()
+        elif line.startswith("## "):
+            flush()
+            items.append(("heading", line[3:]))
+        elif line.startswith("- "):
+            flush()
+            items.append(("bullet", line[2:]))
+        elif " :: " in line:
+            flush()
+            key, what = line.split(" :: ", 1)
+            items.append(("row", (key, what)))
+        else:
+            paragraph.append(line)
+    flush()
+    return items

@@ -87,6 +87,22 @@ class IPTVPlayerUI:
         )
         settings_btn.place(relx=1.0, rely=0.5, anchor="e", x=-20)
 
+        # Help button (left of Settings)
+        header.update_idletasks()
+        tk.Button(
+            header,
+            text="❓  " + T("Help"),
+            font=self.font_medium,
+            fg=C.text_soft,
+            bg=C.panel,
+            activebackground=C.button,
+            activeforeground=C.text,
+            relief="flat",
+            padx=25,
+            pady=10,
+            command=self.show_help
+        ).place(relx=1.0, rely=0.5, anchor="e", x=-40 - settings_btn.winfo_reqwidth())
+
         # Exit button (top left, mirrors Settings)
         tk.Button(
             header,
@@ -433,6 +449,9 @@ class IPTVPlayerUI:
 
     def show_recordings(self):
         self._select("Recordings")
+
+    def show_help(self):
+        self._select("Help")
 
     def show_downloads(self):
         self._select("Downloads")

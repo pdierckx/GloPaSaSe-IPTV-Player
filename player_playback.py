@@ -730,6 +730,7 @@ class PlaybackMixin:
         self.bind("<Control-Up>", lambda e: self.zap_key(-1))      # (plain ↑/↓ stay volume)
         self.bind("<BackSpace>", lambda e: self.zap_key(0))
         self.bind("<space>", lambda e: self.toggle_pause())
+        self.bind("<F1>", lambda e: self.show_help())
         self.bind("<Left>", lambda e: self.seek_relative(-10))
         self.bind("<Right>", lambda e: self.seek_relative(10))
         self.bind("<Up>", lambda e: self.change_volume(5))

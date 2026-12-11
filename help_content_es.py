@@ -1,0 +1,210 @@
+"""Spanish manual (see help_content.py for the markup)."""
+
+ES = [
+    ("start", "Primeros pasos", """
+GloPaSaSe IPTV-Player reproduce los canales en directo, películas y series de tu suscripción IPTV. Todo ocurre en una sola ventana: la pantalla de inicio, el reproductor y páginas como Ajustes o esta ayuda.
+
+## La primera vez
+- Abre Ajustes (arriba a la derecha en la pantalla de inicio) y haz clic en Inicio de sesión del proveedor… Rellena el servidor, el usuario y la contraseña de tu proveedor, o el enlace M3U que te dieron. Los datos se guardan cifrados en el Administrador de credenciales de Windows, solo para tu cuenta de Windows.
+- Haz clic en Elegir países… y marca los países cuyos canales, películas y series quieres. Aplicar crea las listas; tarda unos 5 minutos y mientras tanto puedes seguir usando la aplicación.
+- Después, las listas se actualizan solas: los canales en directo cada semana, las películas y series cada día.
+
+## La pantalla de inicio
+- EN DIRECTO, PELÍCULAS y SERIES abren el reproductor en esa sección.
+- FAVORITOS abre tus canales favoritos, GRABACIONES tus programas grabados, DESCARGAS tus películas y episodios descargados, PROGRAMAR las grabaciones programadas.
+- El cuadro de búsqueda busca a la vez en canales, películas y series. Escribe unas letras de un nombre; con ↓ entras en los resultados, Intro o un doble clic abre uno, Esc vuelve atrás.
+- Abajo: hasta cuándo dura tu suscripción, la versión y el reloj.
+- Salir cierra la ventana. Si el modo en segundo plano está activado (ver Ajustes), la aplicación sigue en la bandeja para que se hagan las grabaciones programadas.
+
+## Páginas y el vídeo pequeño
+Ajustes, la guía de programas, el programador, las descargas y esta ayuda se abren como páginas sobre el reproductor. ← Atrás o Esc cierra una página. Si se está reproduciendo un vídeo, sigue en una imagen pequeña abajo a la derecha; haz clic en ella para cerrar las páginas y verlo de nuevo en grande.
+
+🏠 Inicio (arriba a la izquierda en el reproductor) detiene lo que se reproduce, recuerda dónde ibas en una película o episodio y vuelve a la pantalla de inicio.
+"""),
+    ("live", "TV en directo", """
+## Elegir un canal
+A la izquierda están las categorías (Todo, Favoritos y luego los grupos del proveedor), al lado los canales de la categoría elegida. Haz doble clic en un canal para verlo. El campo de búsqueda encima de las listas filtra los canales mientras escribes.
+
+## Cambiar de canal (zapping)
+Av Pág / Re Pág :: canal siguiente / anterior de la categoría mostrada
+Ctrl+↓ / Ctrl+↑ :: lo mismo, para teclados sin teclas de página
+Retroceso :: volver al canal anterior (pulsa otra vez para volver)
+
+Si cambias rápido, el canal solo empieza cuando dejas de pulsar un momento. Un rótulo arriba a la izquierda muestra el número, el nombre y qué se emite ahora y después; aparece al empezar un canal y otra vez al hacer clic en la imagen.
+
+## Favoritos
+⭐ Favorito en la barra inferior añade el canal que se ve a Favoritos, o lo quita. Favoritos es una categoría de la lista y un mosaico de la pantalla de inicio.
+
+## Cuando se corta una emisión
+Si una emisión en directo se corta, el reproductor vuelve a conectar solo: lo intenta tras 2, 4, 8, 15 y 30 segundos, luego cada 30 segundos, con una cuenta atrás en el rótulo y en la barra inferior. Cuando vuelve la imagen aparece «✓ Reconectado». Elegir otro canal o Detener lo cancela.
+
+## La barra inferior
+- ⏹ Detener para el vídeo.
+- 🎛 Controles abre un pequeño panel con retroceder, pausa, avanzar y detener.
+- ⭐ Favorito: canal favorito (en directo) o Mi lista (película o serie).
+- ⏺ Grabar graba el canal ahora en una ventana de VLC aparte; cierra esa ventana para parar.
+- 📅 EPG muestra la guía de programas del canal.
+- ⛶ Pantalla completa; Esc o un doble clic en la imagen la cierra.
+- ⋯ Más: la EPG gráfica, programar grabación, grabaciones, descargas, subtítulos, pista de audio, copiar la dirección del stream y compartir con un iPad.
+
+El texto junto a los botones muestra el canal y el tamaño de la imagen (por ejemplo 1920×1080 FHD). Ajustes → Botones de la barra inferior elige iconos con texto, solo iconos o solo texto.
+"""),
+    ("movies", "Películas y series", """
+## Explorar
+En Películas y Series la zona de vídeo muestra carteles, 48 por página (◀ Anterior / Siguiente ▶). Las categorías de la izquierda funcionan como en directo; «Mi lista» guarda lo que apartaste para más tarde. Un clic en un cartel, o en un nombre de la lista, abre su página.
+
+## La página de una película
+- ▶ Reproducir, o ▶ Continuar (tiempo) si la dejaste a medias; ⟲ Desde el principio la pone desde el inicio.
+- 🎬 Tráiler abre el tráiler en YouTube en tu navegador.
+- ☆ Añadir a mi lista / ★ En mi lista.
+- ✓ Marcar como visto / Marcar como no visto.
+- ⬇ Descargar guarda una copia en este PC (ver Descargas).
+La página muestra también el año, género, valoración, duración, tamaño de imagen, director, reparto y argumento, obtenidos de tu proveedor.
+
+## La página de una serie
+Elige una temporada con los botones de arriba y haz clic en un episodio para verlo. Si dejaste un episodio a medias, se te pregunta si quieres continuar o empezar desde el principio. Con clic derecho en un episodio lo marcas (o toda la temporada) como visto o no visto, o lo descargas. ⬇ Descargar temporada descarga todos los episodios de la temporada mostrada.
+
+## Mientras ves
+Haz clic en la imagen para ver la barra de reproducción: ⏪ 10 s atrás, ⏸ pausa, 10 s ⏩ adelante, pantalla completa y una barra de progreso que puedes arrastrar. Se oculta tras 4 segundos. ← y → también saltan 10 segundos y la barra espaciadora pausa.
+
+Al final de un episodio, una cuenta atrás de 10 segundos ofrece el siguiente (también entre temporadas). Detener vuelve a la página de la película o serie.
+
+## Marcas de visto
+✓ significa visto, ◐ empezado. Aparecen delante de los nombres de la lista, en los carteles (un ✓ verde o una franja de progreso) y en los episodios. Una película se recuerda a partir de 1 minuto; si queda menos del 5 %, cuenta como vista. Con clic derecho en un cartel cambias las marcas, Mi lista o la descargas.
+"""),
+    ("guide", "Guía de programas", """
+## La guía de un canal
+📅 EPG en la barra inferior muestra lo que emite el canal en directo actual (o elegido) hoy y los próximos días, con el programa actual marcado.
+
+## La guía gráfica
+⋯ Más → EPG gráfica muestra muchos canales a la vez en una línea de tiempo, con una línea en la hora actual.
+
+## Grabar desde la guía
+Haz clic en un programa en cualquiera de las dos guías y elige ⏺ Grabar. La grabación empieza 2 minutos antes y termina 5 minutos después de las horas indicadas, para que un programa que empieza algo antes o termina tarde quede completo. Los programas programados llevan ⏺ (o un borde rojo en la guía gráfica). Haz clic otra vez para cancelar. Un programa que se emite ahora se graba desde ahora.
+
+## Sobre los datos de la guía
+La guía se descarga de internet al iniciar la aplicación y se actualiza cada 6 horas. Solo cubre parte de los canales (más o menos uno de cada ocho); los canales sin datos no muestran programas. En Ajustes puedes indicar otro archivo o dirección.
+"""),
+    ("recordings", "Grabar y las grabaciones", """
+## Grabar ahora
+⏺ Grabar en la barra inferior graba el canal en directo en una ventana de VLC aparte. Sigue grabando hasta que cierres esa ventana.
+
+## Programar una grabación
+PROGRAMAR en la pantalla de inicio, o ⋯ Más → Programar grabación:
+- Canal: escribe unas letras y elige el canal de la lista (▾ muestra todos).
+- Fecha: haz clic en el campo o en 📅 para ver un calendario. Hora: formato de 24 horas, rellenada con los próximos 5 minutos.
+- Duración en minutos, y «Repetir a diario» si lo quieres cada día. Después haz clic en Añadir grabación.
+La lista muestra las grabaciones previstas; «● grabando» marca la que está en curso y «(pasado)» una que ya terminó. Haz doble clic en una entrada, o selecciónala y haz clic en Eliminar selección, para borrarla.
+
+Las grabaciones programadas solo se hacen mientras la aplicación está abierta. Activa el modo en segundo plano en Ajustes para que la aplicación siga en la bandeja al cerrar la ventana. Si la emisión se corta durante una grabación, la grabación vuelve a empezar sola y une las partes en un solo archivo.
+
+## Las grabaciones
+GRABACIONES en la pantalla de inicio, o ⋯ Más → Grabaciones, lista las grabaciones con programa, canal, fecha y tamaño, además del espacio libre en disco.
+Intro o ▶ Reproducir :: reproducir la grabación elegida
+F2 :: cambiarle el nombre (solo el título; el canal y la fecha se mantienen)
+Supr :: moverla a la papelera de reciclaje
+Los archivos están en la carpeta Recordings de tu carpeta de datos. Una grabación que todavía se está escribiendo no se puede renombrar ni borrar.
+"""),
+    ("downloads", "Descargas", """
+## Descargar
+Guarda una copia de una película o episodio en este PC para verlo sin esperas, sin internet o cuando el proveedor tenga problemas:
+- Página de una película: ⬇ Descargar.
+- Página de una serie: ⬇ Descargar temporada, o clic derecho en un episodio → Descargar episodio / Descargar temporada / Descargar todos los episodios.
+- Clic derecho en un cartel → Descargar.
+Las descargas se hacen de una en una en segundo plano, también en la pantalla de inicio y en la bandeja. El botón muestra el progreso; lo descargado lleva una marca ⬇ en la lista, en el cartel y en el episodio.
+
+## La página Descargas
+DESCARGAS en la pantalla de inicio o ⋯ Más → Descargas muestra la cola con progreso, velocidad y tiempo restante. ⏸ Pausa / ▶ Reanudar y ✕ Cancelar funcionan por descarga; las terminadas tienen ▶ Reproducir y 🗑 Eliminar (a la papelera). 📂 Abrir carpeta muestra los archivos en el Explorador.
+
+## Conviene saber
+- Una descarga interrumpida (aplicación cerrada, conexión perdida, en pausa) continúa donde se quedó.
+- Si tu suscripción solo permite una conexión a la vez, la descarga espera mientras ves algo del proveedor o mientras se hace una grabación programada, y luego continúa. Ver algo descargado no usa la conexión.
+- Una descarga solo empieza si quedan al menos 1 GB libres en el disco.
+- Los archivos van a Downloads\\Movies y Downloads\\Series\\<serie> en tu carpeta de datos. Lo descargado se reproduce desde ese archivo; dónde lo dejaste y las marcas de visto funcionan igual.
+- Revisa las condiciones de tu proveedor: algunos no permiten descargar.
+"""),
+    ("ipad", "Ver en un iPad u otro dispositivo", """
+## Compartir el vídeo
+⋯ Más → Compartir con iPad / dispositivo envía lo que se ve en el PC a un dispositivo de tu red doméstica. La página muestra la dirección y un código QR.
+- En el iPad, instala VLC for iOS. Escanea el código QR con la cámara, o en VLC elige Red → Abrir stream de red y escribe la dirección.
+- Al cambiar de canal se sigue compartiendo; el iPad lo sigue en unos segundos.
+- El proveedor ve una sola conexión y tus datos de acceso se quedan en el PC.
+- La primera vez Windows pregunta si Python / GloPaSaSe puede aceptar conexiones: permítelo para redes privadas.
+Empezar o dejar de compartir reinicia el vídeo un momento; una película sigue donde estaba.
+
+## El mando a distancia
+Mientras compartes, la página muestra también una segunda dirección con código QR: un mando a distancia que se abre en Safari en el iPad. Tiene reproducir/pausa, 10 segundos atrás y adelante, una barra de progreso, el volumen del PC y silencio, y en directo canal arriba/abajo, el canal anterior y tus favoritos. Guárdalo como marcador; la dirección no cambia.
+
+## Si el iPad muestra «Playback Failed!»
+iOS tiene que permitir a VLC usar la red local: en el iPad abre Ajustes → Privacidad y seguridad → Red local y activa VLC. Comprueba también que el iPad y el PC están en la misma red.
+"""),
+    ("settings", "Ajustes", """
+## Proveedor y listas
+- Inicio de sesión del proveedor…: el servidor, el usuario y la contraseña, o el enlace M3U. Si cambian, las listas se vuelven a crear.
+- La línea de la suscripción muestra hasta cuándo dura.
+- Lista y EPG: una dirección o archivo propio para la lista o la guía; Cargar lista y EPG ahora los carga.
+- Búfer: cuánto almacena el reproductor (en milisegundos). Menos da menos retraso; súbelo si la imagen se entrecorta. Se recomienda 800.
+- Países en las listas → Elegir países…: qué países, con sus canales, películas y series, aparecen en las listas.
+
+## Aspecto
+- Botones de la barra inferior: iconos + texto, solo iconos o solo texto.
+- Idioma: English, Deutsch, Español, Nederlands.
+- Tema: Oscuro, Claro, Medianoche (negro puro) o Cine (marrón cálido).
+Al cambiar el idioma o el tema, la ventana se vuelve a abrir con Ajustes abierto.
+
+## Segundo plano
+- Seguir en la bandeja al cerrar: al cerrar la ventana la aplicación sigue en la bandeja (abajo a la derecha de la barra de tareas), para que continúen las grabaciones programadas y las descargas. El menú del icono tiene Abrir, Carpeta de grabaciones y Salir.
+- Iniciar con Windows: inicia la aplicación en la bandeja al entrar en Windows (también activa la bandeja).
+
+## Registro de errores
+📄 Registro de errores abre la carpeta con errors.log. Está vacío si nada falló. Tus datos de acceso aparecen ocultos, así que puedes enviarlo a quien te ayude.
+"""),
+    ("keys", "Teclado y ratón", """
+## Reproducción
+Barra espaciadora :: pausa / reproducir
+← / → :: 10 segundos atrás / adelante (películas y episodios)
+↑ / ↓ :: subir / bajar el volumen
+Esc :: cerrar la página o pregunta de encima; salir de pantalla completa
+F1 :: esta ayuda, en la sección de lo que hay en pantalla
+
+## TV en directo
+Av Pág / Re Pág :: canal siguiente / anterior
+Ctrl+↓ / Ctrl+↑ :: canal siguiente / anterior
+Retroceso :: canal anterior
+
+## Ratón
+Clic en la imagen en directo :: mostrar el rótulo del canal
+Clic en una película o episodio :: mostrar la barra de reproducción
+Doble clic en la imagen :: pantalla completa sí / no
+Clic en el vídeo pequeño :: cerrar las páginas, volver a tamaño grande
+Clic derecho en un cartel o episodio :: marcas, Mi lista, descargar
+
+## Listas y páginas
+Doble clic en un canal en directo :: verlo
+Clic en una película o serie :: abrir su página
+Intro :: elegir la respuesta resaltada de una pregunta; reproducir la grabación elegida
+F2 / Supr :: renombrar / borrar una grabación (en las grabaciones)
+"""),
+    ("trouble", "Solución de problemas", """
+## Un canal no empieza o se corta una y otra vez
+El reproductor vuelve a conectar solo. Si sigue fallando, puede que el canal no funcione en el proveedor: prueba otro. Subir el Búfer en Ajustes ayuda si la imagen se entrecorta.
+
+## No hay canales, películas ni series
+Revisa el inicio de sesión del proveedor en Ajustes y que haya al menos un país elegido. Crear las listas tras un cambio tarda unos 5 minutos.
+
+## No hay guía para un canal
+La guía solo cubre parte de los canales; no es un fallo.
+
+## «Playback Failed!» en el iPad
+Activa Red local para VLC en el iPad (Ajustes → Privacidad y seguridad → Red local) y permite el programa cuando pregunte el firewall de Windows.
+
+## Una grabación programada no se hizo
+La aplicación tiene que estar abierta a esa hora: activa «Seguir en la bandeja al cerrar» en Ajustes. Comprueba la hora prevista en el programador (formato de 24 horas).
+
+## VLC
+El reproductor necesita VLC media player (64 bits), instalado desde videolan.org.
+
+## Otra cosa
+Ajustes → 📄 Registro de errores muestra qué falló; los datos de acceso aparecen ocultos.
+"""),
+]

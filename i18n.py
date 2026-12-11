@@ -648,6 +648,9 @@ TEXTS = {
     "Stop or choose another channel to cancel.": ("Zum Abbrechen Stopp drücken oder einen anderen Sender wählen.",
                                                   "Pulsa Detener o elige otro canal para cancelar.",
                                                   "Stop of kies een andere zender om te annuleren."),
+    # help
+    'Help': ('Hilfe', 'Ayuda', 'Help'),
+    'Search the help…': ('Hilfe durchsuchen…', 'Buscar en la ayuda…', 'Zoeken in de help…'),
     # downloads
     'DOWNLOADS': ('DOWNLOADS', 'DESCARGAS', 'DOWNLOADS'),
     'Downloaded': ('Heruntergeladen', 'Descargado', 'Gedownload'),
@@ -718,6 +721,10 @@ def _read_settings():
 def load_language():
     """Set the language saved in app_settings.json (English when none)."""
     set_language(_read_settings().get("language", DEFAULT))
+    return _current
+
+
+def current_language():
     return _current
 
 

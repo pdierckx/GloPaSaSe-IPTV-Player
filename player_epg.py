@@ -64,6 +64,7 @@ class EpgMixin:
             self.show_auto_message("EPG", problem)
             return
         modal = self.pages.open()
+        modal.help_topic = "guide"
         modal.title(T("EPG - {channel}", channel=channel["name"]))
         modal.geometry("900x700")
         modal.transient(self)
@@ -114,6 +115,7 @@ class EpgMixin:
             return
 
         modal = self.pages.open(width=None)
+        modal.help_topic = "guide"
         modal.title(T("Graphical EPG - {channel}", channel=channel["name"]))
         modal.geometry("1180x300")
         modal.transient(self)

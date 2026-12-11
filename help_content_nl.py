@@ -1,0 +1,210 @@
+"""Dutch manual (see help_content.py for the markup)."""
+
+NL = [
+    ("start", "Aan de slag", """
+GloPaSaSe IPTV-Player speelt de livezenders, films en series van je IPTV-abonnement af. Alles gebeurt in één venster: het startscherm, de speler en pagina's zoals Instellingen of deze help.
+
+## De eerste keer
+- Open Instellingen (rechtsboven op het startscherm) en klik op Providerlogin… Vul de server, gebruikersnaam en het wachtwoord van je provider in, of de M3U-link die je kreeg. De login wordt versleuteld bewaard in Windows Referentiebeheer, alleen voor jouw Windows-account.
+- Klik op Landen kiezen… en vink de landen aan waarvan je de zenders, films en series wilt. Toepassen maakt de afspeellijsten; dat duurt ongeveer 5 minuten en je kunt de app ondertussen gewoon gebruiken.
+- Daarna werken de lijsten zichzelf bij: livezenders elke week, films en series elke dag.
+
+## Het startscherm
+- LIVE, FILMS en SERIES openen de speler in dat onderdeel.
+- FAVORIETEN opent je favoriete livezenders, OPNAMES je opgenomen programma's, DOWNLOADS je gedownloade films en afleveringen, PLANNING de geplande opnames.
+- Het zoekvak zoekt tegelijk in livezenders, films en series. Typ een paar letters van een naam; met ↓ ga je naar de resultaten, Enter of dubbelklikken opent er een, Esc gaat terug.
+- Onderaan: tot wanneer je abonnement loopt, de versie en de klok.
+- Afsluiten sluit het venster. Staat de achtergrondmodus aan (zie Instellingen), dan blijft de app in het systeemvak draaien zodat geplande opnames doorgaan.
+
+## Pagina's en de minivideo
+Instellingen, de programmagids, de opnameplanner, de downloads en deze help openen als pagina's over de speler. ← Terug of Esc sluit een pagina. Speelt er een video, dan speelt die door als klein beeld rechtsonder; klik erop om de pagina's te sluiten en weer groot te kijken.
+
+🏠 Start (linksboven in de speler) stopt wat speelt, onthoudt waar je in een film of aflevering was en gaat terug naar het startscherm.
+"""),
+    ("live", "Live-tv", """
+## Een zender kiezen
+Links staan de categorieën (Alles, Favorieten, dan de groepen van de provider), ernaast de zenders van de gekozen categorie. Dubbelklik op een zender om hem af te spelen. Het zoekveld boven de lijsten filtert de zenders terwijl je typt.
+
+## Zappen
+Page Down / Page Up :: volgende / vorige zender in de getoonde categorie
+Ctrl+↓ / Ctrl+↑ :: hetzelfde, voor toetsenborden zonder Page-toetsen
+Backspace :: terug naar de vorige zender (nog eens drukken wisselt terug)
+
+Zap je snel, dan start de zender pas als je even niet drukt. Een balk linksboven toont het nummer, de naam en wat er nu en straks is; hij verschijnt als een zender start, en opnieuw als je op het beeld klikt.
+
+## Favorieten
+⭐ Favoriet in de onderste balk zet de spelende zender bij Favorieten, of haalt hem eraf. Favorieten is een categorie in de lijst en een tegel op het startscherm.
+
+## Als een stream wegvalt
+Valt een livestream weg, dan maakt de speler zelf opnieuw verbinding: na 2, 4, 8, 15 en 30 seconden, daarna elke 30 seconden, met een aftelling in de balk en de onderste balk. Zodra het beeld terug is verschijnt "✓ Weer verbonden". Een andere zender kiezen of Stop breekt het af.
+
+## De onderste balk
+- ⏹ Stop stopt de video.
+- 🎛 Bediening opent een klein paneel met terug, pauze, vooruit en stop.
+- ⭐ Favoriet: favoriete zender (live), of Mijn lijst (film of serie).
+- ⏺ Opnemen neemt de zender nu op in een apart VLC-venster; sluit dat venster om te stoppen.
+- 📅 EPG toont de programmagids van de zender.
+- ⛶ Volledig scherm; Esc of dubbelklikken op het beeld verlaat het.
+- ⋯ Meer: de EPG-tijdlijn, opname plannen, opnames, downloads, ondertitels, audiospoor, het streamadres kopiëren en delen met een iPad.
+
+De tekst naast de knoppen toont de spelende zender en de beeldgrootte (bijvoorbeeld 1920×1080 FHD). Instellingen → Knoppen onderaan kiest pictogrammen met tekst, alleen pictogrammen of alleen tekst.
+"""),
+    ("movies", "Films en series", """
+## Bladeren
+Bij Films en Series toont het videovlak posters, 48 per pagina (◀ Vorige / Volgende ▶). De categorieën links werken zoals bij Live; "Mijn lijst" bevat wat je voor later bewaarde. Een klik op een poster, of op een naam in de lijst, opent de pagina ervan.
+
+## De pagina van een film
+- ▶ Afspelen, of ▶ Verder (tijd) als je halverwege stopte; ⟲ Vanaf het begin speelt hem van voren af.
+- 🎬 Trailer opent de trailer op YouTube in je browser.
+- ☆ Aan mijn lijst toevoegen / ★ In mijn lijst.
+- ✓ Markeren als bekeken / Markeren als niet bekeken.
+- ⬇ Downloaden bewaart een kopie op deze pc (zie Downloads).
+De pagina toont ook het jaar, genre, de score, duur, beeldgrootte, regie, cast en het verhaal, opgehaald bij je provider.
+
+## De pagina van een serie
+Kies bovenaan een seizoen en klik op een aflevering om ze af te spelen. Stopte je halverwege een aflevering, dan wordt gevraagd of je verder wilt kijken of opnieuw beginnen. Rechtsklik op een aflevering om ze (of het hele seizoen) als bekeken of niet bekeken te markeren, of om ze te downloaden. ⬇ Seizoen downloaden downloadt alle afleveringen van het getoonde seizoen.
+
+## Tijdens het kijken
+Klik op het beeld om de afspeelbalk te tonen: ⏪ 10 s terug, ⏸ pauze, 10 s ⏩ vooruit, volledig scherm en een voortgangsbalk die je kunt verslepen. Hij verdwijnt na 4 seconden. ← en → springen ook 10 seconden, de spatiebalk pauzeert.
+
+Aan het einde van een aflevering biedt een aftelling van 10 seconden de volgende aan (ook over seizoenen heen). Stop gaat terug naar de pagina van de film of serie.
+
+## Bekeken-markeringen
+✓ betekent bekeken, ◐ begonnen. Ze staan voor namen in de lijst, op posters (een groen ✓ of een voortgangsstreep) en bij afleveringen. Een film wordt onthouden vanaf 1 minuut; is er minder dan 5% over, dan telt hij als bekeken. Rechtsklik op een poster om markeringen of Mijn lijst te wijzigen of om te downloaden.
+"""),
+    ("guide", "Programmagids", """
+## De gids van een zender
+📅 EPG in de onderste balk toont wat er op de spelende (of gekozen) livezender is vandaag en de komende dagen, met het huidige programma gemarkeerd.
+
+## De tijdlijn
+⋯ Meer → EPG-tijdlijn toont veel zenders tegelijk op een tijdlijn, met een lijn op het huidige uur.
+
+## Opnemen vanuit de gids
+Klik in een van beide gidsen op een programma en kies ⏺ Opnemen. De opname begint 2 minuten voor en stopt 5 minuten na de vermelde tijden, zodat een programma dat iets vroeger begint of later eindigt volledig is. Geplande programma's krijgen ⏺ (of een rode rand in de tijdlijn). Klik er nog eens op om te annuleren. Een programma dat nu bezig is, wordt vanaf nu opgenomen.
+
+## Over de gidsgegevens
+De gids wordt bij het starten van internet gehaald en elke 6 uur vernieuwd. Hij dekt maar een deel van de zenders (ongeveer één op acht); zenders zonder gegevens tonen geen programma's. In Instellingen kun je een ander bestand of adres opgeven.
+"""),
+    ("recordings", "Opnemen en de opnames", """
+## Nu opnemen
+⏺ Opnemen in de onderste balk neemt de spelende livezender op in een apart VLC-venster. De opname loopt tot je dat venster sluit.
+
+## Een opname plannen
+PLANNING op het startscherm, of ⋯ Meer → Opname plannen:
+- Zender: typ een paar letters en kies de zender uit de lijst (▾ toont alles).
+- Datum: klik op het veld of op 📅 voor een kalender. Tijd: 24-uursnotatie, ingevuld met de volgende 5 minuten.
+- Duur in minuten, en "Dagelijks herhalen" als je het elke dag wilt. Klik daarna op Opname toevoegen.
+De lijst toont de geplande opnames; "● neemt op" markeert een lopende en "(voorbij)" een afgelopen opname. Dubbelklik op een regel, of selecteer hem en klik op Selectie verwijderen, om hem te verwijderen.
+
+Geplande opnames gebeuren alleen zolang de app draait. Zet de achtergrondmodus aan in Instellingen, zodat de app na het sluiten van het venster in het systeemvak blijft. Valt de stream weg tijdens een opname, dan start de opname vanzelf opnieuw en worden de delen tot één bestand samengevoegd.
+
+## De opnames
+OPNAMES op het startscherm, of ⋯ Meer → Opnames, toont de opnames met programma, zender, datum en grootte, plus de vrije schijfruimte.
+Enter of ▶ Afspelen :: de gekozen opname afspelen
+F2 :: hernoemen (alleen de titel; zender en datum blijven)
+Delete :: naar de prullenbak verplaatsen
+De bestanden staan in de map Recordings van je gegevensmap. Een opname die nog geschreven wordt, kan niet hernoemd of verwijderd worden.
+"""),
+    ("downloads", "Downloads", """
+## Downloaden
+Bewaar een kopie van een film of aflevering op deze pc, om te kijken zonder bufferen, zonder internet of als de provider problemen heeft:
+- Pagina van een film: ⬇ Downloaden.
+- Pagina van een serie: ⬇ Seizoen downloaden, of rechtsklik op een aflevering → Aflevering downloaden / Seizoen downloaden / Alle afleveringen downloaden.
+- Rechtsklik op een poster → Downloaden.
+Downloads lopen één voor één op de achtergrond, ook op het startscherm en in het systeemvak. De knop toont de voortgang; gedownloade titels krijgen een ⬇ in de lijst, op de poster en bij de aflevering.
+
+## De pagina Downloads
+DOWNLOADS op het startscherm of ⋯ Meer → Downloads toont de wachtrij met voortgang, snelheid en resterende tijd. ⏸ Pauze / ▶ Hervatten en ✕ Annuleren werken per download; klare downloads hebben ▶ Afspelen en 🗑 Verwijderen (naar de prullenbak). 📂 Map openen toont de bestanden in Verkenner.
+
+## Goed om te weten
+- Een onderbroken download (app gesloten, verbinding weg, gepauzeerd) gaat verder waar hij stopte.
+- Laat je abonnement maar één verbinding tegelijk toe, dan wacht een download terwijl je iets van de provider bekijkt of een geplande opname loopt, en gaat daarna verder. Een gedownloade titel bekijken gebruikt de verbinding niet.
+- Een download start alleen als er minstens 1 GB vrij blijft op de schijf.
+- De bestanden komen in Downloads\\Movies en Downloads\\Series\\<serie> in je gegevensmap. Een gedownloade titel speelt af vanaf dat bestand; waar je stopte en de bekeken-markeringen werken zoals gewoonlijk.
+- Kijk de voorwaarden van je provider na: sommige staan downloaden niet toe.
+"""),
+    ("ipad", "Kijken op een iPad of ander apparaat", """
+## De video delen
+⋯ Meer → Delen met iPad / apparaat stuurt wat op de pc speelt naar een apparaat in je thuisnetwerk. De pagina toont het adres en een QR-code.
+- Installeer op de iPad VLC for iOS. Scan de QR-code met de camera, of kies in VLC Netwerk → Netwerkstream openen en typ het adres.
+- Delen blijft aan als je van zender wisselt; de iPad volgt binnen een paar seconden.
+- De provider ziet één verbinding, en je login blijft op de pc.
+- De eerste keer vraagt Windows of Python / GloPaSaSe verbindingen mag aannemen: sta het toe voor privénetwerken.
+Delen starten of stoppen herstart de video even; een film gaat verder waar hij was.
+
+## De afstandsbediening
+Terwijl je deelt, toont de pagina ook een tweede adres met QR-code: een afstandsbediening die in Safari op de iPad opent. Ze heeft afspelen/pauze, 10 seconden terug en vooruit, een voortgangsbalk, het volume van de pc en dempen, en bij live-tv zender op/neer, de vorige zender en je favorieten. Bewaar ze als bladwijzer; het adres blijft hetzelfde.
+
+## Als de iPad "Playback Failed!" toont
+iOS moet VLC het lokale netwerk laten gebruiken: open op de iPad Instellingen → Privacy en beveiliging → Lokaal netwerk en zet VLC aan. Kijk ook na of de iPad en de pc op hetzelfde netwerk zitten.
+"""),
+    ("settings", "Instellingen", """
+## Provider en afspeellijsten
+- Providerlogin…: de server, gebruikersnaam en het wachtwoord, of de M3U-link. Een gewijzigde login maakt de lijsten opnieuw.
+- De abonnementsregel toont tot wanneer je abonnement loopt.
+- Afspeellijst en EPG: een eigen adres of bestand voor de lijst of de gids; Afspeellijst & EPG nu laden laadt ze.
+- Buffer: hoeveel de speler buffert (in milliseconden). Lager geeft minder vertraging; zet hem hoger als streams haperen. 800 wordt aanbevolen.
+- Landen in de afspeellijsten → Landen kiezen…: welke landen met hun zenders, films en series in de lijsten staan.
+
+## Uiterlijk
+- Knoppen onderaan: pictogrammen + tekst, alleen pictogrammen of alleen tekst.
+- Taal: English, Deutsch, Español, Nederlands.
+- Thema: Donker, Licht, Middernacht (echt zwart) of Bioscoop (warm bruin).
+Een andere taal of een ander thema opent het venster opnieuw, met Instellingen open.
+
+## Achtergrond
+- Na sluiten in het systeemvak blijven draaien: het venster sluiten laat de app in het systeemvak (rechtsonder in de taakbalk), zodat geplande opnames en downloads doorgaan. Het menu van het pictogram heeft Openen, Map met opnames en Afsluiten.
+- Met Windows starten: start de app in het systeemvak als je aanmeldt (zet ook het systeemvak aan).
+
+## Foutenlogboek
+📄 Foutenlogboek opent de map met errors.log. Het is leeg als er niets misging. Je login is erin afgeschermd, dus je kunt het sturen naar iemand die je helpt.
+"""),
+    ("keys", "Toetsenbord en muis", """
+## Afspelen
+Spatiebalk :: pauze / afspelen
+← / → :: 10 seconden terug / vooruit (films en afleveringen)
+↑ / ↓ :: volume hoger / lager
+Esc :: de bovenste pagina of vraag sluiten; volledig scherm verlaten
+F1 :: deze help, bij het onderdeel van wat op het scherm staat
+
+## Live-tv
+Page Down / Page Up :: volgende / vorige zender
+Ctrl+↓ / Ctrl+↑ :: volgende / vorige zender
+Backspace :: vorige zender
+
+## Muis
+Klik op livebeeld :: zenderbalk tonen
+Klik op een film of aflevering :: afspeelbalk tonen
+Dubbelklik op het beeld :: volledig scherm aan / uit
+Klik op de minivideo :: pagina's sluiten, terug naar groot
+Rechtsklik op een poster of aflevering :: markeringen, Mijn lijst, downloaden
+
+## Lijsten en pagina's
+Dubbelklik op een livezender :: afspelen
+Klik op een film of serie :: de pagina ervan openen
+Enter :: het gemarkeerde antwoord van een vraag kiezen; de gekozen opname afspelen
+F2 / Delete :: een opname hernoemen / verwijderen (bij de opnames)
+"""),
+    ("trouble", "Problemen oplossen", """
+## Een zender start niet of valt steeds weg
+De speler maakt zelf opnieuw verbinding. Lukt het blijvend niet, dan ligt de zender misschien plat bij de provider: probeer een andere. Een hogere Buffer in Instellingen helpt tegen haperen.
+
+## Geen zenders, films of series
+Kijk de Providerlogin in Instellingen na, en of er minstens één land gekozen is. Na een wijziging duurt het maken van de lijsten ongeveer 5 minuten.
+
+## Geen programmagids voor een zender
+De gids dekt maar een deel van de zenders; dat is geen fout.
+
+## "Playback Failed!" op de iPad
+Zet Lokaal netwerk aan voor VLC op de iPad (Instellingen → Privacy en beveiliging → Lokaal netwerk), en sta het programma toe als de Windows-firewall het vraagt.
+
+## Een geplande opname is niet gebeurd
+De app moet op dat moment draaien: zet "Na sluiten in het systeemvak blijven draaien" aan in Instellingen. Kijk de geplande tijd na in de opnameplanner (24-uursnotatie).
+
+## VLC
+De speler heeft VLC media player (64-bit) nodig, geïnstalleerd van videolan.org.
+
+## Iets anders
+Instellingen → 📄 Foutenlogboek toont wat er misging; de login erin is afgeschermd.
+"""),
+]

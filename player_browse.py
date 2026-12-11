@@ -540,6 +540,7 @@ class BrowseMixin:
     def open_downloads(self):
         win = self.pages.open(scroll=True)
         win.title("⬇ " + T("Downloads"))
+        win.help_topic = "downloads"
         DownloadsPage(win, self.downloads, on_play=self.play_download, ask=self.ask,
                       open_folder=self.open_downloads_folder)
         if self.downloads_only:              # opened from the start screen: Back returns there

@@ -17,10 +17,37 @@ from playlist_updater import fetch_account_info, PlaylistUpdater, subscription_t
 from theme import C
 from i18n import T
 from player_util import BAR_STYLES, save_app_setting
+from help_page import HelpPage
 
 
 class SettingsMixin:
     """Part of IPTVPlayer (IPTV_Player.py), which mixes this class in."""
+
+    # ---------- help (help_page.py) ----------
+    def show_help(self, topic=None):
+        """The manual as a page, at `topic` or at the section for what is on screen (F1)."""
+        if self.on_start:
+            self._start_choice("Help")
+            return
+        for page in self.pages.pages:
+            if getattr(page.body, "help_topic", None) == "help":
+                return                       # already open
+        topic = topic or self._help_topic()
+        win = self.pages.open(width=1180)
+        win.title("❓ " + T("Help"))
+        win.help_topic = "help"
+        if self.help_only:                   # opened from the start screen: Back returns there
+            win.protocol("WM_DELETE_WINDOW", self.go_home)
+        HelpPage(win, i18n.current_language(), topic)
+
+    def _help_topic(self):
+        if self.pages.pages:
+            return getattr(self.pages.pages[-1].body, "help_topic", None) or "start"
+        if self._video_area_widget is self.recordings_view:
+            return "recordings"
+        if self.current_content_type in ("Movies", "Series"):
+            return "movies"
+        return "live"
 
     def show_more_menu(self):
         """Open the ⋯ More menu just above its button (the bar sits at the bottom of the window)."""
@@ -170,6 +197,7 @@ class SettingsMixin:
     # ====================== SETTINGS ======================
     def open_settings(self):
         settings_win = self.pages.open(scroll=True)
+        settings_win.help_topic = "settings"
         settings_win.title("⚙️ " + T("Settings"))
         settings_win.geometry("700x900")
         if self.settings_only:
@@ -249,6 +277,7 @@ class SettingsMixin:
         Manager (provider_login). A changed login rebuilds the playlists: every stream URL in
         them contains the login."""
         win = self.pages.open()
+        win.help_topic = "settings"
         win.title("🔑 " + T("Provider login"))
         win.geometry("560x400")
         win.resizable(False, False)
@@ -355,6 +384,7 @@ class SettingsMixin:
         """Checkboxes for the provider's countries; Apply saves the choice and rebuilds
         Live/Movies/Series.m3u with it (one ~5 min download, in the background)."""
         win = self.pages.open()
+        win.help_topic = "settings"
         win.title("🌍 " + T("Country selection"))
         win.geometry("800x540")
         win.transient(settings_win)
