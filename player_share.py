@@ -14,6 +14,7 @@ from i18n import T
 from player_util import load_app_settings, save_app_setting, local_hm
 from global_search import INDEX
 from poster_grid import display_title
+from parental_lock import LOCK
 
 
 FEED_LOST_AFTER = 8          # s without VLC's feed while video plays and a device watches → restart
@@ -223,6 +224,7 @@ class ShareMixin:
             return
         self.remote = server
         server.index = INDEX                 # search on the page (global_search.py)
+        server.allowed = LOCK.allows_entry   # without locked categories (parental_lock.py)
         INDEX.load_async()
         self._remote_ip = stream_share.local_ip()
         self._remote_favs = (None, [])
@@ -296,7 +298,11 @@ class ShareMixin:
     def _remote_continue(self):
         """Continue watching for the page: [{key, name, detail}]."""
         result = []
-        for item in self.history.continue_watching(6):
+        for item in self.history.continue_watching(12):
+            if LOCK.is_locked({"group": item.get("group")}, item["kind"]):
+                continue
+            if len(result) == 6:
+                break
             name = item.get("name", "")
             if item["kind"] == "Series":
                 series = item.get("series") or name
@@ -320,8 +326,8 @@ class ShareMixin:
             return []
         key = (id(self.channels), len(self.channels), frozenset(self.favorites))
         if self._remote_favs[0] != key:
-            self._remote_favs = (key, [ch["name"] for ch in self.channels if ch["name"] in self.favorites])
-        return self._remote_favs[1]
+            self._remote_favs = (key, [ch for ch in self.channels if ch["name"] in self.favorites])
+        return [ch["name"] for ch in self._remote_favs[1] if not LOCK.is_locked(ch, "Live")]
 
     def _remote_state(self):
         channel = self.current_channel if self.video_active and self.player else None

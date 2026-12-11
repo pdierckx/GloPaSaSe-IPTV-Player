@@ -102,7 +102,7 @@ class SearchIndex:
                     name = None
         return result
 
-    def search(self, query, per_kind=PER_KIND):
+    def search(self, query, per_kind=PER_KIND, allowed=None):
         """{kind: (shown entries, total matches)} for entries whose name contains every word
         of query. Best first: name starts with the query, then all words start a word, then
         the rest; shorter names first within each."""
@@ -112,7 +112,7 @@ class SearchIndex:
             return {kind: ([], 0) for kind in KINDS}
         phrase = " ".join(words)
         for norm, bare, entry in self.entries:
-            if all(w in norm for w in words):
+            if all(w in norm for w in words) and (allowed is None or allowed(entry)):
                 if bare.startswith(phrase) or norm.startswith(phrase):
                     rank = 0
                 else:

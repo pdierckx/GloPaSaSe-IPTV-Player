@@ -179,6 +179,10 @@ Eine andere Sprache oder ein anderes Design öffnet das Fenster neu, mit geöffn
 - Nach dem Schließen im Infobereich weiterlaufen: Schließen des Fensters lässt die App im Infobereich (unten rechts in der Taskleiste), damit geplante Aufnahmen und Downloads weiterlaufen. Das Menü des Symbols hat Öffnen, Aufnahmeordner und Beenden.
 - Mit Windows starten: startet die App beim Anmelden im Infobereich (schaltet den Infobereich auch ein).
 
+## Kindersicherung
+Einstellungen → Kindersicherung → PIN festlegen… (4 bis 8 Ziffern), dann Kategorien wählen… und die Live-, Film- und Serienkategorien anhaken, die die PIN brauchen. Ihre Kategorien bekommen 🔒 in der Liste; ihre Sender, Filme und Serien erscheinen nicht mehr unter Alle, Favoriten, Meine Liste, in der Suche, bei Weiterschauen oder auf der Fernbedienung, und Öffnen oder Abspielen fragt die PIN.
+Eine richtige PIN entsperrt alles (🔓), bis du zu 🏠 Start gehst oder das Programm schließt. Nach fünf falschen Versuchen wartest du 30 Sekunden. Kategorien oder PIN ändern oder Ausschalten braucht ebenfalls die PIN. Bereits gemachte Aufnahmen sind nicht gesperrt.
+
 ## Sichern und wiederherstellen
 Einstellungen → Sichern und wiederherstellen → Sicherung speichern… schreibt deine Live-Favoriten, Meine Liste, den Verlauf, geplante und Serienaufnahmen, die gewählten Länder und die Einstellungen in eine Datei (GloPaSaSe-backup-<Datum>.json; standardmäßig in Dokumente). Bewahre sie auf einem USB-Stick oder in der Cloud auf.
 Auf einem neuen PC oder nach einer Neuinstallation: GloPaSaSe installieren, die Anbieter-Anmeldung eingeben, dann Sicherung wiederherstellen… und die Datei wählen. Das ersetzt diese Daten, nachdem das Vorhandene im Ordner Backups gesichert wurde, und öffnet das Programm neu. Sind die Länder anders, werden die Wiedergabelisten neu heruntergeladen (etwa 5 Minuten).

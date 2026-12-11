@@ -69,12 +69,17 @@ class ServerTest(unittest.TestCase):
 class FakeIndex:
     state = "ready"
 
-    def search(self, query, per_kind=40):
+    def search(self, query, per_kind=40, allowed=None):
         url = "http://host:80/movie/user/secret/7.mkv"
-        return {"Live": ([], 0),
-                "Movies": ([{"kind": "Movies", "name": "EN - Dune (2021)", "group": "EN| SCI-FI", "key": url}], 1),
-                "Series": ([{"kind": "Series", "name": "EN - Dune: Prophecy", "group": "x", "key": "EN - Dune: Prophecy",
-                             "episodes": 6}], 1)}
+        found = {"Live": [],
+                 "Movies": [{"kind": "Movies", "name": "EN - Dune (2021)", "group": "EN| SCI-FI", "key": url}],
+                 "Series": [{"kind": "Series", "name": "EN - Dune: Prophecy", "group": "x", "key": "EN - Dune: Prophecy",
+                             "episodes": 6}]}
+        result = {}
+        for kind, entries in found.items():
+            kept = [e for e in entries if allowed is None or allowed(e)]
+            result[kind] = (kept, len(kept))
+        return result
 
     def load_async(self):
         pass
@@ -98,6 +103,9 @@ class SearchTest(ServerTest):
         self.assertEqual(self.server.commands.get_nowait(), ("open", token))
         self.assertEqual(json.loads(self.status("/testkey12345/search?q=")[1])["results"], [])
         self.assertEqual(self.status("/wrongkey/search?q=dune")[0], 404)
+        self.server.allowed = lambda entry: entry["kind"] != "Series"      # a locked category (parental lock)
+        results = json.loads(self.status("/testkey12345/search?q=dune")[1])["results"]
+        self.assertEqual([r["kind"] for r in results], ["Movies"])
 
 if __name__ == "__main__":
     unittest.main()

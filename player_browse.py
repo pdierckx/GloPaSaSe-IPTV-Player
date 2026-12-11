@@ -15,6 +15,8 @@ from player_util import list_title, open_recordings_folder
 import downloads as dl
 from watch_history import item_key
 from downloads_page import DownloadsPage
+from parental_lock import LOCK
+from pages import Card
 
 MY_LIST = "My list"          # category of saved movies/series (Live keeps "Favorites")
 DOWNLOADED = "Downloaded"    # category of downloaded movies/episodes (downloads.py): watch offline
@@ -121,10 +123,16 @@ class BrowseMixin:
         return self.list_items[selection[0]]
 
     def show_movie_page(self, movie):
+        if LOCK.is_locked(movie):
+            self.ask_pin(lambda: self.show_movie_page(movie))
+            return
         self.open_movie = movie
         self._show_page()
 
     def show_series_page(self, series):
+        if LOCK.is_locked(series, "Series"):
+            self.ask_pin(lambda: self.show_series_page(series))
+            return
         self.open_series = series
         self._show_page()
 
@@ -393,8 +401,12 @@ class BrowseMixin:
     def refresh_category_buttons(self):
         """Fill the Categories list and highlight the current category."""
         self.category_list.delete(0, tk.END)
+        locked = LOCK.locked_groups(self.current_content_type) if LOCK.enabled else set()
         for group in self.groups:
-            self.category_list.insert(tk.END, T(group) if group in SPECIAL else group)
+            name = T(group) if group in SPECIAL else group
+            if group in locked:
+                name = ("🔓 " if LOCK.unlocked else "🔒 ") + name
+            self.category_list.insert(tk.END, name)
         if self.current_category in self.groups:
             index = self.groups.index(self.current_category)
             self.category_list.selection_set(index)
@@ -406,8 +418,78 @@ class BrowseMixin:
             self.select_category(self.groups[selection[0]])
 
     def select_category(self, category):
+        if LOCK.group_locked(self.current_content_type, category):
+            def unlocked():
+                self.refresh_category_buttons()             # 🔒 -> 🔓
+                self.select_category(category)
+            self.ask_pin(unlocked, on_cancel=self.refresh_category_buttons)
+            return
         self.current_category = category
         self.filter_channels()
+
+    # ---------- parental lock (parental_lock.py) ----------
+    def ask_pin(self, on_ok, on_cancel=None, text=None):
+        """Ask the parental-lock PIN; on_ok runs after a correct one (then everything is
+        unlocked until Home). Requests while the card is open are queued on it."""
+        card = getattr(self, "_pin_card", None)
+        if card is not None and card.winfo_exists():
+            card.waiting.append(on_ok)
+            return
+        card = self._pin_card = Card(self)
+        card.waiting = [on_ok]
+        card.title(T("Parental lock"))
+        ctk.CTkLabel(card, text="🔒 " + T("Parental lock"), font=ctk.CTkFont(size=17, weight="bold")).pack(
+            padx=28, pady=(18, 4))
+        ctk.CTkLabel(card, text=text or T("This category is locked. Enter the PIN."), wraplength=320).pack(padx=28)
+        pin = ctk.CTkEntry(card, show="•", width=160, justify="center", font=ctk.CTkFont(size=20))
+        pin.pack(pady=10)
+        message = ctk.CTkLabel(card, text="", text_color=C.error)
+        message.pack()
+        row = ctk.CTkFrame(card, fg_color="transparent")
+        row.pack(pady=(6, 18))
+
+        def close(cancelled):
+            self._pin_card = None
+            card.destroy()
+            if cancelled and on_cancel:
+                on_cancel()
+
+        def check(event=None):
+            if getattr(card, "blocked", False):
+                return "break"
+            if LOCK.unlock(pin.get().strip()):
+                waiting = card.waiting
+                close(False)
+                self.refresh_category_buttons()
+                for callback in waiting:
+                    callback()
+                return "break"
+            pin.delete(0, tk.END)
+            if LOCK.failures >= 5:              # slow down guessing
+                card.blocked = True
+                message.configure(text=T("Wrong PIN. Wait 30 seconds."))
+                ok.configure(state="disabled")
+
+                def free():
+                    if card.winfo_exists():
+                        card.blocked = False
+                        LOCK.failures = 0
+                        ok.configure(state="normal")
+                        message.configure(text="")
+                card.after(30000, free)
+            else:
+                message.configure(text=T("Wrong PIN."))
+            return "break"
+
+        ok = ctk.CTkButton(row, text=T("Unlock"), width=120, command=check)
+        ok.pack(side="left", padx=6)
+        ctk.CTkButton(row, text=T("Cancel"), width=120, fg_color=C.button, hover_color=C.button_hover,
+                      text_color=C.text, command=lambda: close(True)).pack(side="left", padx=6)
+        pin.bind("<Return>", check)
+        card.bind("<Return>", check)
+        card.protocol("WM_DELETE_WINDOW", lambda: close(True))
+        card.bind("<Escape>", lambda e: close(True))
+        card.after(80, pin.focus_set)
 
     def filter_channels(self):
         term = self.search_entry.get().lower().strip()
@@ -432,6 +514,8 @@ class BrowseMixin:
                 continue
             if cat not in SPECIAL and ch["group"] != cat:
                 continue
+            if cat in SPECIAL and LOCK.group_locked(mode, ch["group"]):
+                continue                     # parental lock: only in its own (PIN) category
             if term and term not in ch["name"].lower():
                 continue
 

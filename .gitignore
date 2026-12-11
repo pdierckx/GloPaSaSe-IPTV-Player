@@ -57,3 +57,7 @@ update_check.json.tmp
 
 # Safety copies made before restoring a backup (backup.py)
 Backups/
+
+# Parental lock: PIN hash and locked categories (parental_lock.py)
+parental_lock.json
+parental_lock.json.tmp

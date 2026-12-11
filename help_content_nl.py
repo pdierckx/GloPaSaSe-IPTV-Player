@@ -179,6 +179,10 @@ Een andere taal of een ander thema opent het venster opnieuw, met Instellingen o
 - Na sluiten in het systeemvak blijven draaien: het venster sluiten laat de app in het systeemvak (rechtsonder in de taakbalk), zodat geplande opnames en downloads doorgaan. Het menu van het pictogram heeft Openen, Map met opnames en Afsluiten.
 - Met Windows starten: start de app in het systeemvak als je aanmeldt (zet ook het systeemvak aan).
 
+## Kinderslot
+Instellingen → Kinderslot → Pincode instellen… (4 tot 8 cijfers), dan Categorieën kiezen… en vink de live-, film- en seriecategorieën aan die de pincode vragen. Hun categorieën krijgen 🔒 in de lijst; hun zenders, films en series verschijnen niet meer in Alle, Favorieten, Mijn lijst, de zoekresultaten, Verder kijken of op de afstandsbediening, en openen of afspelen vraagt de pincode.
+Eén juiste pincode ontgrendelt alles (🔓) tot je naar 🏠 Home gaat of het programma sluit. Na vijf foute pogingen wacht je 30 seconden. Categorieën of pincode wijzigen, of Uitschakelen, vraagt ook de pincode. Opnames die al gemaakt zijn, zijn niet vergrendeld.
+
 ## Back-up en herstellen
 Instellingen → Back-up en herstellen → Back-up opslaan… schrijft je live-favorieten, Mijn lijst, kijkgeschiedenis, geplande en serie-opnames, gekozen landen en instellingen naar één bestand (GloPaSaSe-backup-<datum>.json; standaard in Documenten). Bewaar het op een usb-stick of in de cloud.
 Op een nieuwe pc of na een herinstallatie: installeer GloPaSaSe, vul de providerlogin in, dan Back-up terugzetten… en kies het bestand. Het vervangt die gegevens, nadat wat er was in de map Backups is bewaard, en opent het programma opnieuw. Zijn de landen anders, dan worden de afspeellijsten opnieuw gedownload (ongeveer 5 minuten).

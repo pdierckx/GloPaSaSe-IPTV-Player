@@ -70,11 +70,11 @@ def parse_command(body):
     return action, value
 
 
-def search_results(index, query, tokens, per_kind=SEARCH_PER_KIND):
+def search_results(index, query, tokens, per_kind=SEARCH_PER_KIND, allowed=None):
     """Search results for the page: [{t, kind, name, sub}]. An entry's own key is the stream
     URL, which holds the provider login, so the page only gets a random token; `tokens`
     (token -> entry) is how the player finds the entry again."""
-    found = index.search(query[:100], per_kind=per_kind)
+    found = index.search(query[:100], per_kind=per_kind, allowed=allowed)
     result = []
     for kind in ("Live", "Movies", "Series"):
         for entry in found.get(kind, ([], 0))[0]:
@@ -100,6 +100,7 @@ class RemoteServer:
         self.commands = queue.Queue()
         self.tokens = {}                     # search result token -> global_search entry
         self.index = None                    # global_search.INDEX (set by the player)
+        self.allowed = None                  # entry -> bool: hides locked categories (parental_lock)
         self.server = None
 
     def start(self):
@@ -134,7 +135,8 @@ class RemoteServer:
                     query = parse_qs(urlsplit(self.path).query).get("q", [""])[0]
                     if remote.index.state != "ready":
                         remote.index.load_async()
-                    results = search_results(remote.index, query, remote.tokens) if query.strip() else []
+                    results = search_results(remote.index, query, remote.tokens, allowed=remote.allowed) \
+                        if query.strip() else []
                     self._send(200, json.dumps({"results": results, "ready": remote.index.state == "ready"}),
                                "application/json")
                 else:

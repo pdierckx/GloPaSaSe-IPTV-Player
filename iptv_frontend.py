@@ -12,6 +12,7 @@ import theme
 from theme import C
 from error_log import APP_VERSION
 from watch_history import WatchHistory
+from parental_lock import LOCK
 
 FAVORITES_FILE = "favorites.json"
 
@@ -325,7 +326,7 @@ class IPTVPlayerUI:
             self._add_row("   " + T("Preparing the search…"), None, C.text_muted)
             self._search_job = self.root.after(300, self._run_search)
             return
-        results = INDEX.search(query)
+        results = INDEX.search(query, allowed=LOCK.allows_entry if LOCK.active else None)
         if not any(total for _, total in results.values()):
             self._add_row("   " + T("Nothing found for \"{query}\".", query=query), None, C.text_muted)
             return
@@ -449,7 +450,8 @@ class IPTVPlayerUI:
         for child in frame.winfo_children():
             child.destroy()
         try:
-            items = self._history().continue_watching(self.CARDS)
+            items = [item for item in self._history().continue_watching(self.CARDS * 3)
+                     if not LOCK.is_locked({"group": item.get("group")}, item["kind"])][:self.CARDS]
         except Exception:
             items = []
         if not items:

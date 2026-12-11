@@ -15,6 +15,7 @@ import io
 import audio_session
 import stream_share
 import track_prefs
+from parental_lock import LOCK
 import error_log
 import recording_scheduler
 import pages
@@ -37,6 +38,9 @@ class PlaybackMixin:
 
     def _play_channel(self, ch, reconnect=False):
         """reconnect: the watchdog restarts the same live stream (_watch_live)."""
+        if not reconnect and LOCK.is_locked(ch):
+            self.ask_pin(lambda: self._play_channel(ch))    # parental_lock.py
+            return
         if not reconnect:
             self._end_reconnect()
         prev = self.current_channel
@@ -438,6 +442,9 @@ class PlaybackMixin:
     # ---------- watch progress: continue where you left off, next episode ----------
     def play_vod(self, item, start_ms=0):
         """Play a movie or episode, from start_ms if given (the movie page's Continue button)."""
+        if LOCK.is_locked(item):
+            self.ask_pin(lambda: self.play_vod(item, start_ms))
+            return
         self._play_channel(item)
         if start_ms > 0:
             self._seek_when_playing(start_ms)
@@ -484,10 +491,11 @@ class PlaybackMixin:
     def _history_extra(self, ch):
         """Poster and series title of a movie/episode, for the start screen's Continue watching row."""
         if not (watch_key(ch.get("url")) or "").startswith("series/"):
-            return {"logo": ch.get("logo")}
+            return {"logo": ch.get("logo"), "group": ch.get("group")}
         series = self.open_series if self.open_series and ch in self.open_series.get("episodes", []) \
             else self._series_of(ch)
-        return {"series": series["name"], "logo": series.get("logo") or ch.get("logo")}
+        return {"series": series["name"], "logo": series.get("logo") or ch.get("logo"),
+                "group": ch.get("group")}       # the parental lock hides locked categories
 
     def _track_progress(self):
         """Every second: notice the end of a movie/episode; save the position every 10 s."""

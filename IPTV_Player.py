@@ -33,6 +33,7 @@ import m3u
 from PIL import Image
 from recording_scheduler import RecordingScheduler
 from epg import GUIDE
+from parental_lock import LOCK
 from playlist_updater import PlaylistUpdater
 from poster_grid import PosterGrid
 from playback_overlay import PlaybackOverlay
@@ -133,6 +134,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.open_movie = self.open_series = None
         self.open_recordings = False
         self.settings_only = self.scheduler_only = self.downloads_only = self.help_only = False
+        LOCK.relock()                        # parental lock: a PIN again after Home
         self.open_scheduler_when_loaded = False
         self.open_item_when_loaded = None
         self.show_start()
@@ -350,6 +352,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.start_ui = IPTVPlayerUI(self, on_select=self._start_choice, container=self.start_frame,
                                      history=lambda: getattr(self, "history", None))
         self.on_start = False
+        LOCK.reload()                        # parental_lock.json of the data folder
         self.after(3000, self.start_update_check)    # update_check.py, at most once a day
         if start_screen:
             self.show_start()

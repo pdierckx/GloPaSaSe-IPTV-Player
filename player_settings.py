@@ -24,6 +24,8 @@ from player_util import BAR_STYLES, save_app_setting, load_app_settings
 from help_page import HelpPage
 import update_check
 import backup
+import parental_lock
+from parental_lock import LOCK
 
 
 class SettingsMixin:
@@ -154,6 +156,155 @@ class SettingsMixin:
                      text_color=C.text_muted, wraplength=420, justify="left", anchor="w",
                      font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x", padx=12, pady=(2, 8))
 
+    # ---------- parental lock (parental_lock.py) ----------
+    def build_parental_settings(self, parent):
+        section = ctk.CTkFrame(parent)
+        section.pack(fill="x", padx=30, pady=(0, 8))
+        ctk.CTkLabel(section, text="🔒 " + T("Parental lock"),
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 2))
+        status = ctk.CTkLabel(section, text="", text_color=C.text_muted, anchor="w", justify="left",
+                              wraplength=420, font=ctk.CTkFont(size=12))
+        status.pack(anchor="w", fill="x", padx=12)
+        row = ctk.CTkFrame(section, fg_color="transparent")
+        row.pack(anchor="w", padx=12, pady=(6, 10))
+        grey = dict(fg_color=C.button, hover_color=C.button_hover, text_color=C.text)
+
+        def refresh():
+            if not status.winfo_exists():
+                return
+            for child in row.winfo_children():
+                child.destroy()
+            count = sum(len(LOCK.locked_groups(kind)) for kind in parental_lock.KINDS)
+            if not LOCK.has_pin:
+                status.configure(text=T("Off. Set a PIN, then choose the categories that need it."))
+                ctk.CTkButton(row, text=T("Set PIN…"), width=150,
+                              command=lambda: self.set_parental_pin(refresh)).pack(side="left")
+                return
+            status.configure(text=T("On: {count} categories locked.", count=count) if count else
+                             T("PIN set, but no categories are locked yet."))
+            ctk.CTkButton(row, text=T("Choose categories…"), width=170,
+                          command=lambda: self._with_pin(lambda: self.open_locked_categories(refresh))
+                          ).pack(side="left")
+            ctk.CTkButton(row, text=T("Change PIN…"), width=130, **grey,
+                          command=lambda: self._with_pin(lambda: self.set_parental_pin(refresh))
+                          ).pack(side="left", padx=8)
+            ctk.CTkButton(row, text=T("Turn off"), width=110, **grey,
+                          command=lambda: self._with_pin(lambda: (LOCK.remove(), refresh(),
+                                                                  self.refresh_category_buttons(),
+                                                                  self.filter_channels()))
+                          ).pack(side="left")
+
+        refresh()
+
+    def _with_pin(self, action):
+        """Changing the lock needs the PIN (unless it was entered since Home)."""
+        if LOCK.has_pin and not LOCK.unlocked:
+            self.ask_pin(action, text=T("Enter the PIN to change the parental lock."))
+        else:
+            action()
+
+    def set_parental_pin(self, on_done):
+        from pages import Card
+        card = Card(self)
+        card.title(T("Parental lock"))
+        ctk.CTkLabel(card, text=T("New PIN (4 to 8 digits)"), font=ctk.CTkFont(size=16, weight="bold")).pack(
+            padx=28, pady=(18, 8))
+        first = ctk.CTkEntry(card, show="•", width=160, justify="center", placeholder_text=T("PIN"))
+        first.pack(pady=4)
+        second = ctk.CTkEntry(card, show="•", width=160, justify="center", placeholder_text=T("Repeat the PIN"))
+        second.pack(pady=4)
+        message = ctk.CTkLabel(card, text="", text_color=C.error)
+        message.pack()
+        row = ctk.CTkFrame(card, fg_color="transparent")
+        row.pack(pady=(6, 18))
+
+        def save(event=None):
+            pin = first.get().strip()
+            if not parental_lock.valid_pin(pin):
+                message.configure(text=T("Use 4 to 8 digits."))
+            elif pin != second.get().strip():
+                message.configure(text=T("The two PINs differ."))
+            else:
+                LOCK.set_pin(pin)
+                LOCK.unlocked = True         # who set it may go on choosing categories
+                card.destroy()
+                on_done()
+                self.show_auto_message(T("Parental lock"), T("PIN saved. It is asked again after Home."))
+            return "break"
+
+        ctk.CTkButton(row, text=T("Save"), width=120, command=save).pack(side="left", padx=6)
+        ctk.CTkButton(row, text=T("Cancel"), width=120, fg_color=C.button, hover_color=C.button_hover,
+                      text_color=C.text, command=card.destroy).pack(side="left", padx=6)
+        for entry in (first, second):
+            entry.bind("<Return>", save)
+        card.bind("<Return>", save)
+        card.bind("<Escape>", lambda e: card.destroy())
+        card.after(80, first.focus_set)
+
+    def open_locked_categories(self, on_done=None):
+        """A page with the categories of Live, Movies and Series as checkboxes."""
+        from global_search import INDEX
+        win = self.pages.open()
+        win.help_topic = "settings"
+        win.title("🔒 " + T("Locked categories"))
+        win.protocol("WM_DELETE_WINDOW", lambda: (win.destroy(), on_done and on_done(),
+                                                  self.refresh_category_buttons(), self.filter_channels()))
+        top = ctk.CTkFrame(win, fg_color="transparent")
+        top.pack(fill="x", padx=15, pady=(12, 4))
+        kind_var = ctk.StringVar(value=self.current_content_type if self.current_content_type in parental_lock.KINDS
+                                 else "Live")
+        names = {T(k): k for k in parental_lock.KINDS}
+        shown = ctk.StringVar(value=T(kind_var.get()))
+        ctk.CTkSegmentedButton(top, values=list(names), variable=shown,
+                               command=lambda name: (kind_var.set(names[name]), fill())).pack(side="left")
+        search = ctk.CTkEntry(top, width=220, placeholder_text=T("Filter categories"))
+        search.pack(side="left", padx=12)
+        count_label = ctk.CTkLabel(top, text="", text_color=C.text_muted)
+        count_label.pack(side="left")
+        ctk.CTkLabel(win, text=T("Checked categories need the PIN; their channels, movies and series are hidden "
+                                 "elsewhere (All, Favorites, search, Continue watching, the remote) until it is "
+                                 "entered."), text_color=C.text_muted, wraplength=640, justify="left",
+                     font=ctk.CTkFont(size=12)).pack(anchor="w", padx=15)
+        boxes = ctk.CTkScrollableFrame(win, height=420, fg_color=C.panel_alt)
+        boxes.pack(fill="both", expand=True, padx=15, pady=8)
+
+        def groups_of(kind):
+            if INDEX.state != "ready":
+                return None
+            found = {entry["group"] for _, _, entry in INDEX.entries if entry["kind"] == kind}
+            return sorted(g for g in found if g)
+
+        def fill(event=None):
+            if not boxes.winfo_exists():
+                return
+            for child in boxes.winfo_children():
+                child.destroy()
+            kind = kind_var.get()
+            groups = groups_of(kind)
+            if groups is None:
+                INDEX.load_async()
+                ctk.CTkLabel(boxes, text=T("Loading…"), text_color=C.text_muted).pack(anchor="w")
+                win.after(700, fill)
+                return
+            locked = LOCK.locked_groups(kind)
+            groups = sorted(set(groups) | locked)
+            words = search.get().lower().split()
+            listed = [g for g in groups if all(w in g.lower() for w in words)]
+            count_label.configure(text=T("{locked} of {total} locked", locked=len(locked), total=len(groups)))
+            for group in listed:
+                var = ctk.BooleanVar(value=group in locked)
+
+                def toggle(g=group, v=var):
+                    chosen = LOCK.locked_groups(kind)
+                    (chosen.add if v.get() else chosen.discard)(g)
+                    LOCK.set_locked_groups(kind, chosen)
+                    count_label.configure(text=T("{locked} of {total} locked", locked=len(chosen),
+                                                 total=len(groups)))
+                ctk.CTkCheckBox(boxes, text=group, variable=var, command=toggle).pack(anchor="w", padx=6, pady=2)
+
+        search.bind("<KeyRelease>", lambda e: fill())
+        fill()
+
     # ---------- backup and restore (backup.py) ----------
     def build_backup_settings(self, parent):
         section = ctk.CTkFrame(parent)
@@ -223,6 +374,7 @@ class SettingsMixin:
             self.stop_playback()             # saves its position before the history is replaced
         try:
             backup.restore(saved)
+            LOCK.reload()                    # a restored parental lock applies at once
         except OSError as e:
             error_log.error("Backup could not be restored", e)
             self.show_auto_message(T("Backup"), T("The backup could not be restored ({error}).",
@@ -522,6 +674,7 @@ class SettingsMixin:
         self.build_track_settings(settings_win)
         self.build_theme_settings(settings_win)
         self.build_background_settings(settings_win)
+        self.build_parental_settings(settings_win)
         self.build_backup_settings(settings_win)
         self.build_update_settings(settings_win)
 
