@@ -103,7 +103,7 @@ Klik in de gids op een programma en kies ⏺⏺ Alle afleveringen opnemen: elke 
 Zo'n 450 zenders (vooral UK, US, NL en BE) bewaren de laatste 1 tot 3 dagen. In de gids van zo'n zender (📅 EPG) staan de voorbije programma's boven die van vandaag, met ▶ ervoor. Klik er een aan en kies ▶ Bekijken: het speelt als een film, met pauze, 10 s terug/vooruit en de voortgangsbalk om te springen. Een programma dat nu bezig is, kun je van het begin bekijken: klik erop en kies ⏮ Bekijken vanaf het begin. Aan het einde van het programma stopt het afspelen. Welke zenders een archief hebben, wordt eens per dag bij de provider opgevraagd.
 
 ## Over de gidsgegevens
-De gids combineert twee bronnen: de eigen gids van je provider en een online gids. Beide worden bij het starten gehaald en elke 6 uur vernieuwd. Samen dekken ze de gewone tv-zenders van de meeste landen; betaal-evenementen, 24/7-filmlussen en radio hebben meestal geen gegevens en tonen dus geen programma's. In Instellingen kun je een ander online bestand of adres opgeven.
+De gids combineert meerdere bronnen: de eigen gids van je provider, een online gids en de open-epg.com-gidsen van je gekozen landen (België, Nederland, het VK en de VS). De eerste twee worden bij het starten gehaald en elke 6 uur vernieuwd; de open-epg-gidsen worden hoogstens één keer per dag gehaald en bewaard in de map EPG van je gegevensmap. Samen dekken ze de gewone tv-zenders van de meeste landen; betaal-evenementen, 24/7-filmlussen en radio hebben meestal geen gegevens en tonen dus geen programma's. In Instellingen kun je een ander online bestand of adres opgeven.
 """),
     ("recordings", "Opnemen en de opnames", """
 ## Nu opnemen

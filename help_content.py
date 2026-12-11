@@ -112,7 +112,7 @@ Click a programme in the guide and choose ⏺⏺ Record all episodes: every broa
 About 450 channels (mainly UK, US, NL and BE) keep an archive of the last 1 to 3 days. In the guide of such a channel (📅 EPG) the past programmes are listed above today's, marked ▶. Click one and choose ▶ Watch: it plays like a movie, with pause, 10 s back/forward and the progress bar to jump through it. A programme that is on now can be watched from its start: click it and choose ⏮ Watch from the start. At the end of the programme, playback stops. Which channels have an archive is fetched from the provider once a day.
 
 ## About the guide data
-The guide combines two sources: your provider's own guide and an online guide. Both are downloaded when the app starts and refreshed every 6 hours. Together they cover the normal TV channels of most countries; pay-per-view event channels, 24/7 movie loops and radio usually have no listings, so they show no programmes. Settings can point to another online guide file or address.
+The guide combines several sources: your provider's own guide, an online guide, and the open-epg.com guides of your chosen countries (Belgium, the Netherlands, the UK and the US). The first two are downloaded when the app starts and refreshed every 6 hours; the open-epg guides are downloaded at most once a day and kept in the EPG folder of your data folder. Together they cover the normal TV channels of most countries; pay-per-view event channels, 24/7 movie loops and radio usually have no listings, so they show no programmes. Settings can point to another online guide file or address.
 """),
     ("recordings", "Recording and the recordings library", """
 ## Recording now

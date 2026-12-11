@@ -65,3 +65,6 @@ parental_lock.json.tmp
 # Channel management: hidden categories and channels (channel_prefs.py)
 channel_prefs.json
 channel_prefs.json.tmp
+
+# open-epg guides kept for a day (epg.daily_copy)
+EPG/

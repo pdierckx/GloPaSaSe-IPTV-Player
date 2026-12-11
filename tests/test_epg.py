@@ -171,5 +171,83 @@ class TwoGuidesTest(unittest.TestCase):
         self.assertEqual(self.title(guide, "x", "Sporza.be"), "Football")
 
 
+class OpenEpgTest(unittest.TestCase):
+    """open-epg guides: names ending in the country, kept a day (daily_copy)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.cwd = os.getcwd()
+        os.chdir(self.tmp.name)
+
+    def tearDown(self):
+        os.chdir(self.cwd)
+        self.tmp.cleanup()
+
+    def test_suffix_to_prefix(self):
+        self.assertEqual(epg.suffix_to_prefix("AB3.be"), "BE| AB3")
+        self.assertEqual(epg.suffix_to_prefix("5USA +1.uk"), "UK| 5USA +1")
+        self.assertEqual(epg.suffix_to_prefix("Sky News.gb"), "UK| Sky News")
+        self.assertEqual(epg.suffix_to_prefix("BBC One"), "BBC One")
+
+    def test_daily_source_matches_by_country(self):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        hour = timedelta(hours=1)
+        kept = os.path.join(epg.CACHE_DIR, "belgium.xml.gz")
+        os.makedirs(epg.CACHE_DIR)
+        import gzip
+        with gzip.open(kept, "wt", encoding="utf-8") as f:     # a fresh copy: nothing is downloaded
+            f.write(xmltv({"AB3.be": ["AB3.be"]}, [("AB3.be", now - hour, now + hour, "Film")]))
+        online = os.path.join(self.tmp.name, "online.xml")
+        with open(online, "w", encoding="utf-8") as f:
+            f.write(xmltv({"een.be": ["BE| Een"]}, [("een.be", now - hour, now + hour, "Thuis")]))
+        guide = epg.EpgGuide(daily=lambda: ["http://127.0.0.1:9/files/belgium.xml.gz"])
+        guide._load(online)
+        current, _ = guide.now_next({"name": "BE| AB3 HD"}, now)
+        self.assertEqual(current.title, "Film")
+        self.assertEqual(guide.now_next({"name": "NL| AB3"}, now)[0], None)
+
+    def test_only_channels_the_playlist_can_use(self):
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        hour = timedelta(hours=1)
+        with open("Live.m3u", "w", encoding="utf-8") as f:
+            f.write('#EXTM3U\n#EXTINF:-1 tvg-id="x.us" group-title="US| NEWS",US| CNN HD\nhttp://h/1\n'
+                    '#EXTINF:-1 group-title="UK| GENERAL",UK| ITV 1\nhttp://h/2\n')
+        keys = epg.PlaylistKeys("Live.m3u")
+        self.assertTrue(keys.load())
+        self.assertTrue(keys.wanted("CNN.us", ["US| CNN"]))
+        self.assertTrue(keys.wanted("X.US", ["US| Something else"]))            # by tvg-id
+        self.assertTrue(keys.wanted("ITV1London.uk", ["UK| ITV1 London"]))      # regional variant
+        self.assertFalse(keys.wanted("KXYZ.us", ["US| KXYZ Local"]))
+        self.assertFalse(keys.wanted("CNN.uk", ["BE| CNN"]))
+        self.assertFalse(epg.PlaylistKeys("missing.m3u").load())
+        path = os.path.join(self.tmp.name, "us.xml")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(xmltv({"CNN.us": ["CNN.us"], "KXYZ.us": ["KXYZ Local.us"]},
+                          [("CNN.us", now - hour, now + hour, "Newsroom"),
+                           ("KXYZ.us", now - hour, now + hour, "Local news")]))
+        names, programmes = epg.EpgGuide()._parse(path, now, rename=epg.suffix_to_prefix, wanted=keys.wanted)
+        self.assertEqual(list(programmes), ["CNN.us"])
+        self.assertEqual(names["CNN.us"], ["US| CNN"])
+
+    def test_daily_copy_age(self):
+        url = "http://127.0.0.1:9/files/netherlands.xml.gz"      # nothing listens there
+        with self.assertRaises(Exception):
+            epg.daily_copy(url)                                  # no copy yet, download fails
+        os.makedirs(epg.CACHE_DIR, exist_ok=True)
+        path = os.path.join(epg.CACHE_DIR, "netherlands.xml.gz")
+        with open(path, "wb") as f:
+            f.write(b"old")
+        self.assertEqual(epg.daily_copy(url), path)              # fresh: no download tried
+        later = os.path.getmtime(path) + 2 * epg.DAILY_EVERY.total_seconds()
+        import error_log
+        logged = []
+        original, error_log.error = error_log.error, lambda message, exc=None: logged.append(message)
+        try:
+            self.assertEqual(epg.daily_copy(url, now=later), path)   # stale, download fails: old copy
+        finally:
+            error_log.error = original
+        self.assertEqual(len(logged), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 """Programme guide (XMLTV / EPG) shared by all player windows.
 
-Two guides are combined: the provider's own (xmltv.php of the Xtream login, ~25 s; its
+Several guides are combined: the provider's own (xmltv.php of the Xtream login, ~25 s; its
 channel ids are the tvg-id of the playlist entries that have one) and the online guide
 (EPG_URL or the file/address chosen in Settings: ~650 MB of XML, 1.3M programmes; ~100 MB
 as .gz). Each is downloaded and stream-parsed at the same time in a background thread,
@@ -8,6 +8,13 @@ keeping only a time window around "now"; the provider's comes first, so the guid
 sooner, and each finished source is published at once. Both are re-downloaded every
 REFRESH_EVERY while the app runs; the previous guide stays available until a refresh has
 finished. A failing source is logged and skipped.
+After those come the open-epg.com guides of the countries chosen in Settings (OPEN_EPG,
+0.4-2 MB .xml.gz each, the US one ~50 MB). They change once a day, so they are kept in the EPG folder of the data folder
+and downloaded again only when the copy is a day old (daily_copy); the 6-hourly refresh
+reads the kept copy. Their names end in the country ("AB3.be"), which becomes the
+"BE| AB3" form the matching expects (suffix_to_prefix). The US file is big (~50 MB .gz,
+21,000 channels, ~340 MB in memory), so only channels that can match an entry of Live.m3u
+are kept (PlaylistKeys).
 Playlist channels rarely carry a usable tvg-id, so they are matched to EPG channels
 by tvg-id first (the provider's guide wins) and otherwise by a normalised "COUNTRY| Name"
 key over both guides (the channel with the most programmes wins a shared key).
@@ -30,6 +37,11 @@ FUTURE_DAYS = 3       # ... and that start at most this far ahead
 MAX_DESC = 400        # characters of description kept per programme
 EPG_URL = "https://iptv-epg.org/files/epg-tanteplntp.xml"
 REFRESH_EVERY = timedelta(hours=6)  # re-download so listings stay current
+# open-epg.com, per country code of the playlist filter (Settings → countries)
+OPEN_EPG = {"BE": "belgium", "NL": "netherlands", "UK": "unitedkingdom", "US": "unitedstates"}
+OPEN_EPG_URL = "https://www.open-epg.com/files/{}.xml.gz"
+DAILY_EVERY = timedelta(days=1)    # how old a kept open-epg file may get before downloading again
+CACHE_DIR = "EPG"                  # in the data folder
 
 NUMBER_WORDS = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
                 "six": "6", "seven": "7", "eight": "8", "nine": "9", "ten": "10"}
@@ -87,6 +99,97 @@ def provider_sources():
     return [f"{host}/xmltv.php?" + urlencode({"username": user, "password": password})]
 
 
+def daily_sources():
+    """open-epg addresses for the countries chosen in Settings."""
+    try:
+        from playlist_updater import selected_countries
+        countries = selected_countries()
+    except Exception:
+        countries = set(OPEN_EPG)
+    return [OPEN_EPG_URL.format(OPEN_EPG[c]) for c in sorted(countries) if c in OPEN_EPG]
+
+
+def suffix_to_prefix(name):
+    """'AB3.be' -> 'BE| AB3', '5USA +1.uk' -> 'UK| 5USA +1'; other names stay as they are."""
+    m = re.match(r"^(.*\S)\.([A-Za-z]{2})$", name or "")
+    if not m:
+        return name
+    country = m.group(2).upper()
+    return f"{'UK' if country == 'GB' else country}| {m.group(1)}"
+
+
+def daily_copy(url, folder=CACHE_DIR, max_age=DAILY_EVERY, now=None):
+    """Path of a kept copy of url, downloaded again when it is max_age old. A failed download
+    keeps using the old copy (if any); a new one replaces it only when complete."""
+    from urllib.parse import urlparse
+    path = os.path.join(folder, os.path.basename(urlparse(url).path) or "guide.xml.gz")
+    now = now or datetime.now(timezone.utc).timestamp()
+    if os.path.isfile(path) and now - os.path.getmtime(path) < max_age.total_seconds():
+        return path
+    try:
+        import requests
+        os.makedirs(folder, exist_ok=True)
+        tmp = path + ".tmp"
+        with requests.get(url, stream=True, timeout=60, headers={"User-Agent": "IPTV-Player"}) as response:
+            response.raise_for_status()
+            with open(tmp, "wb") as f:
+                for chunk in response.iter_content(1 << 16):
+                    f.write(chunk)
+        os.replace(tmp, path)
+    except Exception as e:
+        if os.path.isfile(path):
+            error_log.error(f"EPG download failed, using the copy from before: {url}: {error_log.redact(e)}")
+            return path
+        raise
+    return path
+
+
+class PlaylistKeys:
+    """tvg-ids and (country, name) keys of the live playlist, to drop guide channels that no
+    playlist entry can match (the matching rules of EpgGuide.match). Re-read when it changes."""
+
+    def __init__(self, path="Live.m3u"):
+        self.path, self._stamp, self.ids, self.keys = path, None, set(), set()
+
+    def load(self):
+        """True when the playlist could be read (else nothing is filtered)."""
+        try:
+            stamp = os.stat(self.path).st_mtime
+        except OSError:
+            return False
+        if stamp != self._stamp:
+            import m3u
+            ids, keys = set(), set()
+            with open(self.path, encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if line.startswith("#EXTINF"):
+                        attrs, name = m3u.parse_extinf(line)
+                        if attrs.get("tvg-id"):
+                            ids.add(attrs["tvg-id"].strip().lower())
+                        country, norm = channel_key(name)
+                        if norm:
+                            keys.add((country, norm))
+            self.ids, self.keys, self._stamp = ids, keys, stamp
+        return True
+
+    def wanted(self, cid, display_names):
+        if cid.lower() in self.ids:
+            return True
+        for display in display_names:
+            country, norm = channel_key(display)
+            if not norm:
+                continue
+            if (country, norm) in self.keys or ("", norm) in self.keys:
+                return True
+            # regional variants: a playlist name of 4+ characters that this name starts with
+            if any((country, norm[:i]) in self.keys for i in range(4, len(norm))):
+                return True
+        return False
+
+
+PLAYLIST_KEYS = PlaylistKeys()
+
+
 def download_candidates(url):
     """For an http(s) .xml URL try the much smaller .xml.gz first, then the URL itself."""
     if url.lower().startswith(("http://", "https://")) and url.lower().endswith(".xml"):
@@ -96,9 +199,11 @@ def download_candidates(url):
 
 # ---------------------------------------------------------------- the guide
 class EpgGuide:
-    def __init__(self, extra_sources=None):
-        """extra_sources() -> guides loaded before the main source (the provider's)."""
+    def __init__(self, extra_sources=None, daily=None):
+        """extra_sources() -> guides loaded before the main source (the provider's);
+        daily() -> addresses loaded after it from a copy kept a day (daily_copy; open-epg)."""
         self.extra_sources = extra_sources or (lambda: [])
+        self.daily = daily or (lambda: [])
         self.loading = False
         self.error = None
         self.source = None
@@ -166,7 +271,9 @@ class EpgGuide:
                 raise last_error
         buffered = io.BufferedReader(stream, buffer_size=1 << 20)
         if buffered.peek(2)[:2] == b"\x1f\x8b":                # gzip file (e.g. .xml.gz)
-            return gzip.GzipFile(fileobj=buffered), origin
+            unpacked = gzip.GzipFile(fileobj=buffered)
+            unpacked.myfileobj = buffered    # so close() also closes the file (and frees it on Windows)
+            return unpacked, origin
         return buffered, origin
 
     def _load(self, source):
@@ -174,9 +281,16 @@ class EpgGuide:
         now = datetime.now(timezone.utc)
         parts, errors = [], []
         try:
-            for number, src in enumerate(list(self.extra_sources()) + [source]):
+            sources = [(src, False) for src in list(self.extra_sources()) + [source]]
+            sources += [(url, True) for url in self.daily()]
+            for number, (src, daily) in enumerate(sources):
                 try:
-                    names, programmes = self._parse(src, now)
+                    if daily:
+                        keys = PLAYLIST_KEYS if PLAYLIST_KEYS.load() else None
+                        names, programmes = self._parse(daily_copy(src), now, rename=suffix_to_prefix,
+                                                        wanted=keys and keys.wanted)
+                    else:
+                        names, programmes = self._parse(src, now)
                 except Exception as e:
                     errors.append(error_log.redact(e))
                     error_log.error("EPG load failed: " + error_log.redact(e)
@@ -189,8 +303,10 @@ class EpgGuide:
         finally:
             self.loading = False
 
-    def _parse(self, source, now):
-        """({epg id: [display names]}, {epg id: [Programme]}) of one XMLTV source."""
+    def _parse(self, source, now, rename=None, wanted=None):
+        """({epg id: [display names]}, {epg id: [Programme]}) of one XMLTV source.
+        rename(display name) -> display name; wanted(id, names) -> keep that channel."""
+        keep = {}                                    # epg id -> wanted
         keep_from = now - timedelta(hours=PAST_HOURS)
         keep_until = now + timedelta(days=FUTURE_DAYS)
         names = {}                                   # epg id -> [display names]
@@ -205,7 +321,9 @@ class EpgGuide:
                 if el.tag == "programme":
                     cid = (el.get("channel") or "").strip()
                     title = (el.findtext("title") or "").strip()
-                    if cid and title and title != "No Data":
+                    if wanted and cid not in keep:
+                        keep[cid] = wanted(cid, names.get(cid) or [cid])
+                    if cid and title and title != "No Data" and keep.get(cid, True):
                         start = parse_xmltv_time(el.get("start"))
                         stop = parse_xmltv_time(el.get("stop"))
                         if start and stop and stop > keep_from and start < keep_until:
@@ -217,7 +335,8 @@ class EpgGuide:
                                                              title, desc[:MAX_DESC]))
                     root.clear()                     # free parsed elements as we go
                 elif el.tag == "channel":
-                    names[el.get("id")] = [d.text or "" for d in el.findall("display-name")]
+                    names[el.get("id")] = [rename(d.text or "") if rename else d.text or ""
+                                           for d in el.findall("display-name")]
                     root.clear()
         finally:
             stream.close()
@@ -301,4 +420,4 @@ class EpgGuide:
         return [p for p in self.programmes(channel) if p.stop > now]
 
 
-GUIDE = EpgGuide(extra_sources=provider_sources)   # one guide for the whole app
+GUIDE = EpgGuide(extra_sources=provider_sources, daily=daily_sources)   # one guide for the whole app
