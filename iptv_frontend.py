@@ -8,6 +8,7 @@ from i18n import T, format_date, load_language
 from global_search import INDEX, KINDS
 import theme
 from theme import C
+from error_log import APP_VERSION
 
 FAVORITES_FILE = "favorites.json"
 
@@ -152,7 +153,7 @@ class IPTVPlayerUI:
         self.datetime_label.pack(side="right", padx=15)
 
         # Center: Version
-        tk.Label(footer, text="v0.92", fg=C.text_faint, bg=C.window,
+        tk.Label(footer, text="v" + APP_VERSION, fg=C.text_faint, bg=C.window,
                 font=self.font_small).pack(side="left", expand=True)
         
         # Start the clock
