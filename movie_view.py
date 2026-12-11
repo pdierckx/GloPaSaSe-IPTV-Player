@@ -61,13 +61,17 @@ def _cast(info):
 
 class MovieView(ctk.CTkFrame):
     def __init__(self, master, image_source, on_play, on_back, run_on_ui, history=None, my_list=None,
-                 on_change=None, **kwargs):
+                 on_change=None, downloads=None, on_downloads=None, **kwargs):
         """on_play(movie, start_ms): start_ms > 0 continues where the movie was left off.
-        on_change() is called after My list or the watched mark changed here."""
+        on_change() is called after My list or the watched mark changed here.
+        downloads: downloads.DownloadManager (⬇ Download button); on_downloads() opens the Downloads page."""
         super().__init__(master, fg_color=C.surface, **kwargs)
         self.history = history                # watch_history.WatchHistory (optional)
         self.my_list = my_list                # my_list.MyList (optional)
         self.on_change = on_change
+        self.downloads = downloads
+        self.on_downloads = on_downloads
+        self._download_job = None
         self.resume_at = 0
         self.image_source = image_source      # PosterGrid: shared image loading/cache
         self.on_play = on_play
@@ -121,6 +125,9 @@ class MovieView(ctk.CTkFrame):
         self.watched_button = ctk.CTkButton(actions, text="", width=190, command=self._toggle_watched, **small)
         if history is not None:
             self.watched_button.pack(side="left", padx=(10, 0))
+        self.download_button = ctk.CTkButton(actions, text="", width=170, command=self._download, **small)
+        if downloads is not None:
+            self.download_button.pack(side="left", padx=(10, 0))
         self.trailer_button = ctk.CTkButton(buttons, text="🎬 " + T("Trailer"), width=130, height=40,
                                             fg_color=C.button, hover_color=C.button_hover,
                                             text_color=C.text, command=self._open_trailer)
@@ -187,6 +194,40 @@ class MovieView(ctk.CTkFrame):
         if self.my_list is not None:
             self.list_button.configure(text="★ " + T("In my list") if self.movie in self.my_list
                                        else "☆ " + T("Add to my list"))
+        self._show_download()
+
+    def _download(self):
+        """Not downloaded yet: queue it; otherwise show it on the Downloads page."""
+        if not (self.movie and self.downloads):
+            return
+        job = self.downloads.get(self.movie)
+        if job is None or job["status"] in ("paused", "failed"):
+            self.downloads.add(self.movie)
+            self._show_download()
+        elif self.on_downloads:
+            self.on_downloads()
+
+    def _show_download(self):
+        """Button text from the download state; refreshed every second while it changes."""
+        if not (self.movie and self.downloads) or not self.winfo_exists():
+            return
+        job = self.downloads.get(self.movie)
+        status = job["status"] if job else None
+        if status == "done":
+            text = "✓ " + T("Downloaded")
+        elif status == "downloading":
+            text = "⬇ " + (f"{job['done'] * 100 // job['size']} %" if job.get("size") else T("Downloading"))
+        elif status in ("queued", "waiting"):
+            text = "⬇ " + T("Waiting to download")
+        elif status == "paused":
+            text = "⬇ " + T("Download paused")
+        elif status == "failed":
+            text = "⬇ " + T("Download failed: retry")
+        else:
+            text = "⬇ " + T("Download")
+        self.download_button.configure(text=text, width=max(170, 9 * len(text)))
+        if status in ("downloading", "queued", "waiting") and self.winfo_ismapped():
+            self.after(1000, self._show_download)
 
     def _toggle_list(self):
         if self.movie and self.my_list is not None:

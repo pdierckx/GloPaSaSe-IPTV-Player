@@ -37,3 +37,8 @@ my_list.json.tmp
 build/
 GloPaSaSe.log
 Logs/
+
+# Downloaded movies and episodes, and their list
+Downloads/
+downloads.json
+downloads.json.tmp

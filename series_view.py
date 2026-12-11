@@ -9,6 +9,7 @@ import customtkinter as ctk
 
 from poster_grid import POSTER_H, POSTER_W, display_title
 from series_catalog import parse_episode
+from watch_history import item_key
 from i18n import T
 from theme import C
 
@@ -16,14 +17,17 @@ from theme import C
 
 class SeriesView(ctk.CTkFrame):
     def __init__(self, master, image_source, on_play, on_back, history=None, my_list=None, on_change=None,
-                 **kwargs):
-        """on_change() is called after My list or watched marks changed here."""
+                 downloads=None, on_download=None, **kwargs):
+        """on_change() is called after My list or watched marks changed here.
+        downloads: downloads.DownloadManager (⬇ marks); on_download(episodes) queues episodes."""
         super().__init__(master, fg_color=C.surface, **kwargs)
         self.image_source = image_source      # PosterGrid: shared image loading/cache
         self.on_play = on_play
         self.history = history                # watch_history.WatchHistory: watched marks
         self.my_list = my_list                # my_list.MyList (optional)
         self.on_change = on_change
+        self.downloads = downloads
+        self.on_download = on_download
         self.on_back = on_back
         self.series = None
         self.season = None
@@ -38,6 +42,11 @@ class SeriesView(ctk.CTkFrame):
                                          hover_color=C.button_hover, text_color=C.text, command=self._toggle_list)
         if my_list is not None:
             self.list_button.pack(side="right")
+        self.download_button = ctk.CTkButton(header, text="⬇ " + T("Download season"), width=170, height=30,
+                                             fg_color=C.button, hover_color=C.button_hover, text_color=C.text,
+                                             command=lambda: self.on_download(self.season_episodes))
+        if on_download is not None:
+            self.download_button.pack(side="right", padx=(0, 10))
         self.title_label = ctk.CTkLabel(header, text="", font=ctk.CTkFont(size=20, weight="bold"), anchor="w")
         self.title_label.pack(side="left", padx=14, fill="x", expand=True)
 
@@ -76,7 +85,7 @@ class SeriesView(ctk.CTkFrame):
         self.episode_list.bind("<ButtonRelease-1>", self._play_selected)
         self.episode_list.bind("<Return>", self._play_selected)
         self.episode_list.bind("<Button-3>", self._episode_menu)
-        ctk.CTkLabel(episodes, text=T("Click an episode to play it · right-click to mark it watched"),
+        ctk.CTkLabel(episodes, text=T("Click an episode to play it · right-click to mark it watched or download it"),
                      text_color=C.text_muted,
                      font=ctk.CTkFont(size=11)).pack(anchor="w", pady=(4, 0))
 
@@ -127,9 +136,10 @@ class SeriesView(ctk.CTkFrame):
         self.season_episodes = [ep for ep in self.series["episodes"] if parse_episode(ep)[1] == season]
         self.episode_list.delete(0, tk.END)
         labels = []
+        downloaded = self.downloads.done_keys() if self.downloads else set()
         for ep in self.season_episodes:
             _, s, e, rest = parse_episode(ep)
-            label = self._mark(ep) + (T("Episode {number}", number=e) if s or e else T("▶ Play"))
+            label = self._mark(ep) + ("⬇ " if item_key(ep) in downloaded else "") + (T("Episode {number}", number=e) if s or e else T("▶ Play"))
             if rest:
                 label += f"   {rest}"
             left = self._minutes_left(ep)
@@ -206,6 +216,13 @@ class SeriesView(ctk.CTkFrame):
                          command=lambda: self._set_watched(self.season_episodes, True))
         menu.add_command(label=T("Mark season as unwatched"),
                          command=lambda: self._set_watched(self.season_episodes, False))
+        if self.on_download is not None:
+            menu.add_separator()
+            if not (self.downloads and self.downloads.local_path(episode)):
+                menu.add_command(label="⬇ " + T("Download episode"), command=lambda: self.on_download([episode]))
+            menu.add_command(label="⬇ " + T("Download season"), command=lambda: self.on_download(self.season_episodes))
+            menu.add_command(label="⬇ " + T("Download all episodes"),
+                             command=lambda: self.on_download(self.series["episodes"]))
         try:
             menu.tk_popup(event.x_root, event.y_root)
         finally:

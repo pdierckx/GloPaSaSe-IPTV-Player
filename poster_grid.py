@@ -49,7 +49,7 @@ def display_title(name):
 
 class PosterGrid(ctk.CTkFrame):
     def __init__(self, master, on_play, badges=None, on_menu=None, **kwargs):
-        """badges(item) -> {"watched": bool, "progress": 0..1 or None, "in_list": bool}
+        """badges(item) -> {"watched": bool, "progress": 0..1 or None, "in_list": bool, "downloaded": bool}
         draws the marks on a poster; on_menu(item, event) is called on a right-click."""
         super().__init__(master, fg_color=C.surface, **kwargs)
         self.on_play = on_play
@@ -254,6 +254,11 @@ class PosterGrid(ctk.CTkFrame):
                              font=("Segoe UI", 11, "bold"), padx=5, pady=0)
             check.place(x=6, y=6)
             marks.append(check)
+        if badges.get("downloaded"):
+            arrow = tk.Label(image_label, text="⬇", bg="#1b1b1b", fg="#7fd1ff",
+                             font=("Segoe UI", 11, "bold"), padx=4, pady=0)
+            arrow.place(relx=1, rely=1, x=-6, y=-12, anchor="se")
+            marks.append(arrow)
         if badges.get("in_list"):
             star = tk.Label(image_label, text="★", bg="#1b1b1b", fg="#f5c518",
                             font=("Segoe UI", 12, "bold"), padx=4, pady=0)

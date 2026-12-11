@@ -56,7 +56,11 @@ class PlaybackMixin:
 
         self.playback_overlay.hide()
         self.player.stop()
-        media = self.vlc_instance.media_new(ch["url"])
+        # A downloaded movie/episode plays from its file (the URL still keys the watch history)
+        local = None if ch.get("recording") or self.is_live(ch) else self.downloads.local_path(ch)
+        self._local_source = bool(local)
+        self.downloads.streaming = not (local or ch.get("recording"))   # a download waits (1 connection)
+        media = self.vlc_instance.media_new(local or ch["url"])
         buffering_ms = int(self.buffering_var.get() or 800)
         media.add_option(f":network-caching={buffering_ms}")
         if self.share_relay:                # also send it to the iPad / other device (via the relay)
@@ -400,6 +404,13 @@ class PlaybackMixin:
         """Every second: notice the end of a movie/episode; save the position every 10 s."""
         self.safe_after(1000, self._track_progress)
         ch = self.current_channel
+        self.downloads.streaming = bool(self.video_active and ch and not ch.get("recording")
+                                        and not self._local_source)
+        if self.downloads.changes != getattr(self, "_download_changes", 0):
+            self._download_changes = self.downloads.changes
+            self.on_marks_changed()          # ⬇ marks in the list and on the posters
+            if self.open_series is not None and self._video_area_widget is self.series_view:
+                self.series_view.show(self.open_series, playing_url=self.last_played_url)
         if self.video_active and ch and ch.get("recording") and self.player:
             if self.player.get_state() == vlc.State.Ended:
                 self.stop_playback()         # back to the recordings library

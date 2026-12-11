@@ -19,6 +19,7 @@ import time
 import tkinter as tk
 import customtkinter as ctk
 import pages
+import downloads
 import requests
 import vlc
 import theme
@@ -126,6 +127,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
 
     def close_window(self):
         """End this window's mainloop (main() then rebuilds it, goes to the tray or exits)."""
+        self.downloads.streaming = False
         self.pages.close_all()
         if self.is_fullscreen:
             self.exit_fullscreen()
@@ -442,12 +444,15 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         # Movies mode: poster grid in the video area while nothing is playing
         self.history = WatchHistory()    # where movies and episodes were left off
         self.my_list = MyList()          # movies and series saved for later (Live: favourites)
+        self.downloads = downloads.get()  # movies and episodes copied to Downloads/ (downloads.py)
+        self._local_source = False       # the playing movie/episode comes from a downloaded file
         self.poster_grid = PosterGrid(self.player_frame, on_play=self.on_poster_clicked,
                                       badges=self.poster_badges, on_menu=self.poster_menu)
         self.series_view = SeriesView(self.player_frame, image_source=self.poster_grid,
                                       on_play=self.play_episode, on_back=self.close_series,
                                       history=self.history, my_list=self.my_list,
-                                      on_change=self.on_marks_changed)
+                                      on_change=self.on_marks_changed, downloads=self.downloads,
+                                      on_download=self.download_items)
         self.recordings_view = RecordingsView(
             self.player_frame, on_play=self.play_recording, on_back=self.close_recordings, ask=self.ask,
             message=lambda title, text: self.show_auto_message(title, text, duration_ms=3500))
@@ -455,7 +460,8 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.movie_view = MovieView(self.player_frame, image_source=self.poster_grid,
                                     on_play=self.play_vod, on_back=self.close_movie,
                                     run_on_ui=lambda f: self.safe_after(0, f), history=self.history,
-                                    my_list=self.my_list, on_change=self.on_marks_changed)
+                                    my_list=self.my_list, on_change=self.on_marks_changed,
+                                    downloads=self.downloads, on_downloads=self.open_downloads)
         self.video_active = False
         self.stream_resolution = None    # (width, height) of the playing video, from VLC
         self.open_series = None          # Series mode: the series whose page is shown
@@ -526,6 +532,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
             ("📊  Graph EPG", self.show_graphical_epg),
             ("🗓  Schedule recording", self.show_scheduler),
             ("📼  Recordings", self.show_recordings),
+            ("⬇  Downloads", self.open_downloads),
             (None, None),
             ("📝  Subtitles", self.show_subtitles_menu),
             ("🔊  Audio track", self.show_audio_menu),
@@ -590,6 +597,8 @@ def main(start_hidden=False):
     # Refresh Live.m3u weekly and Movies/Series.m3u daily from the provider (in the background)
     updater = PlaylistUpdater()
     updater.start()
+    downloader = downloads.get()       # downloads continue on the start screen and in the tray
+    downloader.hold_checks.append(lambda: bool(scheduler._active))   # a recording uses the connection
     if not start_hidden:
         load_guide()                   # while the start screen is shown; in the tray it waits
     i18n.load_language()
@@ -608,7 +617,7 @@ def main(start_hidden=False):
         while True:
             if hidden:
                 # In the tray: recordings are reported as Windows notifications
-                scheduler.notify = controller.notify
+                scheduler.notify = downloads.get().notify = controller.notify
                 command = controller.commands.get()
                 if command == "exit":
                     return
@@ -618,7 +627,7 @@ def main(start_hidden=False):
                 hidden = False
                 load_guide()
                 continue
-            scheduler.notify = controller.notify if controller.icon else None
+            scheduler.notify = downloads.get().notify = controller.notify if controller.icon else None
             theme.load()                        # it may have been changed in Settings
             if reopen:                          # language or theme changed: same mode, Settings open
                 (content, category, dialog), reopen = reopen, None
@@ -627,11 +636,11 @@ def main(start_hidden=False):
                 app = IPTVPlayer(start_screen=True)
             # Show scheduler messages in the window while it is open
             notify = lambda title, msg, app=app: app.safe_after(0, lambda: app.show_auto_message(title, msg))
-            scheduler.notify = updater.notify = notify
+            scheduler.notify = updater.notify = downloads.get().notify = notify
             controller.watch(app, app.close_window)
             app.mainloop()
             app._stop_relay()                   # closed with ✕: free the shared address too
-            scheduler.notify = updater.notify = None
+            scheduler.notify = updater.notify = downloads.get().notify = None
             _closed_windows.append(app)
             reopen = app.reopen_with
             try:
@@ -648,6 +657,7 @@ def main(start_hidden=False):
                 return
     finally:
         scheduler.shutdown()
+        downloader.stop()              # an unfinished download continues at the next start
         controller.stop_tray()
         lock.release()
 

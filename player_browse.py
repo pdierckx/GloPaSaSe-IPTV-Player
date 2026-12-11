@@ -12,6 +12,9 @@ from choice_dialog import ChoiceDialog
 from series_catalog import group_series, parse_episode
 from i18n import T
 from player_util import list_title, open_recordings_folder
+import downloads as dl
+from watch_history import item_key
+from downloads_page import DownloadsPage
 
 MY_LIST = "My list"          # category of saved movies/series (Live keeps "Favorites")
 
@@ -176,10 +179,12 @@ class BrowseMixin:
         if item.get("is_series"):
             watched, started, total = self.history.series_state(item["episodes"])
             progress = (watched + 0.5 * started) / total if (watched or started) and total else None
-            return {"watched": total > 0 and watched == total, "progress": progress, "in_list": item in self.my_list}
+            done = self.downloads.done_keys()
+            return {"watched": total > 0 and watched == total, "progress": progress, "in_list": item in self.my_list,
+                    "downloaded": bool(done) and any(item_key(ep) in done for ep in item["episodes"])}
         state, fraction = self.history.state(item)
         return {"watched": state == "watched", "progress": fraction if state == "started" else None,
-                "in_list": item in self.my_list}
+                "in_list": item in self.my_list, "downloaded": item_key(item) in self.downloads.done_keys()}
 
     def poster_menu(self, item, event):
         """Right-click on a poster: My list, and watched / unwatched."""
@@ -187,6 +192,8 @@ class BrowseMixin:
                        activeforeground=C.accent_text)
         menu.add_command(label=("★ " + T("Remove from my list")) if item in self.my_list else "☆ " + T("Add to my list"),
                          command=lambda: (self.my_list.toggle(item), self.on_marks_changed()))
+        menu.add_command(label="⬇ " + (T("Download all episodes") if item.get("is_series") else T("Download")),
+                         command=lambda: self.download_items(item["episodes"] if item.get("is_series") else [item]))
         if item.get("is_series"):
             episodes = item["episodes"]
             watched, started, total = self.history.series_state(episodes)
@@ -239,12 +246,15 @@ class BrowseMixin:
         else:
             state, _ = self.history.state(item)
             mark = {"watched": "✓ ", "started": "◐ "}.get(state, "")
+            if item_key(item) in self._downloaded_keys:
+                mark += "⬇ "
         return star + mark + item["name"]
 
     def _fill_list_rows(self):
         """(Re)write the channel-list rows for self.list_items, keeping selection and scroll."""
         selection, top = self.channel_list.curselection(), self.channel_list.yview()[0]
         self.channel_list.delete(0, tk.END)
+        self._downloaded_keys = self.downloads.done_keys()
         labels = [self._list_label(item) for item in self.list_items]
         # One insert call: inserting 265k rows one by one took ~35 s, in bulk ~4 s
         if labels:
@@ -459,6 +469,8 @@ class BrowseMixin:
                 tk.Place.place_forget(label)
             if self._video_area_widget is label and label.winfo_manager() != "pack":
                 label.pack(in_=self.player_frame, fill="both", expand=True)
+            if pages_open and self._mini_video:
+                label.lower(self.pages.pages[0])    # was lifted as mini video: back under the pages
         self._mini_video = mini
 
     MINI_VIDEO_SHARE = 0.34                  # of the content area's width (16:9, 480–960 px)
@@ -512,6 +524,32 @@ class BrowseMixin:
     def is_live(channel):
         """Live TV (not a movie, an episode or a recording file)."""
         return not channel.get("recording") and classify(channel.get("url", "")) == "Live"
+
+    # ---------- downloads (downloads.py) ----------
+    def download_items(self, items):
+        """Queue movies/episodes for downloading (the series page, the poster menu)."""
+        count = self.downloads.add_many(items)
+        if len(items) == 1:
+            text = T("Added to the downloads.") if count else T("Already in the downloads.")
+        else:
+            text = T("{count} episodes added to the downloads.", count=count)
+        self.show_auto_message("⬇ " + T("Downloads"), text, duration_ms=3000)
+        if self.open_series is not None:
+            self.series_view.show(self.open_series, playing_url=self.last_played_url)
+
+    def open_downloads(self):
+        win = self.pages.open(scroll=True)
+        win.title("⬇ " + T("Downloads"))
+        DownloadsPage(win, self.downloads, on_play=self.play_download, ask=self.ask,
+                      open_folder=self.open_downloads_folder)
+
+    def open_downloads_folder(self):
+        os.makedirs(dl.DOWNLOAD_DIR, exist_ok=True)
+        os.startfile(os.path.abspath(dl.DOWNLOAD_DIR))
+
+    def play_download(self, job):
+        self.pages.close_all()
+        self.play_episode(self.downloads.channel(job))      # asks Continue / From the start if left off
 
     def ask(self, title, text, yes_text, on_yes):
         ChoiceDialog(self, title, text, [(yes_text, on_yes), (T("Cancel"), lambda: None)])
