@@ -59,6 +59,7 @@ class PlaybackMixin:
         media.add_option(f":network-caching={buffering_ms}")
         if self.share_relay:                # also send it to the iPad / other device (via the relay)
             media.add_option(stream_share.sout_option(self.share_relay.source_port))
+            self.share_relay.expect_feed()
 
         self.player.set_media(media)
         self.video_active = True

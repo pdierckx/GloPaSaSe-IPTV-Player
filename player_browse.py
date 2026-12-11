@@ -33,6 +33,8 @@ class BrowseMixin:
             json.dump({"favorites": list(self.favorites)}, f)
 
     def set_content_type(self, content_type):
+        if self.video_active and content_type != self.current_content_type:
+            self.stop_playback()             # another type: stop what plays (a movie keeps its position)
         self.current_content_type = content_type
         self.open_recordings = False
         if hasattr(self, "poster_grid"):

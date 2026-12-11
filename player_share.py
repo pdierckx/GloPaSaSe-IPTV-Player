@@ -1,10 +1,17 @@
 """Share to iPad / device: the share window and the stream_share relay.
 
 Mixin of IPTVPlayer: methods use the player's attributes through self."""
+import time
 import customtkinter as ctk
+import vlc
+import error_log
 import stream_share
 from theme import C
 from i18n import T
+
+
+FEED_LOST_AFTER = 8          # s without VLC's feed while video plays and a device watches → restart
+REPAIR_EVERY = 30            # s between such restarts
 
 
 class ShareMixin:
@@ -122,6 +129,31 @@ class ShareMixin:
                                                 first=stream_share.PORTS[0], last=stream_share.PORTS[-1]))
             return
         self.share_relay = relay
+        self._share_repaired = 0
+        self._after_share_change()
+        self.safe_after(2000, lambda: self._watch_share_feed(relay))
+
+    def _watch_share_feed(self, relay):
+        """While a device watches, check every 2 s that VLC still feeds the relay. VLC can play
+        on while its sharing output has stopped; the device then only gets filler (a black
+        picture). Restarting the stream sets that output up again; logged to find the cause."""
+        if relay is not self.share_relay or not relay.running:
+            return                           # sharing stopped or restarted
+        self.safe_after(2000, lambda: self._watch_share_feed(relay))
+        if not (relay.client_count and self.video_active and self.current_channel and self.player):
+            return
+        if self._zap_target or self.player.get_state() != vlc.State.Playing:
+            return                           # switching or paused: no feed expected
+        idle = relay.feed_idle()
+        now = time.monotonic()
+        if idle < FEED_LOST_AFTER or now - self._share_repaired < REPAIR_EVERY:
+            return
+        self._share_repaired = now
+        error_log.error(
+            f"Sharing: VLC plays but its feed for the device stopped {idle:.0f} s ago "
+            f"(item {self.current_content_type}: {self.current_channel.get('name')}; "
+            f"feed port {relay.source_port}, {relay.feed_errors} failed connects, last {relay.last_error}); "
+            "restarting the stream")
         self._after_share_change()
 
     def stop_sharing(self):

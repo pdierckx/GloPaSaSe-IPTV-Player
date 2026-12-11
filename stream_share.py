@@ -215,6 +215,18 @@ class Relay:
         self.running = False
         self.server = None
         self.splicer = TsSplicer()
+        self.last_data = time.monotonic()   # when VLC's feed last delivered packets
+        self.feed_errors = 0                 # failed attempts to reach the feed since then
+        self.last_error = ""
+
+    def feed_idle(self):
+        """Seconds since VLC's feed last delivered video."""
+        return time.monotonic() - self.last_data
+
+    def expect_feed(self):
+        """A new stream is being opened: give VLC time to set up its feed again."""
+        self.last_data = time.monotonic()
+        self.feed_errors = 0
 
     @property
     def client_count(self):
@@ -325,10 +337,13 @@ class Relay:
                     rest = data[cut:]
                     if cut:
                         chunk = self.splicer.process(data[:cut])
+                        self.last_data = time.monotonic()
+                        self.feed_errors = 0
                         if chunk:
                             self._broadcast(chunk)
-            except (OSError, http.client.HTTPException):
-                pass                         # nothing playing yet, or VLC is switching
+            except (OSError, http.client.HTTPException) as e:
+                self.feed_errors += 1        # nothing playing yet, or VLC is switching
+                self.last_error = repr(e)
             finally:
                 if conn:
                     conn.close()
