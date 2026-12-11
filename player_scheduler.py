@@ -10,7 +10,10 @@ from datetime import datetime
 from recording_scheduler import current_occurrence, next_five_minutes, is_over, afternoon_instead
 from date_picker import DatePicker
 from search_combo import SearchCombo
-from i18n import T
+from i18n import T, format_date
+from epg import GUIDE
+from player_util import local_hm
+import series_recordings
 
 
 class SchedulerMixin:
@@ -166,6 +169,10 @@ class SchedulerMixin:
     def delete_schedule(self, modal):
         try:
             idx = self.schedule_listbox.curselection()[0]
+            if idx >= len(self.schedules):       # a series recording (listed after the schedules)
+                rule = self._listed_rules[idx - len(self.schedules)]
+                self.stop_series(rule)
+                return
             deleted = self.schedules.pop(idx)
             self.save_schedules()
             self.refresh_schedule_list(modal)
@@ -187,3 +194,12 @@ class SchedulerMixin:
             title = f"  |  {s['title']}" if s.get("title") else ""
             line = f"{s['channel']}{title}  |  {date_time_str}  |  {s['duration']} min{repeat_text}"
             self.schedule_listbox.insert(tk.END, line)
+        self._listed_rules = series_recordings.load_rules()
+        for rule in self._listed_rules:
+            upcoming = series_recordings.next_broadcast(rule, GUIDE)
+            if upcoming is None:
+                when = T("no broadcast in the guide now")
+            else:
+                when = T("next: {when}", when=f"{format_date(upcoming.start.astimezone(), 'day')} {local_hm(upcoming.start)}")
+            self.schedule_listbox.insert(
+                tk.END, f"⏺⏺ {T('All episodes')}: {rule['title']}  |  {rule['channel']}  |  {when}")

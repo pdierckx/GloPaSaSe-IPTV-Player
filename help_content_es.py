@@ -85,6 +85,9 @@ La pantalla de inicio muestra, debajo de los botones, las últimas películas y 
 ## Grabar desde la guía
 Haz clic en un programa en cualquiera de las dos guías y elige ⏺ Grabar. La grabación empieza 2 minutos antes y termina 5 minutos después de las horas indicadas, para que un programa que empieza algo antes o termina tarde quede completo. Los programas programados llevan ⏺ (o un borde rojo en la guía gráfica). Haz clic otra vez para cancelar. Un programa que se emite ahora se graba desde ahora.
 
+## Grabar una serie
+Haz clic en un programa de la guía y elige ⏺⏺ Grabar todos los episodios: se graba cada emisión con ese título en ese canal, ahora y en el futuro, en cuanto la guía la muestra (la guía abarca unos 2 o 3 días y se actualiza cada 6 horas). Los episodios seguidos se convierten en una sola grabación. Aparecen marcados con ⏺ en la guía, y la página de programación muestra la serie como «Todos los episodios» con su próxima emisión. Para parar, haz clic en un episodio y elige ✕ Dejar de grabar todos los episodios, o bórrala en la programación. Como las demás grabaciones programadas, solo funciona mientras la aplicación está abierta (en la bandeja basta).
+
 ## TV a la carta (volver a ver)
 Unos 450 canales (sobre todo de UK, US, NL y BE) guardan los últimos 1 a 3 días. En la guía de esos canales (📅 EPG) los programas pasados aparecen encima de los de hoy, marcados con ▶. Haz clic en uno y elige ▶ Ver: se reproduce como una película, con pausa, 10 s atrás/adelante y la barra de progreso para saltar. Un programa que se emite ahora se puede ver desde el principio: haz clic en él y elige ⏮ Ver desde el principio. Al final del programa la reproducción se detiene. Qué canales tienen archivo se consulta al proveedor una vez al día.
 

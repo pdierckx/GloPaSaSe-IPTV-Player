@@ -85,6 +85,9 @@ Het startscherm toont onder de tegels de laatste films en afleveringen die je ha
 ## Opnemen vanuit de gids
 Klik in een van beide gidsen op een programma en kies ⏺ Opnemen. De opname begint 2 minuten voor en stopt 5 minuten na de vermelde tijden, zodat een programma dat iets vroeger begint of later eindigt volledig is. Geplande programma's krijgen ⏺ (of een rode rand in de tijdlijn). Klik er nog eens op om te annuleren. Een programma dat nu bezig is, wordt vanaf nu opgenomen.
 
+## Een serie opnemen
+Klik in de gids op een programma en kies ⏺⏺ Alle afleveringen opnemen: elke uitzending met die titel op die zender wordt opgenomen, nu en later, zodra de gids ze toont (de gids kijkt ongeveer 2 tot 3 dagen vooruit en wordt elke 6 uur vernieuwd). Afleveringen die direct op elkaar volgen, worden één opname. Ze krijgen een ⏺ in de gids, en de planningspagina toont de serie als "Alle afleveringen" met de volgende uitzending. Om te stoppen klik je op een aflevering en kies je ✕ Niet meer alle afleveringen opnemen, of verwijder je ze in de planning. Zoals andere geplande opnames werkt dit alleen terwijl de app draait (in het systeemvak is genoeg).
+
 ## Terugkijken (catch-up)
 Zo'n 450 zenders (vooral UK, US, NL en BE) bewaren de laatste 1 tot 3 dagen. In de gids van zo'n zender (📅 EPG) staan de voorbije programma's boven die van vandaag, met ▶ ervoor. Klik er een aan en kies ▶ Bekijken: het speelt als een film, met pauze, 10 s terug/vooruit en de voortgangsbalk om te springen. Een programma dat nu bezig is, kun je van het begin bekijken: klik erop en kies ⏮ Bekijken vanaf het begin. Aan het einde van het programma stopt het afspelen. Welke zenders een archief hebben, wordt eens per dag bij de provider opgevraagd.
 

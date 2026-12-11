@@ -21,6 +21,7 @@ import customtkinter as ctk
 import pages
 import downloads
 import catchup
+import series_recordings
 import requests
 import vlc
 import theme
@@ -607,6 +608,8 @@ def main(start_hidden=False):
         return                         # the running copy shows its start screen instead
     provider_login.migrate()           # an old plain-text Provider.conf → Windows Credential Manager
     scheduler = RecordingScheduler()
+    # series recording: every broadcast of a chosen title, taken from the programme guide
+    scheduler.extra_schedules = lambda existing: series_recordings.schedules(GUIDE, existing)
     scheduler.start()
     controller = background.CONTROLLER = background.BackgroundController(scheduler, force_tray=start_hidden)
     controller.update_tray()
@@ -616,8 +619,9 @@ def main(start_hidden=False):
     catchup.ARCHIVE.refresh_async()    # which channels keep an archive (daily, in the background)
     downloader = downloads.get()       # downloads continue on the start screen and in the tray
     downloader.hold_checks.append(lambda: bool(scheduler._active))   # a recording uses the connection
-    if not start_hidden:
-        load_guide()                   # while the start screen is shown; in the tray it waits
+    if not start_hidden or series_recordings.load_rules():
+        load_guide()                   # while the start screen is shown; in the tray only when
+                                       # series recordings need it
     i18n.load_language()
     reopen = None          # (content, category, dialog) when the player rebuilds itself (language change)
     hidden = start_hidden

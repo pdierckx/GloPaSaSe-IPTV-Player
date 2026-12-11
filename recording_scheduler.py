@@ -138,6 +138,8 @@ class RecordingScheduler:
     def __init__(self, poll_seconds=20):
         self.poll_seconds = poll_seconds
         self.notify = None          # optional callable(title, message); set while a window can show it
+        # optional callable(schedules) -> more one-off schedules (series recording from the guide)
+        self.extra_schedules = None
         self._active = {}           # occurrence key -> recording state (see _start_recording)
         self._handled = set()       # occurrence keys already started (or failed), never retried
         self._lock = threading.Lock()
@@ -176,8 +178,17 @@ class RecordingScheduler:
 
     def check_due(self, now):
         """Start every schedule whose current occurrence is in progress and not yet handled.
-        A recording whose start was missed (app not running) still records the remaining time."""
-        for sched in self.load_schedules():
+        A recording whose start was missed (app not running) still records the remaining time.
+        Extra schedules (series recordings) are skipped while their channel already records:
+        a guide refresh that moves a running episode by a minute must not start it twice."""
+        schedules = self.load_schedules()
+        extra = []
+        if self.extra_schedules:
+            try:
+                extra = self.extra_schedules(schedules)
+            except Exception as e:
+                error_log.error("Series recording error", e)
+        for sched in schedules + extra:
             try:
                 start, end = current_occurrence(sched, now)
                 key = (sched["channel"], start.isoformat())
@@ -185,7 +196,13 @@ class RecordingScheduler:
                 continue
             if start <= now < end and key not in self._handled:
                 self._handled.add(key)
+                if sched.get("series") and self._recording_channel(sched["channel"]):
+                    continue
                 self._start_recording(sched, key, end)
+
+    def _recording_channel(self, channel):
+        with self._lock:
+            return any(rec["sched"].get("channel") == channel for rec in self._active.values())
 
     # ---------- recording ----------
     def _start_recording(self, sched, key, end):

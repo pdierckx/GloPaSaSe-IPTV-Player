@@ -10,6 +10,7 @@ from datetime import datetime, timezone, timedelta
 from recording_scheduler import programme_schedule, covering_schedule, GUIDE_MARGIN_AFTER, GUIDE_MARGIN_BEFORE
 from epg import GUIDE
 from catchup import ARCHIVE
+import series_recordings
 import error_log
 from theme import C
 from i18n import format_date, T
@@ -245,10 +246,15 @@ class EpgMixin:
 
     # ---------- record a programme from the guide ----------
     def programme_recording(self, channel, programme):
-        """The schedule that records this programme (it covers its listed times), or None."""
-        return covering_schedule(self.schedules, channel["name"],
-                                 programme.start.astimezone().replace(tzinfo=None),
-                                 programme.stop.astimezone().replace(tzinfo=None))
+        """The schedule that records this programme (it covers its listed times), or the series
+        recording rule ({channel, title, ...}, marked "rule": True) that records it, or None."""
+        sched = covering_schedule(self.schedules, channel["name"],
+                                  programme.start.astimezone().replace(tzinfo=None),
+                                  programme.stop.astimezone().replace(tzinfo=None))
+        if sched is not None:
+            return sched
+        rule = series_recordings.find_rule(series_recordings.load_rules(), channel["name"], programme.title)
+        return dict(rule, rule=True) if rule else None
 
     def programme_menu(self, event, channel, programme, redraw, archived=False):
         """Pop-up menu at the click: watch an archived programme again (catch-up), watch the
@@ -270,6 +276,15 @@ class EpgMixin:
         if existing is None:
             menu.add_command(label="⏺  " + T("Record \"{title}\" ({times})", title=programme.title, times=times),
                              command=lambda: (self.record_programme(channel, programme), redraw()))
+        if existing is None or (existing.get("title") and not existing.get("rule")):
+            if programme.stop > now:
+                menu.add_command(label="⏺⏺  " + T("Record all episodes of \"{title}\"", title=programme.title),
+                                 command=lambda: (self.record_series(channel, programme), redraw()))
+        if existing is None:
+            pass
+        elif existing.get("rule"):
+            menu.add_command(label="✕  " + T("Stop recording all episodes of \"{title}\"", title=existing["title"]),
+                             command=lambda: (self.stop_series(existing), redraw()))
         elif existing.get("title"):
             menu.add_command(label="✕  " + T("Cancel the recording of \"{title}\"", title=existing["title"]),
                              command=lambda: (self.cancel_schedule(existing), redraw()))
@@ -309,6 +324,27 @@ class EpgMixin:
             message += "\n" + T("Recorded from {before} min before until {after} min after.",
                                  before=GUIDE_MARGIN_BEFORE, after=GUIDE_MARGIN_AFTER)
         self.show_auto_message("Recording scheduled", message, duration_ms=4000)
+
+    def record_series(self, channel, programme):
+        """Record every broadcast of this programme's title on this channel (series_recordings)."""
+        rule = series_recordings.add_rule(channel, programme.title)
+        # a single recording of one of its episodes made earlier is now covered by the rule
+        for sched in [s for s in self.schedules if s.get("channel") == channel["name"] and s.get("title")
+                      and series_recordings.title_key(s["title"]) == series_recordings.title_key(rule["title"])
+                      and not s.get("repeat")]:
+            self.schedules.remove(sched)
+        self.save_schedules()
+        self.refresh_open_schedule_list()
+        count = len(series_recordings.episodes(rule, GUIDE.programmes(channel), datetime.now(timezone.utc)))
+        message = f"⏺⏺ {rule['title']}\n{channel['name']}\n" + T(
+            "Every broadcast is recorded; {count} are in the guide now. New ones are added as the guide lists them.",
+            count=count)
+        self.show_auto_message("Series recording", message, duration_ms=5000)
+
+    def stop_series(self, rule):
+        series_recordings.remove_rule(rule["channel"], rule["title"])
+        self.refresh_open_schedule_list()
+        self.show_auto_message("Series recording", T("No longer recording \"{title}\".", title=rule["title"]))
 
     def cancel_schedule(self, schedule):
         if schedule in self.schedules:

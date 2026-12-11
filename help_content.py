@@ -94,6 +94,9 @@ The start screen shows, under the tiles, the last movies and episodes you stoppe
 ## Recording from the guide
 Click a programme in either guide and choose ⏺ Record. The recording starts 2 minutes before and stops 5 minutes after the listed times, so a programme that starts a little early or ends late is complete. Scheduled programmes are marked ⏺ (or with a red outline in the graph). Click it again to cancel. A programme that is on now records from now on.
 
+## Recording a series
+Click a programme in the guide and choose ⏺⏺ Record all episodes: every broadcast with that title on that channel is recorded, now and in the future, as soon as the guide lists it (the guide looks about 2 to 3 days ahead and is refreshed every 6 hours). Episodes that follow each other become one recording. They are marked ⏺ in the guide, and the scheduler page lists the series as "All episodes" with its next broadcast. To stop, click an episode and choose ✕ Stop recording all episodes, or delete it in the scheduler. Like other scheduled recordings, this only works while the app runs (in the tray is enough).
+
 ## Catch-up TV (watch again)
 About 450 channels (mainly UK, US, NL and BE) keep an archive of the last 1 to 3 days. In the guide of such a channel (📅 EPG) the past programmes are listed above today's, marked ▶. Click one and choose ▶ Watch: it plays like a movie, with pause, 10 s back/forward and the progress bar to jump through it. A programme that is on now can be watched from its start: click it and choose ⏮ Watch from the start. At the end of the programme, playback stops. Which channels have an archive is fetched from the provider once a day.
 

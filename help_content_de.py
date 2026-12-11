@@ -85,6 +85,9 @@ Der Startbildschirm zeigt unter den Kacheln die letzten Filme und Folgen, die du
 ## Aus dem Programmführer aufnehmen
 Klicke in einer der beiden Ansichten auf eine Sendung und wähle ⏺ Aufnehmen. Die Aufnahme beginnt 2 Minuten vor und endet 5 Minuten nach den angegebenen Zeiten, damit eine Sendung, die etwas früher beginnt oder später endet, vollständig ist. Geplante Sendungen sind mit ⏺ markiert (in der Zeitleiste rot umrandet). Klicke erneut, um abzubrechen. Eine laufende Sendung wird ab jetzt aufgenommen.
 
+## Eine Serie aufnehmen
+Klicke im Programmführer eine Sendung an und wähle ⏺⏺ Alle Folgen aufnehmen: Jede Ausstrahlung mit diesem Titel auf diesem Sender wird aufgenommen, jetzt und künftig, sobald der Programmführer sie zeigt (er reicht etwa 2 bis 3 Tage voraus und wird alle 6 Stunden erneuert). Folgen, die direkt aufeinander folgen, werden eine Aufnahme. Sie sind im Programmführer mit ⏺ markiert, und die Planungsseite zeigt die Serie als „Alle Folgen“ mit der nächsten Ausstrahlung. Zum Beenden eine Folge anklicken und ✕ Nicht mehr alle Folgen aufnehmen wählen, oder sie in der Planung löschen. Wie andere geplante Aufnahmen funktioniert das nur, während die App läuft (im Infobereich genügt).
+
 ## Catch-up-TV (nochmal ansehen)
 Etwa 450 Sender (vor allem UK, US, NL und BE) speichern die letzten 1 bis 3 Tage. Im Programmführer eines solchen Senders (📅 EPG) stehen die vergangenen Sendungen über denen von heute, mit ▶ markiert. Klicke eine an und wähle ▶ Ansehen: Sie läuft wie ein Film, mit Pause, 10 s zurück/vor und dem Fortschrittsbalken zum Springen. Eine Sendung, die gerade läuft, kannst du von Anfang an sehen: anklicken und ⏮ Von Anfang an ansehen wählen. Am Ende der Sendung stoppt die Wiedergabe. Welche Sender ein Archiv haben, wird einmal täglich beim Anbieter abgefragt.
 

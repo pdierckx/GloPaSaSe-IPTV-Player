@@ -58,6 +58,42 @@ class SchedulerDueTest(unittest.TestCase):
                                    ("daily", datetime(2026, 12, 5, 21, 15))])
 
 
+    def test_series_schedules_join_and_skip_a_recording_channel(self):
+        now = datetime(2026, 12, 5, 20, 30)
+        started = []
+
+        class Recorder(rs.RecordingScheduler):
+            def load_schedules(self):
+                return [sched(datetime(2026, 12, 5, 20, 0))]                      # BE| VRT 1, running
+
+            def _start_recording(self, sched, key, end):
+                started.append(sched.get("title") or sched["channel"])
+                self._active[key] = {"sched": sched}
+
+        recorder = Recorder()
+        seen = []
+
+        def extra(existing):
+            seen.append(len(existing))
+            return [dict(sched(datetime(2026, 12, 5, 20, 10)), series=True, title="Same channel"),
+                    dict(sched(datetime(2026, 12, 5, 20, 10), channel="BE| VRT 2"), series=True, title="Thuis")]
+
+        recorder.extra_schedules = extra
+        recorder.check_due(now)
+        self.assertEqual(started, ["BE| VRT 1", "Thuis"])     # VRT 1 records already: no second recorder
+        self.assertEqual(seen, [1])
+        recorder.extra_schedules = lambda existing: 1 / 0      # an error is logged, schedules go on
+        import error_log
+        logged = []
+        real = error_log.error
+        error_log.error = lambda *a, **k: logged.append(a)
+        try:
+            recorder.check_due(now)
+        finally:
+            error_log.error = real
+        self.assertEqual(len(logged), 1)
+
+
 class DialogTimesTest(unittest.TestCase):
     def test_next_five_minutes(self):
         self.assertEqual(rs.next_five_minutes(datetime(2026, 12, 5, 14, 38, 30)), datetime(2026, 12, 5, 14, 40))
