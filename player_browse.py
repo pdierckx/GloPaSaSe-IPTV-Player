@@ -450,10 +450,9 @@ class BrowseMixin:
         if mini:
             if label.winfo_manager() != "place":
                 label.pack_forget()
-                tk.Place.place_configure(label, in_=self.main_container, relx=1, rely=1, anchor="se",
-                                         x=-24, y=-24, width=400, height=225)
                 self.playback_overlay.hide()
                 self.channel_banner.hide()
+            self._size_mini_video()
             label.lift()
         else:
             if label.winfo_manager() == "place":
@@ -461,6 +460,19 @@ class BrowseMixin:
             if self._video_area_widget is label and label.winfo_manager() != "pack":
                 label.pack(in_=self.player_frame, fill="both", expand=True)
         self._mini_video = mini
+
+    MINI_VIDEO_SHARE = 0.34                  # of the content area's width (16:9, 480–960 px)
+
+    def _size_mini_video(self, event=None):
+        """Place the mini video at its size for the current window width (again on resizing)."""
+        if not self._mini_video and event is not None:
+            return
+        width = min(960, max(480, int(self.main_container.winfo_width() * self.MINI_VIDEO_SHARE)))
+        tk.Place.place_configure(self.video_label, in_=self.main_container, relx=1, rely=1, anchor="se",
+                                 x=-24, y=-24, width=width, height=width * 9 // 16)
+        if not getattr(self, "_mini_resize_bound", False):
+            self._mini_resize_bound = True
+            self.main_container.bind("<Configure>", self._size_mini_video, add="+")
 
     def _pages_changed(self, restack_only=False):
         """pages.PageHost: a page opened, the last one closed, or the stack changed."""
