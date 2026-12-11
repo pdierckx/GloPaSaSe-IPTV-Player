@@ -107,8 +107,10 @@ class PageHost:
         return page.body
 
     def close_all(self):
+        """Remove every page and question card (Home, another section, fullscreen): no handlers,
+        a page's own close action may itself be what called this."""
         for page in reversed(list(self.pages)):
-            page.body.request_close()
+            page.body.destroy()
         for card in list(self.cards):
             if card.modal:
                 card.destroy()

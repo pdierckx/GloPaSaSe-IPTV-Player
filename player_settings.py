@@ -165,7 +165,7 @@ class SettingsMixin:
         open again (after a language or theme change)."""
         self.reopen_with = (self.current_content_type, self.current_category,
                             "settings_only" if self.settings_only else "settings")
-        self.go_home()
+        self.close_window()
 
     # ====================== SETTINGS ======================
     def open_settings(self):

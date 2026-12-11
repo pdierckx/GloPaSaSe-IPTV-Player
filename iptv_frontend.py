@@ -17,17 +17,21 @@ FAVORITES_FILE = "favorites.json"
 
 
 class IPTVPlayerUI:
-    def __init__(self, root, on_select=None):
+    def __init__(self, root, on_select=None, container=None):
         """on_select(choice) is called with "Live", "Movies", "Series", "Favorites",
-        "Recordings", "Scheduling", "Settings" or "Exit" when a button is clicked."""
+        "Recordings", "Scheduling", "Settings" or "Exit" when a button is clicked.
+        container: build the start screen in this frame of an existing window (the player's,
+        so the app has one window); without it, `root` is set up as a window of its own."""
         self.root = root
+        self.container = container or root
         self.on_select = on_select
         load_language()
         theme.load()
-        self.root.title("GloPaSaSe IPTV-Player")
-        self.root.geometry("1280x720")
-        self.root.configure(bg=C.window)
-        self.root.minsize(1024, 600)
+        if container is None:
+            self.root.title("GloPaSaSe IPTV-Player")
+            self.root.geometry("1280x720")
+            self.root.configure(bg=C.window)
+            self.root.minsize(1024, 600)
         
         # Fonts
         self.font_large = ("Segoe UI", 24, "bold")
@@ -38,7 +42,7 @@ class IPTVPlayerUI:
         self.setup_ui()
         
     def setup_ui(self):
-        main_frame = tk.Frame(self.root, bg=C.window)
+        main_frame = tk.Frame(self.container, bg=C.window)
         main_frame.pack(fill="both", expand=True, padx=30, pady=30)
         
         # === HEADER ===
@@ -386,6 +390,11 @@ class IPTVPlayerUI:
         # Update every second
         self.root.after(1000, self.update_datetime)
     
+    def focus_search(self):
+        """Back on the start screen: clear an old search and put the cursor in the box."""
+        self.clear_search()
+        self.root.after(100, self.search_entry.focus_set)
+
     def _select(self, choice):
         if self.on_select:
             self.on_select(choice)

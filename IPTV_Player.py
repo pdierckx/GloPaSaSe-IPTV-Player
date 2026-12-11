@@ -59,9 +59,73 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
             self.control_window.destroy()
         self.destroy()
 
+    # ====================== START SCREEN (a page of this window) ======================
+    def show_start(self):
+        self.on_start = True
+        self.top_bar.pack_forget()
+        self.main_container.pack_forget()
+        self.start_frame.pack(fill="both", expand=True)
+        self.start_ui.focus_search()
+
+    def _leave_start(self):
+        if not self.on_start:
+            return
+        self.on_start = False
+        self.start_frame.pack_forget()
+        self.top_bar.pack(side="top", fill="x", padx=10, pady=8)
+        self.main_container.pack(fill="both", expand=True, padx=10, pady=5)
+
+    def _start_choice(self, value):
+        """A tile or search result on the start screen (iptv_frontend.IPTVPlayerUI.on_select)."""
+        if value == "Exit":
+            self.close_window()              # like ✕: main() goes to the tray or exits
+        elif isinstance(value, dict):        # {"search": entry}: open the result in its own mode
+            entry = value["search"]
+            self.enter_mode(entry["kind"], "All", open_item=entry)
+        elif value in LAUNCH_OPTIONS:
+            self.enter_mode(*LAUNCH_OPTIONS[value])
+
+    def enter_mode(self, content, category="All", dialog=None, open_item=None):
+        """Show the player in `content` and `category`. dialog: None, "settings" (opened right
+        away), "scheduler" (once the playlist has loaded, since it lists the channels),
+        "recordings", or "settings_only" / "scheduler_only": that page over the player, and
+        closing it returns to the start screen."""
+        self._leave_start()
+        self.settings_only = dialog == "settings_only"
+        self.scheduler_only = dialog == "scheduler_only"
+        self.current_category = category
+        self.open_scheduler_when_loaded = dialog in ("scheduler", "scheduler_only")
+        self.open_item_when_loaded = open_item   # start-screen search result (global_search.py)
+        self.set_content_type(content)
+        if dialog in ("settings", "settings_only"):
+            self.after(300, self.open_settings)
+        if dialog == "recordings":
+            self.show_recordings()
+
     def go_home(self):
-        """Close the player and return to the start screen (see the loop in __main__)."""
-        self.return_home = True
+        """Back to the start screen: stop what plays (its position is kept) and sharing."""
+        self.pages.close_all()
+        if self.is_fullscreen:
+            self.exit_fullscreen()
+        self._cancel_zap()
+        self._close_next_prompt()
+        self._stop_relay()
+        if self.video_active:
+            self.stop_playback()
+        self.playback_overlay.hide()
+        self.channel_banner.hide()
+        if self.control_window and self.control_window.winfo_exists():
+            self.control_window.withdraw()
+            self.control_hidden = True
+        self.open_movie = self.open_series = None
+        self.open_recordings = False
+        self.settings_only = self.scheduler_only = False
+        self.open_scheduler_when_loaded = False
+        self.open_item_when_loaded = None
+        self.show_start()
+
+    def close_window(self):
+        """End this window's mainloop (main() then rebuilds it, goes to the tray or exits)."""
         self.pages.close_all()
         if self.is_fullscreen:
             self.exit_fullscreen()
@@ -195,14 +259,13 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         
 
     # ====================== INIT ======================
-    def __init__(self, initial_content="Live", initial_category="All", open_dialog=None, open_item=None):
-        """open_dialog: None, "settings" (opened right away), "scheduler" (opened once the
-        playlist has loaded, since it lists the channels), or "settings_only" /
-        "scheduler_only": only that window, the player window stays hidden and closing the
-        window returns to the start screen."""
+    def __init__(self, initial_content="Live", initial_category="All", open_dialog=None, open_item=None,
+                 start_screen=False):
+        """The app's one window. start_screen: show the start screen (iptv_frontend.py) as its
+        first page; otherwise open the player in initial_content / initial_category with
+        open_dialog (see enter_mode), as after a language or theme change."""
         super().__init__()
-        self.settings_only = open_dialog == "settings_only"
-        self.scheduler_only = open_dialog == "scheduler_only"
+        self.settings_only = self.scheduler_only = False
         self.initial_content = initial_content
         self.title("GloPaSaSe IPTV-Player")
         self.geometry("2200x1200")
@@ -266,12 +329,16 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         # The playlist for initial_content is loaded by set_content_type() in create_widgets().
         # Auto-loading last_playlist_path here as well raced with it: the slower (larger)
         # file could finish last and replace the channels of the chosen content type.
-        if open_dialog in ("settings", "settings_only"):
-            self.after(300, self.open_settings)
-        if open_dialog == "recordings":
-            self.show_recordings()
-        self.open_scheduler_when_loaded = open_dialog in ("scheduler", "scheduler_only")
-        self.open_item_when_loaded = open_item   # start-screen search result (global_search.py)
+        self.open_scheduler_when_loaded = False
+        self.open_item_when_loaded = None
+        from iptv_frontend import IPTVPlayerUI
+        self.start_frame = tk.Frame(self, bg=C.window)
+        self.start_ui = IPTVPlayerUI(self, on_select=self._start_choice, container=self.start_frame)
+        self.on_start = False
+        if start_screen:
+            self.show_start()
+        else:
+            self.enter_mode(initial_content, initial_category, open_dialog, open_item)
 
         #self.video_label.bind("<Double-Button-1>", self.on_video_double_click)
 
@@ -474,7 +541,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.set_content_type(self.initial_content)
 
 
-# Launcher choice -> (content type, category, dialog to open on start)
+# Start-screen choice -> (content type, category, page to open: see IPTVPlayer.enter_mode)
 LAUNCH_OPTIONS = {
     "Live": ("Live", "All", None),
     "Movies": ("Movies", "All", None),
@@ -484,8 +551,6 @@ LAUNCH_OPTIONS = {
     "Recordings": ("Live", "All", "recordings"),
     "Settings": ("Live", "All", "settings_only"),
 }
-# Launcher choices handled without leaving the start screen
-LAUNCHER_ACTIONS = {}
 
 
 # Closed windows (launcher Tk roots, player CTk apps) are kept referenced here. Background
@@ -494,39 +559,6 @@ LAUNCHER_ACTIONS = {}
 # wrong thread"). With the tray the app keeps running after its windows close, so they are
 # simply never freed (a few hundred KB each).
 _closed_windows = []
-
-
-def run_launcher(controller=None):
-    """Show the start screen from iptv_frontend.py; return the chosen option or None if closed."""
-    from iptv_frontend import IPTVPlayerUI
-
-    choice = {}
-    root = tk.Tk()
-
-    def on_select(value):
-        if isinstance(value, dict):    # {"search": entry}: a search result was chosen
-            choice["value"] = value
-            root.quit()
-            return
-        if value == "Exit":            # no choice -> main() goes to the tray or shuts down
-            root.quit()
-            return
-        if value in LAUNCHER_ACTIONS:
-            LAUNCHER_ACTIONS[value]()
-            return
-        choice["value"] = value
-        root.quit()
-
-    IPTVPlayerUI(root, on_select=on_select)
-    root.protocol("WM_DELETE_WINDOW", root.quit)   # ✕ = Exit (destroying it here broke destroy() below)
-    if controller:
-        controller.watch(root, root.quit)      # tray: Open brings it to the front, Exit closes it
-    root.mainloop()
-    cancel_pending_afters(root)  # stop the clock before destroying
-    root.destroy()
-    release_tk_variables(root)
-    _closed_windows.append(root)
-    return choice.get("value")
 
 
 def load_guide():
@@ -539,7 +571,7 @@ def load_guide():
 
 
 def main(start_hidden=False):
-    """Start screen -> player; the player's Home button returns to the start screen.
+    """One window: the start screen, and the player behind it (Home returns to the start screen).
     The recording scheduler runs throughout. Closing the windows exits the app, or, with
     background mode on (Settings) or when started with --background (start with Windows),
     leaves it running in the tray (background.py) so scheduled recordings still happen;
@@ -587,48 +619,33 @@ def main(start_hidden=False):
                 load_guide()
                 continue
             scheduler.notify = controller.notify if controller.icon else None
-            if reopen:
-                (content, category, dialog), reopen = reopen, None
-            else:
-                choice = run_launcher(controller)
-                if controller.exit_requested:
-                    return
-                if choice is None:
-                    if go_to_tray_or_exit():
-                        hidden = True
-                        continue
-                    return
-                open_item = None
-                if isinstance(choice, dict):    # search result: open it in its own mode
-                    open_item = choice["search"]
-                    content, category, dialog = open_item["kind"], "All", None
-                else:
-                    content, category, dialog = LAUNCH_OPTIONS[choice]
             theme.load()                        # it may have been changed in Settings
-            app = IPTVPlayer(initial_content=content, initial_category=category, open_dialog=dialog,
-                             open_item=open_item)
-            # Show scheduler messages in the player while it is open
+            if reopen:                          # language or theme changed: same mode, Settings open
+                (content, category, dialog), reopen = reopen, None
+                app = IPTVPlayer(initial_content=content, initial_category=category, open_dialog=dialog)
+            else:
+                app = IPTVPlayer(start_screen=True)
+            # Show scheduler messages in the window while it is open
             notify = lambda title, msg, app=app: app.safe_after(0, lambda: app.show_auto_message(title, msg))
             scheduler.notify = updater.notify = notify
-            controller.watch(app, app.go_home)
+            controller.watch(app, app.close_window)
             app.mainloop()
             app._stop_relay()                   # closed with ✕: free the shared address too
             scheduler.notify = updater.notify = None
             _closed_windows.append(app)
+            reopen = app.reopen_with
+            try:
+                app.destroy()                   # (already gone when it was closed with ✕)
+            except tk.TclError:
+                pass
+            release_tk_variables(app)           # after destroy: widgets still use them while closing
             if controller.exit_requested:
-                app.destroy()
-                release_tk_variables(app)
                 return
-            if app.reopen_with:
-                reopen = app.reopen_with
-            elif not app.return_home:
-                release_tk_variables(app)       # window closed with ✕
+            if not reopen:                      # ✕ or Exit on the start screen
                 if go_to_tray_or_exit():
                     hidden = True
                     continue
                 return
-            app.destroy()
-            release_tk_variables(app)           # after destroy: widgets still use them while closing
     finally:
         scheduler.shutdown()
         controller.stop_tray()
