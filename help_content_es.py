@@ -162,6 +162,12 @@ iOS tiene que permitir a VLC usar la red local: en el iPad abre Ajustes → Priv
 - Búfer: cuánto almacena el reproductor (en milisegundos). Menos da menos retraso; súbelo si la imagen se entrecorta. Se recomienda 800.
 - Países en las listas → Elegir países…: qué países, con sus canales, películas y series, aparecen en las listas.
 
+## Audio y subtítulos
+- Idioma de audio preferido (por defecto inglés): suena la pista en ese idioma si el vídeo la tiene; «Como la envía la emisión» deja la elección a la emisión.
+- Subtítulos (por defecto inglés): se muestran los subtítulos en ese idioma si el vídeo los tiene; Desactivados no muestra ninguno.
+- Mostrar subtítulos solo cuando el audio está en otro idioma: sin subtítulos en inglés en una película en inglés, pero sí en una película en otro idioma.
+La mayoría de películas y series indican el idioma de sus pistas; los canales en directo pocas veces. Una pista sin idioma suena como la envía la emisión. La elección se aplica desde el siguiente vídeo; ⋯ Más → Pista de audio y Subtítulos siguen cambiando a mano.
+
 ## Aspecto
 - Botones de la barra inferior: iconos + texto, solo iconos o solo texto.
 - Idioma: English, Deutsch, Español, Nederlands.

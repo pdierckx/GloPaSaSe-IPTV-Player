@@ -171,6 +171,12 @@ iOS has to allow VLC to use the local network: on the iPad open Settings → Pri
 - Buffering: how much the player buffers (in milliseconds). Lower gives less delay; raise it if streams stutter. 800 is recommended.
 - Countries in the playlists → Choose countries…: which countries' channels, movies and series are in the lists.
 
+## Audio and subtitles
+- Preferred audio language (default English): the audio track in that language plays when the video has one; "As the stream sends it" leaves the choice to the stream.
+- Subtitles (default English): subtitles in that language are shown when the video has them; Off shows none.
+- Show subtitles only when the audio is in another language: no English subtitles on an English movie, but still on a film in another language.
+Most movies and series name the language of their tracks; live channels rarely do. A track without a language name plays as the stream sends it. The choice applies from the next video you start; ⋯ More → Audio track and Subtitles still switch by hand.
+
 ## Appearance
 - Bottom bar buttons: icons with text, icons only, or text only.
 - Language: English, Deutsch, Español, Nederlands.

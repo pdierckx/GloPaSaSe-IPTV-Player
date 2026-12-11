@@ -114,6 +114,41 @@ class SettingsMixin:
                                command=lambda name: self.change_language(codes[name])).pack(
             side="left", padx=12, pady=10)
 
+    # ---------- preferred audio and subtitle language (track_prefs.py) ----------
+    def build_track_settings(self, parent):
+        import track_prefs
+        from player_util import load_app_settings
+        prefs = track_prefs.preferences(load_app_settings())
+        section = ctk.CTkFrame(parent)
+        section.pack(fill="x", padx=30, pady=(0, 8))
+        ctk.CTkLabel(section, text=T("Audio and subtitles"),
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 2))
+        grid = ctk.CTkFrame(section, fg_color="transparent")
+        grid.pack(anchor="w", padx=12, pady=2)
+        languages = [(T(name), code) for name, code in track_prefs.LANGUAGES]
+
+        def selector(row, label, key, none_text):
+            names = [none_text] + [name for name, _ in languages]
+            codes = {none_text: ""} | {name: code for name, code in languages}
+            current = next((name for name, code in codes.items() if code == prefs[key]), none_text)
+            ctk.CTkLabel(grid, text=label).grid(row=row, column=0, sticky="w", padx=(0, 12), pady=3)
+            ctk.CTkOptionMenu(grid, values=names, variable=ctk.StringVar(value=current), width=230,
+                              command=lambda name: save_app_setting(key, codes[name])
+                              ).grid(row=row, column=1, sticky="w", pady=3)
+
+        selector(0, T("Preferred audio language:"), "audio_language", T("As the stream sends it"))
+        selector(1, T("Subtitles:"), "subtitle_language", T("Off"))
+        only_var = ctk.BooleanVar(value=bool(prefs["subtitles_only_other"]))
+        ctk.CTkSwitch(section, text=T("Show subtitles only when the audio is in another language"),
+                      variable=only_var, command=lambda: save_app_setting("subtitles_only_other", only_var.get())
+                      ).pack(anchor="w", padx=12, pady=3)
+        ctk.CTkLabel(section, text=T("Used when a movie, episode or channel has tracks in that language "
+                                     "(most movies and series do); otherwise the stream's own choice plays. "
+                                     "Applies from the next video you start. 🔊 Audio track and 📝 Subtitles in "
+                                     "⋯ More still switch tracks by hand."),
+                     text_color=C.text_muted, wraplength=420, justify="left", anchor="w",
+                     font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x", padx=12, pady=(2, 8))
+
     def change_language(self, code):
         """Save the language and rebuild the player in it."""
         if code == i18n.get_language():
@@ -261,6 +296,7 @@ class SettingsMixin:
         self.build_country_settings(settings_win)
         self.build_bottom_bar_settings(settings_win)
         self.build_language_settings(settings_win)
+        self.build_track_settings(settings_win)
         self.build_theme_settings(settings_win)
         self.build_background_settings(settings_win)
 

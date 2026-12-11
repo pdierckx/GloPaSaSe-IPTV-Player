@@ -14,6 +14,8 @@ import vlc
 import io
 import audio_session
 import stream_share
+import track_prefs
+import error_log
 import recording_scheduler
 import pages
 from datetime import datetime
@@ -65,6 +67,9 @@ class PlaybackMixin:
         media = self.vlc_instance.media_new(local or ch["url"])
         buffering_ms = int(self.buffering_var.get() or 800)
         media.add_option(f":network-caching={buffering_ms}")
+        prefs = track_prefs.preferences(load_app_settings())    # Settings → Audio and subtitles
+        for option in track_prefs.media_options(prefs):
+            media.add_option(option)
         if self.share_relay:                # also send it to the iPad / other device (via the relay)
             media.add_option(stream_share.sout_option(self.share_relay.source_port))
             self.share_relay.expect_feed()
@@ -81,6 +86,7 @@ class PlaybackMixin:
                 self.safe_after(delay, self.apply_volume)
         self.stream_resolution = None
         self.safe_after(1000, lambda url=ch["url"]: self._poll_resolution(url))
+        self.safe_after(1000, lambda url=ch["url"]: self._apply_subtitle_rule(url, prefs))
         self._fill_share_window()           # its status line depends on whether video plays
         if reconnect:
             pass                             # the reconnect message stays on screen
@@ -206,6 +212,29 @@ class PlaybackMixin:
             self.stream_resolution = size
             self.update_now_playing_with_epg()
         self.safe_after(1000 if size is None else 5000, lambda: self._poll_resolution(url))
+
+    def _apply_subtitle_rule(self, url, prefs, tries=0, seen=False):
+        """Once the tracks are known: subtitles off when none are wanted, or when they are in
+        the audio's language and Settings says "only when the audio is in another language"
+        (track_prefs.subtitle_rule). Runs once per item, so a track picked by hand stays."""
+        if not self.video_active or self.current_url != url or not self.player or tries > 20:
+            return
+        try:
+            known = self.player.audio_get_track_count() > 0
+        except Exception:
+            known = False
+        if not known or not seen:            # tracks appear; VLC picks the subtitles a moment later
+            self.safe_after(1500 if known else 1000,
+                            lambda: self._apply_subtitle_rule(url, prefs, tries + 1, seen=known))
+            return
+        try:
+            audio = dict(self.player.audio_get_track_description() or []).get(self.player.audio_get_track())
+            spu_id = self.player.video_get_spu()
+            spu = dict(self.player.video_get_spu_description() or []).get(spu_id)
+            if track_prefs.subtitle_rule(prefs, audio, spu_id, spu) == -1:
+                self.player.video_set_spu(-1)
+        except Exception as e:
+            error_log.error("Could not apply the subtitle preference", e)
 
     def clear_logo(self):
         try:
