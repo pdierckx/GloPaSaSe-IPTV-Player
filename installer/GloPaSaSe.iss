@@ -7,7 +7,7 @@
 ; reads at start, and in HKCU\Software\GloPaSaSe\DataFolder (also the default on reinstall). Uninstalling leaves the data folder alone.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.1"
+  #define AppVersion "1.1.0"
 #endif
 #ifndef BuildDir
   #define BuildDir "..\build"
