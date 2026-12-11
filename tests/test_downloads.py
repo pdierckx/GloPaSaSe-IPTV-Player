@@ -156,6 +156,46 @@ class DownloadTest(unittest.TestCase):
         self.assertTrue(self.wait_for(lambda: m.get(self.movie)["status"] == downloads.DONE))
         m.stop()
 
+    def test_only_at_night(self):
+        from datetime import datetime
+        self.assertTrue(downloads.in_night(datetime(2026, 12, 11, 1, 0)))
+        self.assertTrue(downloads.in_night(datetime(2026, 12, 11, 6, 59)))
+        self.assertFalse(downloads.in_night(datetime(2026, 12, 11, 7, 0)))
+        self.assertFalse(downloads.in_night(datetime(2026, 12, 11, 23, 0)))
+        m = self.manager(limit=2)
+        m.night_only = True
+        real = downloads.in_night
+        downloads.in_night = lambda now=None: False          # daytime: waits
+        try:
+            m.start()
+            m.add(self.movie)
+            time.sleep(1)
+            self.assertEqual(Handler.calls, [])
+            self.assertEqual((m.held, m.held_reason), (True, "night"))
+            downloads.in_night = lambda now=None: True       # night: goes
+            self.assertTrue(self.wait_for(lambda: m.get(self.movie)["status"] == downloads.DONE))
+        finally:
+            downloads.in_night = real
+            m.stop()
+
+    def test_delete_a_finished_download(self):
+        m = self.manager()
+        m.start()
+        m.add(self.movie)
+        self.assertTrue(self.wait_for(lambda: m.get(self.movie)["status"] == downloads.DONE))
+        m.stop()
+        path = m.get(self.movie)["path"]
+        import recordings_view
+        real, moved = recordings_view.move_to_recycle_bin, []
+        recordings_view.move_to_recycle_bin = lambda p: (moved.append(p), os.remove(p))
+        try:
+            self.assertTrue(m.delete("movie/7"))
+        finally:
+            recordings_view.move_to_recycle_bin = real
+        self.assertEqual(moved, [path])
+        self.assertIsNone(m.get(self.movie))
+        self.assertFalse(m.delete("movie/7"))
+
     def test_pause_and_cancel(self):
         m = self.manager()
         m.add(self.movie)

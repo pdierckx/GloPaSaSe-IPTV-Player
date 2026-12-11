@@ -134,6 +134,13 @@ Downloads run one at a time in the background, also on the start screen and in t
 ## The Downloads page
 DOWNLOADS on the start screen or ⋯ More → Downloads shows the queue with progress, speed and time left. ⏸ Pause / ▶ Resume and ✕ Cancel work per download; finished downloads have ▶ Play and 🗑 Delete (to the Recycle Bin). 📂 Open folder shows the files in Explorer.
 
+## Download options
+At the top of the Downloads page:
+- Download the next episode automatically: when you finish an episode (watched to the end, or stopped during the end credits), the next one is downloaded, so it is ready to watch.
+- Only download at night: downloads wait until 01:00 and stop at 07:00, then continue the next night.
+- After watching a download: Keep it, Ask (after a downloaded movie or episode ends you are asked whether to delete it; with a next episode, 🗑 Delete and play next), or Delete it automatically (to the Recycle Bin).
+The category Downloaded in Movies and Series lists what is on this PC, newest first, to watch without internet.
+
 ## Good to know
 - An interrupted download (app closed, connection lost, paused) continues where it stopped.
 - If your subscription allows only one connection at a time, a download waits while you watch something from the provider or while a scheduled recording runs, and continues afterwards. Watching a downloaded item does not use the connection.

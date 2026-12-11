@@ -125,6 +125,13 @@ Downloads laufen nacheinander im Hintergrund, auch auf dem Startbildschirm und i
 ## Die Seite Downloads
 DOWNLOADS auf dem Startbildschirm oder ⋯ Mehr → Downloads zeigt die Warteschlange mit Fortschritt, Geschwindigkeit und Restzeit. ⏸ Pause / ▶ Fortsetzen und ✕ Abbrechen gelten pro Download; fertige Downloads haben ▶ Abspielen und 🗑 Löschen (in den Papierkorb). 📂 Ordner öffnen zeigt die Dateien im Explorer.
 
+## Download-Optionen
+Oben auf der Seite Downloads:
+- Die nächste Folge automatisch herunterladen: Wenn du eine Folge zu Ende schaust (bis zum Schluss, oder im Abspann gestoppt), wird die nächste heruntergeladen, damit sie bereitsteht.
+- Nur nachts herunterladen: Downloads warten bis 01:00 und halten um 07:00 an, dann geht es in der nächsten Nacht weiter.
+- Nach dem Ansehen eines Downloads: Behalten, Fragen (nach dem Ende eines heruntergeladenen Films oder einer Folge wirst du gefragt, ob er gelöscht werden soll; mit einer nächsten Folge 🗑 Löschen und weiter) oder automatisch Löschen (in den Papierkorb).
+Die Kategorie Heruntergeladen bei Filme und Serien zeigt, was auf diesem PC ist, das Neueste zuerst, zum Schauen ohne Internet.
+
 ## Gut zu wissen
 - Ein unterbrochener Download (App geschlossen, Verbindung weg, pausiert) macht dort weiter, wo er aufgehört hat.
 - Erlaubt dein Abo nur eine Verbindung gleichzeitig, wartet ein Download, während du etwas vom Anbieter schaust oder eine geplante Aufnahme läuft, und macht danach weiter. Einen heruntergeladenen Titel zu schauen braucht keine Verbindung.

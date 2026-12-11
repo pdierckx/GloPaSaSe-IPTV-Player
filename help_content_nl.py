@@ -125,6 +125,13 @@ Downloads lopen één voor één op de achtergrond, ook op het startscherm en in
 ## De pagina Downloads
 DOWNLOADS op het startscherm of ⋯ Meer → Downloads toont de wachtrij met voortgang, snelheid en resterende tijd. ⏸ Pauze / ▶ Hervatten en ✕ Annuleren werken per download; klare downloads hebben ▶ Afspelen en 🗑 Verwijderen (naar de prullenbak). 📂 Map openen toont de bestanden in Verkenner.
 
+## Downloadopties
+Bovenaan de pagina Downloads:
+- De volgende aflevering automatisch downloaden: als je een aflevering uitkijkt (tot het einde, of gestopt tijdens de aftiteling), wordt de volgende gedownload, zodat ze klaarstaat.
+- Alleen 's nachts downloaden: downloads wachten tot 01:00 en stoppen om 07:00, en gaan de volgende nacht verder.
+- Na het bekijken van een download: Bewaren, Vragen (na het einde van een gedownloade film of aflevering wordt gevraagd of ze weg mag; met een volgende aflevering 🗑 Verwijderen en verder) of automatisch Verwijderen (naar de Prullenbak).
+De categorie Gedownload bij Films en Series toont wat op deze pc staat, het nieuwste eerst, om zonder internet te kijken.
+
 ## Goed om te weten
 - Een onderbroken download (app gesloten, verbinding weg, gepauzeerd) gaat verder waar hij stopte.
 - Laat je abonnement maar één verbinding tegelijk toe, dan wacht een download terwijl je iets van de provider bekijkt of een geplande opname loopt, en gaat daarna verder. Een gedownloade titel bekijken gebruikt de verbinding niet.

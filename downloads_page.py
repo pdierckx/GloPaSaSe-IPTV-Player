@@ -38,6 +38,7 @@ class DownloadsPage:
         self.summary.pack(side="left")
         ctk.CTkButton(top, text="📂 " + T("Open folder"), width=130, fg_color=C.button,
                       hover_color=C.button_hover, text_color=C.text, command=open_folder).pack(side="right")
+        self._build_options(body)
         self.notice = ctk.CTkLabel(body, text="", text_color=C.warn,
                                    anchor="w", justify="left", wraplength=640)
         self.notice.pack(fill="x", padx=20)
@@ -46,6 +47,39 @@ class DownloadsPage:
         self._shown = None              # (key, status) per row: rebuild when this changes
         self.rows = {}
         self.refresh()
+
+    AFTER_WATCHING = {"Keep": "keep", "Ask": "ask", "Delete": "delete"}
+
+    def _build_options(self, body):
+        """The download options (app_settings.json): next episode, only at night, after watching."""
+        from player_util import load_app_settings, save_app_setting
+        settings = load_app_settings()
+        box = ctk.CTkFrame(body, fg_color=C.panel)
+        box.pack(fill="x", padx=20, pady=(2, 6))
+        next_var = ctk.BooleanVar(value=bool(settings.get("downloads_next_episode")))
+        night_var = ctk.BooleanVar(value=bool(settings.get("downloads_night_only")))
+
+        def night_changed():
+            save_app_setting("downloads_night_only", night_var.get())
+            self.manager.night_only = night_var.get()
+            self.manager._wake.set()
+
+        ctk.CTkSwitch(box, text=T("Download the next episode automatically when you finish one"),
+                      variable=next_var,
+                      command=lambda: save_app_setting("downloads_next_episode", next_var.get())
+                      ).pack(anchor="w", padx=12, pady=(8, 3))
+        ctk.CTkSwitch(box, text=T("Only download at night ({start}:00–{end}:00)", start=f"{dl.NIGHT[0]:02d}",
+                                  end=f"{dl.NIGHT[1]:02d}"),
+                      variable=night_var, command=night_changed).pack(anchor="w", padx=12, pady=3)
+        row = ctk.CTkFrame(box, fg_color="transparent")
+        row.pack(anchor="w", padx=12, pady=(3, 8))
+        ctk.CTkLabel(row, text=T("After watching a download:")).pack(side="left", padx=(0, 10))
+        names = {T(name): value for name, value in self.AFTER_WATCHING.items()}
+        current = settings.get("downloads_after_watching", "ask")
+        choice = ctk.StringVar(value=next((n for n, v in names.items() if v == current), T("Ask")))
+        ctk.CTkSegmentedButton(row, values=list(names), variable=choice,
+                               command=lambda name: save_app_setting("downloads_after_watching", names[name])
+                               ).pack(side="left")
 
     # ---------- building ----------
     def refresh(self):
@@ -68,9 +102,15 @@ class DownloadsPage:
         if free is not None:
             summary += " · " + T("{size} free", size=dl.size_text(free))
         self.summary.configure(text=summary)
-        self.notice.configure(text=T("Waiting while you watch or record: your subscription allows one "
-                                     "connection at a time. Downloading continues when you stop.")
-                              if self.manager.held else "")
+        if not self.manager.held:
+            notice = ""
+        elif self.manager.held_reason == "night":
+            notice = T("Downloads wait for the night: they run between {start}:00 and {end}:00.",
+                       start=f"{dl.NIGHT[0]:02d}", end=f"{dl.NIGHT[1]:02d}")
+        else:
+            notice = T("Waiting while you watch or record: your subscription allows one "
+                       "connection at a time. Downloading continues when you stop.")
+        self.notice.configure(text=notice)
         self.body.after(1000, self.refresh)
 
     def _build(self, jobs):
@@ -129,7 +169,8 @@ class DownloadsPage:
                 if size > done:
                     text += " · " + time_left((size - done) / speed)
         elif status == dl.WAITING or (status == dl.QUEUED and self.manager.held):
-            text = T("Waiting for the connection") + (f" · {amount}" if done else "")
+            text = (T("Waiting for the night") if self.manager.held_reason == "night"
+                    else T("Waiting for the connection")) + (f" · {amount}" if done else "")
         elif status == dl.QUEUED:
             text = T("In the queue") + (f" · {amount}" if done else "")
             if job.get("error"):
@@ -163,12 +204,6 @@ class DownloadsPage:
 
     def _delete(self, job):
         def delete():
-            from recordings_view import move_to_recycle_bin
-            try:
-                if os.path.exists(job["path"]):
-                    move_to_recycle_bin(job["path"])
-            except OSError:
-                return
-            self.manager.remove(job["key"], delete_part=False)
+            self.manager.delete(job["key"])
         self.ask(T("Delete download?"), job_title(job) + "\n" + T("The file goes to the Recycle Bin."),
                  T("Delete"), delete)

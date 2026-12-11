@@ -125,6 +125,13 @@ Las descargas se hacen de una en una en segundo plano, también en la pantalla d
 ## La página Descargas
 DESCARGAS en la pantalla de inicio o ⋯ Más → Descargas muestra la cola con progreso, velocidad y tiempo restante. ⏸ Pausa / ▶ Reanudar y ✕ Cancelar funcionan por descarga; las terminadas tienen ▶ Reproducir y 🗑 Eliminar (a la papelera). 📂 Abrir carpeta muestra los archivos en el Explorador.
 
+## Opciones de descarga
+Arriba en la página Descargas:
+- Descargar automáticamente el siguiente episodio: cuando terminas un episodio (hasta el final, o parado en los créditos), se descarga el siguiente para que esté listo.
+- Descargar solo de noche: las descargas esperan hasta la 01:00 y paran a las 07:00; siguen la noche siguiente.
+- Después de ver una descarga: Conservar, Preguntar (al terminar una película o un episodio descargado se te pregunta si borrarlo; con un siguiente episodio, 🗑 Borrar y seguir) o Borrar automáticamente (a la Papelera).
+La categoría Descargado en Películas y Series muestra lo que está en este PC, lo más reciente primero, para verlo sin internet.
+
 ## Conviene saber
 - Una descarga interrumpida (aplicación cerrada, conexión perdida, en pausa) continúa donde se quedó.
 - Si tu suscripción solo permite una conexión a la vez, la descarga espera mientras ves algo del proveedor o mientras se hace una grabación programada, y luego continúa. Ver algo descargado no usa la conexión.

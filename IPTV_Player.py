@@ -619,6 +619,7 @@ def main(start_hidden=False):
     catchup.ARCHIVE.refresh_async()    # which channels keep an archive (daily, in the background)
     downloader = downloads.get()       # downloads continue on the start screen and in the tray
     downloader.hold_checks.append(lambda: bool(scheduler._active))   # a recording uses the connection
+    downloader.night_only = bool(load_app_settings().get("downloads_night_only"))
     if not start_hidden or series_recordings.load_rules():
         load_guide()                   # while the start screen is shown; in the tray only when
                                        # series recordings need it

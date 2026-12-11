@@ -20,6 +20,7 @@ import shutil
 import threading
 import time
 from collections import deque
+from datetime import datetime
 
 import error_log
 from i18n import T
@@ -33,6 +34,7 @@ MIN_FREE = 1 << 30                 # leave 1 GB free on the disk
 RETRY_DELAYS = (5, 15, 30, 60, 120)
 GIVE_UP_AFTER = 8                  # failed attempts in a row without any new data
 SAVE_EVERY = 10                    # s, progress written to downloads.json while downloading
+NIGHT = (1, 7)                     # hours: "only at night" downloads from 01:00 to 07:00
 
 # Status of a job
 QUEUED, DOWNLOADING, WAITING, PAUSED, DONE, FAILED = "queued", "downloading", "waiting", "paused", "done", "failed"
@@ -110,6 +112,12 @@ def content_total(response, have):
     return None
 
 
+def in_night(now=None):
+    """True between NIGHT[0]:00 and NIGHT[1]:00 (local time)."""
+    hour = (now or datetime.now()).hour
+    return NIGHT[0] <= hour < NIGHT[1]
+
+
 def _default_login():
     from playlist_updater import read_provider_login
     return read_provider_login()
@@ -138,7 +146,9 @@ class DownloadManager:
         self._stop = False
         self._thread = None
         self._limit = None
-        self.held = False                        # waiting for the player/recorder to free the connection
+        self.held = False                        # waiting: for the connection, or for the night
+        self.held_reason = ""                    # "connection" or "night"
+        self.night_only = False                  # download only during NIGHT (Downloads page switch)
         self.changes = 0                         # +1 when a download finishes or is removed (marks to redraw)
         self.speed = 0.0                         # bytes/s of the running download
         self._samples = deque(maxlen=20)
@@ -262,6 +272,22 @@ class DownloadManager:
             job["_delete_part"] = delete_part  # the worker deletes it once the file is closed
         self.save()
 
+    def delete(self, key):
+        """Move a finished download's file to the Recycle Bin and take it off the list."""
+        job = self.get(key)
+        if not job:
+            return False
+        try:
+            if os.path.exists(job["path"]):
+                from recordings_view import move_to_recycle_bin
+                move_to_recycle_bin(job["path"])
+        except OSError as e:
+            error_log.error(f"Could not delete the download {job['name']}", e)
+            return False
+        self.remove(key, delete_part=False)
+        self.save()
+        return True
+
     def _delete_part(self, job):
         try:
             os.remove(job["path"] + ".part")
@@ -281,7 +307,12 @@ class DownloadManager:
             self._thread.join(timeout=5)
 
     def must_wait(self):
-        """True while the one allowed connection is used by playback or a recording."""
+        """True while the one allowed connection is used by playback or a recording, or outside
+        the night when downloading only at night (held_reason says which)."""
+        if self.night_only and not in_night():
+            self.held_reason = "night"
+            return True
+        self.held_reason = "connection"
         busy = self.streaming or any(check() for check in self.hold_checks)
         if not busy:
             return False

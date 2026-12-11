@@ -26,7 +26,8 @@ from choice_dialog import ChoiceDialog
 from playback_overlay import clock
 from series_catalog import parse_episode
 from i18n import T
-from player_util import local_hm
+from player_util import local_hm, load_app_settings
+import downloads as dl
 
 
 class PlaybackMixin:
@@ -444,9 +445,12 @@ class PlaybackMixin:
             position, length = self.player.get_time(), self.player.get_length()
         except Exception:
             return
-        if position and position > 0 and self.history.update(ch["url"], ch["name"], position, length,
-                                                              self._history_extra(ch)):
+        entry = position and position > 0 and self.history.update(ch["url"], ch["name"], position, length,
+                                                                    self._history_extra(ch))
+        if entry:
             self.history.save()
+            if entry.get("finished"):            # stopped during the end credits: watched
+                self._download_next(ch)
 
     def _history_extra(self, ch):
         """Poster and series title of a movie/episode, for the start screen's Continue watching row."""
@@ -492,14 +496,56 @@ class PlaybackMixin:
         if following is not None:            # offered on the start screen if not played now
             self.history.set_up_next(following["url"], following["name"], self._history_extra(following))
             self.history.save()
+            self._download_next(ch)
+        # a download that was just watched: keep it, delete it, or ask (Downloads page setting)
+        job = self.downloads.get(ch) if self._local_source else None
+        after = load_app_settings().get("downloads_after_watching", "ask") if job else "keep"
         if following is None:
             self.stop_playback()             # back to the movie or series page
+            if after == "delete":
+                self._delete_watched(job)
+            elif after == "ask":
+                ChoiceDialog(self, T("Delete the download?"),
+                             T("You watched \"{title}\". Delete the copy on this PC ({size})?",
+                               title=self.episode_title(ch) if job.get("series") else job["title"],
+                               size=dl.size_text(job.get("size") or 0)) + "\n" + T("The file goes to the Recycle Bin."),
+                             [("🗑 " + T("Delete"), lambda: self._delete_watched(job)), (T("Keep"), lambda: None)])
             return
+        play_next = lambda: self.play_vod(following, self.history.resume_position(following["url"]))
+        buttons = [("▶ " + T("Play now"), play_next)]
+        if after == "ask":
+            buttons.append(("🗑 " + T("Delete and play next"), lambda: (play_next(), self._delete_watched(job))))
+        buttons.append(("✕ " + T("Stop"), self.stop_playback))
+        if after == "delete":
+            self._delete_watched(job)
         self._next_prompt = ChoiceDialog(
-            self, T("Next episode"), self.episode_title(following),
-            [("▶ " + T("Play now"), lambda: self.play_vod(following, self.history.resume_position(following["url"]))),
-             ("✕ " + T("Stop"), self.stop_playback)],
+            self, T("Next episode"), self.episode_title(following), buttons,
             on_cancel=self.stop_playback, countdown=10, countdown_text=T("Starts in {seconds} s"))
+
+    def _delete_watched(self, job):
+        """Delete a watched download once VLC has let go of the file (it is still open now)."""
+        def delete(attempt=0):
+            if self.video_active and self._local_source and self.current_channel \
+                    and self.downloads.get(self.current_channel) is job:
+                return                       # played again meanwhile
+            if self.downloads.delete(job["key"]):
+                self.show_auto_message("Downloads", T("Deleted the watched download:\n{title}", title=job["title"]),
+                                       duration_ms=3000)
+                self.on_marks_changed()
+            elif attempt < 5:
+                self.after(2000, lambda: delete(attempt + 1))
+        self.after(1500, delete)
+
+    def _download_next(self, ch):
+        """Downloads page option: queue the episode after `ch` when `ch` was watched."""
+        if not load_app_settings().get("downloads_next_episode"):
+            return
+        following = self.next_episode(ch)
+        if following is None or self.downloads.get(following):
+            return
+        if self.downloads.add(following):
+            self.show_auto_message("Downloads", T("Downloading the next episode:\n{title}",
+                                                  title=self.episode_title(following)), duration_ms=3000)
 
     def next_episode(self, ch):
         """The episode after `ch` in the open series (next season too), or None."""

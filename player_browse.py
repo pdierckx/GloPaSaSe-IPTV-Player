@@ -17,6 +17,8 @@ from watch_history import item_key
 from downloads_page import DownloadsPage
 
 MY_LIST = "My list"          # category of saved movies/series (Live keeps "Favorites")
+DOWNLOADED = "Downloaded"    # category of downloaded movies/episodes (downloads.py): watch offline
+SPECIAL = ("All", "Favorites", MY_LIST, DOWNLOADED)
 
 
 class BrowseMixin:
@@ -226,8 +228,8 @@ class BrowseMixin:
     def on_marks_changed(self):
         """My list or a watched mark changed: update the list rows and the posters, keeping
         an open movie/series page open (it updates itself)."""
-        if self.current_category == MY_LIST and self.open_movie is None and self.open_series is None \
-                and not self.video_active:
+        if self.current_category in (MY_LIST, DOWNLOADED) and self.open_movie is None \
+                and self.open_series is None and not self.video_active:
             self.filter_channels()           # an item may have left the list
             return
         self._fill_list_rows()
@@ -276,7 +278,9 @@ class BrowseMixin:
         saved = "Favorites" if self.current_content_type == "Live" else MY_LIST
         if self.current_category in ("Favorites", MY_LIST):
             self.current_category = saved
-        self.groups = ["All", saved] + groups
+        if self.current_category == DOWNLOADED and self.current_content_type == "Live":
+            self.current_category = "All"
+        self.groups = ["All", saved] + ([DOWNLOADED] if self.current_content_type != "Live" else []) + groups
         self.refresh_category_buttons()
         self.filter_channels()
         if getattr(self, "open_scheduler_when_loaded", False) and self.channels:
@@ -369,7 +373,7 @@ class BrowseMixin:
         """Fill the Categories list and highlight the current category."""
         self.category_list.delete(0, tk.END)
         for group in self.groups:
-            self.category_list.insert(tk.END, T(group) if group in ("All", "Favorites", MY_LIST) else group)
+            self.category_list.insert(tk.END, T(group) if group in SPECIAL else group)
         if self.current_category in self.groups:
             index = self.groups.index(self.current_category)
             self.category_list.selection_set(index)
@@ -394,6 +398,9 @@ class BrowseMixin:
             on_list = lambda ch: self.my_list.has_series(parse_episode(ch)[0])
         elif cat == MY_LIST:
             on_list = lambda ch: ch in self.my_list
+        elif cat == DOWNLOADED:
+            done = self.downloads.done_keys()
+            on_list = lambda ch: item_key(ch) in done
 
         for ch in self.channels:
             if not self.channel_matches_content_type(ch):
@@ -402,7 +409,7 @@ class BrowseMixin:
                 continue
             if on_list is not None and not on_list(ch):
                 continue
-            if cat not in ("All", "Favorites", MY_LIST) and ch["group"] != cat:
+            if cat not in SPECIAL and ch["group"] != cat:
                 continue
             if term and term not in ch["name"].lower():
                 continue
@@ -410,6 +417,9 @@ class BrowseMixin:
             self.filtered_channels.append(ch)
         if cat == MY_LIST and mode == "Movies":
             self.filtered_channels.sort(key=self.my_list.order)          # last added first
+        elif cat == DOWNLOADED:                                           # last downloaded first
+            added = {job["key"]: job.get("added", 0) for job in self.downloads.jobs}
+            self.filtered_channels.sort(key=lambda ch: -added.get(item_key(ch), 0))
         if mode == "Series":
             # One row per series (265k episodes -> ~9k series); the series page lists the episodes
             self.list_items = self._series_groups()
