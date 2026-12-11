@@ -61,3 +61,7 @@ Backups/
 # Parental lock: PIN hash and locked categories (parental_lock.py)
 parental_lock.json
 parental_lock.json.tmp
+
+# Channel management: hidden categories and channels (channel_prefs.py)
+channel_prefs.json
+channel_prefs.json.tmp

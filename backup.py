@@ -32,10 +32,14 @@ FILES = {
     "app_settings.json": ("Settings", len),
     "filter_settings.json": ("Countries", lambda d: len(d.get("countries") or [])),
     "parental_lock.json": ("Parental lock", lambda d: sum(len(v) for v in (d.get("locked") or {}).values())),
+    "channel_prefs.json": ("Hidden categories and channels",
+                           lambda d: sum(len(v) for v in (d.get("hidden_categories") or {}).values())
+                           + len(d.get("hidden_channels") or [])),
 }
 TYPES = {"favorites.json": dict, "my_list.json": dict, "watch_history.json": dict,
          "schedules.json": list, "series_recordings.json": list, "app_settings.json": dict,
-         "filter_settings.json": dict, "parental_lock.json": dict}
+         "filter_settings.json": dict, "parental_lock.json": dict,
+         "channel_prefs.json": dict}
 
 
 def _strip_urls(items):

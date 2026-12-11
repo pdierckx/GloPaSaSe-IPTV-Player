@@ -17,6 +17,8 @@ from watch_history import item_key
 from downloads_page import DownloadsPage
 from parental_lock import LOCK
 from radio import LIVE_KINDS, channel_is_radio
+import channel_prefs
+from channel_prefs import PREFS
 from pages import Card
 
 MY_LIST = "My list"          # category of saved movies/series (Live keeps "Favorites")
@@ -32,13 +34,16 @@ class BrowseMixin:
         if os.path.exists("favorites.json"):
             try:
                 with open("favorites.json", "r", encoding="utf-8") as f:
-                    self.favorites = set(json.load(f).get("favorites", []))
-            except:
-                self.favorites = set()
+                    self.favorite_order = channel_prefs.clean_order(json.load(f).get("favorites", []))
+            except (OSError, ValueError, AttributeError):
+                self.favorite_order = []
+        else:
+            self.favorite_order = []
+        self.favorites = set(self.favorite_order)   # for `in`; favorite_order is the Favorites order
 
     def save_favorites(self):
         with open("favorites.json", "w", encoding="utf-8") as f:
-            json.dump({"favorites": list(self.favorites)}, f)
+            json.dump({"favorites": self.favorite_order}, f, ensure_ascii=False)
 
     def set_content_type(self, content_type):
         if getattr(self, "pages", None):
@@ -170,11 +175,14 @@ class BrowseMixin:
                                    else T("Removed from my list: {name}", name=item["name"]), duration_ms=2500)
             self.on_marks_changed()
             return
-        name = ch["name"]
-        if name in self.favorites:
-            self.favorites.remove(name)
-        else:
-            self.favorites.add(name)
+        self.set_favorite(ch["name"], ch["name"] not in self.favorites)
+
+    def set_favorite(self, name, on):
+        if on and name not in self.favorites:
+            self.favorite_order.append(name)
+        elif not on and name in self.favorites:
+            self.favorite_order.remove(name)
+        self.favorites = set(self.favorite_order)
         self.save_favorites()
         self.filter_channels()
 
@@ -252,6 +260,8 @@ class BrowseMixin:
         """Channel-list row: ⭐ favourite / on My list, ✓ watched, ◐ started, then the name."""
         mode = self.current_content_type
         if mode in LIVE_KINDS or item.get("recording"):
+            if self.current_category == "Favorites" and item["name"] in self._fav_numbers:
+                return f"{self._fav_numbers[item['name']]:>3}   {item['name']}"
             return ("⭐ " if item["name"] in self.favorites else "") + item["name"]
         star = "⭐ " if item in self.my_list else ""
         if item.get("is_series"):
@@ -285,7 +295,8 @@ class BrowseMixin:
 
     def update_channel_list_and_filter(self):
         content_channels = [ch for ch in self.channels if self.channel_matches_content_type(ch)]
-        groups = sorted(set(ch["group"] for ch in content_channels))
+        groups = sorted(set(ch["group"] for ch in content_channels
+                            if not PREFS.category_hidden(self.current_content_type, ch["group"])))
         # Live has Favorites (channel names); Movies and Series have My list (my_list.py)
         live = self.current_content_type in LIVE_KINDS
         saved = "Favorites" if live else MY_LIST
@@ -293,6 +304,8 @@ class BrowseMixin:
             self.current_category = saved
         if self.current_category == DOWNLOADED and live:
             self.current_category = "All"
+        if self.current_category not in SPECIAL and self.current_category not in groups:
+            self.current_category = "All"    # a hidden (or vanished) category
         self.groups = ["All", saved] + ([DOWNLOADED] if not live else []) + groups
         self.refresh_category_buttons()
         self.filter_channels()
@@ -432,6 +445,67 @@ class BrowseMixin:
         self.current_category = category
         self.filter_channels()
 
+    # ---------- channel management (channel_prefs.py) ----------
+    def channel_list_menu(self, event):
+        """Right-click in the channel list (Live / Radio): favourite, its order, hide."""
+        if self.current_content_type not in LIVE_KINDS:
+            return
+        index = self.channel_list.nearest(event.y)
+        if not 0 <= index < len(self.list_items):
+            return
+        self.channel_list.selection_clear(0, tk.END)
+        self.channel_list.selection_set(index)
+        ch = self.list_items[index]
+        name, group = ch["name"], ch.get("group", "")
+        menu = tk.Menu(self, tearoff=0)
+        if name in self.favorites:
+            if self.current_category == "Favorites":
+                for label, step in ((T("Move up"), -1), (T("Move down"), 1), (T("Move to the top"), None)):
+                    menu.add_command(label=label, command=lambda s=step: self.move_favorite(name, s))
+                menu.add_separator()
+            menu.add_command(label="☆ " + T("Remove from favorites"), command=lambda: self.set_favorite(name, False))
+        else:
+            menu.add_command(label="⭐ " + T("Add to favorites"), command=lambda: self.set_favorite(name, True))
+        menu.add_separator()
+        menu.add_command(label="🚫 " + T("Hide this channel"), command=lambda: self.hide_channel(name))
+        if group:
+            menu.add_command(label="🚫 " + T("Hide the category \"{name}\"", name=group),
+                             command=lambda: self.hide_category(group))
+        menu.tk_popup(event.x_root, event.y_root)
+
+    def category_list_menu(self, event):
+        index = self.category_list.nearest(event.y)
+        if not 0 <= index < len(self.groups) or self.groups[index] in SPECIAL:
+            return
+        group = self.groups[index]
+        menu = tk.Menu(self, tearoff=0)
+        menu.add_command(label="🚫 " + T("Hide the category \"{name}\"", name=group),
+                         command=lambda: self.hide_category(group))
+        menu.tk_popup(event.x_root, event.y_root)
+
+    def move_favorite(self, name, step):
+        visible = set(self._fav_numbers)     # only this content type's favourites change places
+        self.favorite_order = channel_prefs.move_among(self.favorite_order, name, step, visible)
+        self.save_favorites()
+        self.filter_channels()
+        for i, item in enumerate(self.list_items):
+            if item["name"] == name:
+                self.channel_list.selection_set(i)
+                self.channel_list.see(i)
+                break
+
+    def hide_channel(self, name):
+        PREFS.set_channel_hidden(name)
+        self.filter_channels()
+        self.show_auto_message(T("Hidden"), T("\"{name}\" is hidden. Settings → Channel management shows it again.",
+                                              name=name), duration_ms=3500)
+
+    def hide_category(self, group):
+        PREFS.set_category_hidden(self.current_content_type, group)
+        self.update_channel_list_and_filter()
+        self.show_auto_message(T("Hidden"), T("\"{name}\" is hidden. Settings → Channel management shows it again.",
+                                              name=group), duration_ms=3500)
+
     # ---------- parental lock (parental_lock.py) ----------
     def ask_pin(self, on_ok, on_cancel=None, text=None):
         """Ask the parental-lock PIN; on_ok runs after a correct one (then everything is
@@ -515,6 +589,8 @@ class BrowseMixin:
                 continue
             if cat == "Favorites" and ch["name"] not in self.favorites:
                 continue
+            if cat != "Favorites" and PREFS.is_hidden(mode, ch):
+                continue                     # channel management: hidden category or channel
             if on_list is not None and not on_list(ch):
                 continue
             if cat not in SPECIAL and ch["group"] != cat:
@@ -525,6 +601,15 @@ class BrowseMixin:
                 continue
 
             self.filtered_channels.append(ch)
+        self._fav_numbers = {}
+        if mode in LIVE_KINDS:               # favourites: their own order, numbered (number keys)
+            position = {name: i for i, name in enumerate(self.favorite_order)}
+            names = sorted({ch["name"] for ch in self.channels
+                            if ch["name"] in position and self.channel_matches_content_type(ch)},
+                           key=position.get)
+            self._fav_numbers = {name: i + 1 for i, name in enumerate(names)}
+            if cat == "Favorites":
+                self.filtered_channels.sort(key=lambda ch: position.get(ch["name"], 0))
         if cat == MY_LIST and mode == "Movies":
             self.filtered_channels.sort(key=self.my_list.order)          # last added first
         elif cat == DOWNLOADED:                                           # last downloaded first

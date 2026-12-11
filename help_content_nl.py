@@ -38,6 +38,14 @@ Zap je snel, dan start de zender pas als je even niet drukt. Een balk linksboven
 ## Radio
 📻 Radio (een tegel op het startscherm en een knop bovenaan) toont de radiozenders van je afspeellijst per categorie, zoals Live; Live toont dan alleen tv-zenders. Zappen, favorieten, opnemen, de gids en de afstandsbediening werken hetzelfde. De meeste zenders sturen alleen geluid: het videovlak toont dan het logo en de naam van de zender. Een zender telt als radio als de provider hem als radio markeert, zijn categorienaam RADIO bevat of zijn naam RADIO, FM of QMUSIC bevat.
 
+## Zenderbeheer
+Klik met rechts op een zender in Live of Radio, of op een categorie, voor deze keuzes. Verborgen items verdwijnen uit de lijsten, uit Alle en bij het zappen; zoeken vindt ze nog wel.
+- Deze zender verbergen, of zijn hele categorie.
+- Aan je favorieten toevoegen of eruit verwijderen.
+- In Favorieten: een favoriet omhoog, omlaag of bovenaan zetten. De nummers ervoor zijn hun plaats.
+- Typ het nummer van een favoriet (1, 2, 12…) om ernaar te schakelen, zoals met een tv-afstandsbediening.
+- Instellingen → Zenderbeheer → Verborgen items tonen… toont alles wat verborgen is, met Weer tonen.
+
 ## Als een stream wegvalt
 Valt een livestream weg, dan maakt de speler zelf opnieuw verbinding: na 2, 4, 8, 15 en 30 seconden, daarna elke 30 seconden, met een aftelling in de balk en de onderste balk. Zodra het beeld terug is verschijnt "✓ Weer verbonden". Een andere zender kiezen of Stop breekt het af.
 

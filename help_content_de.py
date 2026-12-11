@@ -38,6 +38,14 @@ Wenn du schnell umschaltest, startet der Sender erst, wenn du kurz nicht drücks
 ## Radio
 📻 Radio (eine Kachel auf dem Startbildschirm und eine Schaltfläche oben) listet die Radiosender deiner Wiedergabeliste nach Kategorien, wie Live; Live zeigt dann nur Fernsehsender. Zappen, Favoriten, Aufnehmen, der Programmführer und die Fernbedienung funktionieren gleich. Die meisten Sender senden nur Ton: Der Videobereich zeigt dann Logo und Namen des Senders. Ein Sender gilt als Radio, wenn der Anbieter ihn als Radio kennzeichnet, sein Kategoriename RADIO enthält oder sein Name RADIO, FM oder QMUSIC enthält.
 
+## Senderverwaltung
+Ein Rechtsklick auf einen Sender in Live oder Radio oder auf eine Kategorie bietet diese Möglichkeiten. Ausgeblendetes verschwindet aus den Listen, aus Alle und beim Zappen; die Suche findet es weiterhin.
+- Diesen Sender oder seine ganze Kategorie ausblenden.
+- Zu den Favoriten hinzufügen oder daraus entfernen.
+- In Favoriten: einen Favoriten nach oben, nach unten oder ganz nach oben schieben. Die Nummern davor sind ihr Platz.
+- Die Nummer eines Favoriten eintippen (1, 2, 12…) schaltet zu ihm, wie bei einer TV-Fernbedienung.
+- Einstellungen → Senderverwaltung → Ausgeblendete anzeigen… listet alles Ausgeblendete, mit Wieder anzeigen.
+
 ## Wenn ein Stream abbricht
 Bricht ein Live-Stream ab, verbindet der Player sich selbst neu: nach 2, 4, 8, 15 und 30 Sekunden, danach alle 30 Sekunden, mit einem Countdown im Banner und in der unteren Leiste. Sobald das Bild zurück ist, erscheint „✓ Wieder verbunden“. Ein anderer Sender oder Stopp bricht das ab.
 

@@ -325,9 +325,11 @@ class ShareMixin:
         """Live favourites in playlist order (cached until the list or the favourites change)."""
         if self.current_content_type not in LIVE_KINDS:
             return []
-        key = (id(self.channels), len(self.channels), frozenset(self.favorites))
+        key = (id(self.channels), len(self.channels), tuple(self.favorite_order), self.current_content_type)
         if self._remote_favs[0] != key:
-            self._remote_favs = (key, [ch for ch in self.channels if ch["name"] in self.favorites])
+            position = {name: i for i, name in enumerate(self.favorite_order)}
+            favs = [ch for ch in self.channels if ch["name"] in position and self.channel_matches_content_type(ch)]
+            self._remote_favs = (key, sorted(favs, key=lambda ch: position[ch["name"]]))
         return [ch["name"] for ch in self._remote_favs[1] if not LOCK.is_locked(ch, "Live")]
 
     def _remote_state(self):

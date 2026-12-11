@@ -300,6 +300,8 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.current_channel = None
         self.logo_cache = {}
         self.favorites = set()
+        self.favorite_order = []             # favorites.json order: Favorites list and its numbers
+        self._fav_numbers = {}
         self.schedules = []
         self.groups = ["All", "Favorites"]
         self.current_category = initial_category
@@ -433,12 +435,14 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         cat_frame.pack(side="left", fill="y", padx=(0, 8))
         self.category_list = self.create_list_panel(cat_frame, "📂 " + T("Categories"), width=24)
         self.category_list.bind("<<ListboxSelect>>", self.on_category_selected)
+        self.category_list.bind("<Button-3>", self.category_list_menu)
 
         ch_frame = ctk.CTkFrame(channels_area, fg_color="transparent")
         ch_frame.pack(side="left", fill="both", expand=True)
         self.channel_list = self.create_list_panel(ch_frame, list_title(self.current_content_type), width=34)
         self.channel_list.bind("<Double-Button-1>", lambda e: self.play_selected())
         self.channel_list.bind("<<ListboxSelect>>", self.on_channel_selected)
+        self.channel_list.bind("<Button-3>", self.channel_list_menu)
         # Live: Page Up/Down and Ctrl+↑/↓ zap instead of moving through the list (other modes keep that)
         for key, step in (("<Next>", 1), ("<Prior>", -1), ("<Control-Down>", 1), ("<Control-Up>", -1)):
             self.channel_list.bind(key, lambda e, step=step: self.zap(step) and "break")

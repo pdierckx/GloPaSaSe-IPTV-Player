@@ -47,6 +47,14 @@ When you zap quickly, the channel only starts once you stop pressing for a momen
 ## Radio
 📻 Radio (a tile on the start screen and a button in the top bar) lists the radio stations of your playlist, by category, like Live; Live then shows only TV channels. Zapping, favourites, recording, the guide and the remote work the same. Most stations send only sound: the video area then shows the station's logo and name. A station counts as radio when the provider marks it as radio, its category name contains RADIO, or its name contains RADIO, FM or QMUSIC.
 
+## Channel management
+Right-click a channel in Live or Radio, or a category, for these choices. Hidden items leave the lists, All and zapping; the search still finds them.
+- Hide this channel, or hide its whole category.
+- Add to or remove from your favorites.
+- In Favorites: move a favourite up, down or to the top. The numbers before them are their place.
+- Type a favourite's number (1, 2, 12…) to switch to it, like on a TV remote.
+- Settings → Channel management → Show hidden items… lists everything hidden, with Show again.
+
 ## When a stream stops
 If a live stream drops, the player reconnects by itself: it tries again after 2, 4, 8, 15 and 30 seconds, then every 30 seconds, with a countdown in the banner and the bottom bar. "✓ Reconnected" shows once the picture is back. Choosing another channel or Stop cancels it.
 

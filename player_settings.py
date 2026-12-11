@@ -25,6 +25,8 @@ from help_page import HelpPage
 import update_check
 import backup
 import parental_lock
+import channel_prefs
+from channel_prefs import PREFS
 from parental_lock import LOCK
 
 
@@ -155,6 +157,72 @@ class SettingsMixin:
                                      "⋯ More still switch tracks by hand."),
                      text_color=C.text_muted, wraplength=420, justify="left", anchor="w",
                      font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x", padx=12, pady=(2, 8))
+
+    # ---------- channel management (channel_prefs.py) ----------
+    def build_channel_settings(self, parent):
+        section = ctk.CTkFrame(parent)
+        section.pack(fill="x", padx=30, pady=(0, 8))
+        ctk.CTkLabel(section, text=T("Channel management"),
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 2))
+        ctk.CTkLabel(section, text=T("Right-click a channel or category to hide it, or a favourite to move it. "
+                                     "Typing a number switches to that favourite."),
+                     text_color=C.text_muted, wraplength=420, justify="left", anchor="w",
+                     font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x", padx=12)
+        row = ctk.CTkFrame(section, fg_color="transparent")
+        row.pack(anchor="w", padx=12, pady=(6, 10))
+        count = ctk.CTkLabel(row, text="")
+
+        def refresh():
+            if count.winfo_exists():
+                count.configure(text=T("Hidden: {count}", count=PREFS.hidden_count))
+        ctk.CTkButton(row, text=T("Show hidden items…"), width=170,
+                      command=lambda: self.open_hidden_items(refresh)).pack(side="left")
+        count.pack(side="left", padx=12)
+        refresh()
+
+    def open_hidden_items(self, on_change=None):
+        win = self.pages.open(scroll=True)
+        win.help_topic = "settings"
+        win.title("🚫 " + T("Hidden categories and channels"))
+        body = ctk.CTkFrame(win, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=15, pady=10)
+
+        def changed():
+            if self.current_content_type:
+                self.update_channel_list_and_filter()
+            if on_change:
+                on_change()
+            fill()
+
+        def fill():
+            if not body.winfo_exists():
+                return
+            for child in body.winfo_children():
+                child.destroy()
+            rows = [(T("Category"), kind, group) for kind in channel_prefs.KINDS
+                    for group in sorted(PREFS.hidden_categories[kind])]
+            rows += [(T("Channel"), None, name) for name in sorted(PREFS.hidden_channels)]
+            if not rows:
+                ctk.CTkLabel(body, text=T("Nothing is hidden."), text_color=C.text_muted).pack(anchor="w", pady=8)
+                return
+            for kind_text, kind, name in rows:
+                line = ctk.CTkFrame(body, fg_color=C.panel_alt)
+                line.pack(fill="x", pady=2)
+                where = f"{kind_text} · {T(kind)}" if kind else kind_text
+                ctk.CTkLabel(line, text=where, width=170, anchor="w", text_color=C.text_muted).pack(side="left", padx=8)
+                ctk.CTkLabel(line, text=name, anchor="w").pack(side="left", padx=4, fill="x", expand=True)
+
+                def show_again(kind=kind, name=name):
+                    if kind:
+                        PREFS.set_category_hidden(kind, name, False)
+                    else:
+                        PREFS.set_channel_hidden(name, False)
+                    changed()
+                ctk.CTkButton(line, text=T("Show again"), width=110, height=28, command=show_again,
+                              fg_color=C.button, hover_color=C.button_hover, text_color=C.text
+                              ).pack(side="right", padx=6, pady=4)
+
+        fill()
 
     # ---------- parental lock (parental_lock.py) ----------
     def build_parental_settings(self, parent):
@@ -376,6 +444,7 @@ class SettingsMixin:
         try:
             backup.restore(saved)
             LOCK.reload()                    # a restored parental lock applies at once
+            PREFS.reload()
         except OSError as e:
             error_log.error("Backup could not be restored", e)
             self.show_auto_message(T("Backup"), T("The backup could not be restored ({error}).",
@@ -675,6 +744,7 @@ class SettingsMixin:
         self.build_track_settings(settings_win)
         self.build_theme_settings(settings_win)
         self.build_background_settings(settings_win)
+        self.build_channel_settings(settings_win)
         self.build_parental_settings(settings_win)
         self.build_backup_settings(settings_win)
         self.build_update_settings(settings_win)

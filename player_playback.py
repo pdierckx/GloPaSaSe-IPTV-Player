@@ -847,6 +847,43 @@ class PlaybackMixin:
             self.playback_overlay.hide()
             self.toggle_fullscreen()
 
+    # ---------- favourite numbers (channel management) ----------
+    NUMBER_DELAY = 1300                      # ms after the last digit
+
+    def number_key(self, digit):
+        """Typing 1, 2, 3…: the favourite with that number (its place in Favorites), like a TV."""
+        focus = self.focus_get()
+        if (isinstance(focus, (tk.Entry, tk.Text)) or self.current_content_type not in LIVE_KINDS
+                or self.on_start or not self._fav_numbers):
+            return
+        typed = (getattr(self, "_number_typed", "") + digit).lstrip("0")[:3]
+        if not typed:
+            return
+        self._number_typed = typed
+        if getattr(self, "_number_job", None):
+            self.after_cancel(self._number_job)
+        by_number = {n: name for name, n in self._fav_numbers.items()}
+        name = by_number.get(int(typed))
+        self.channel_banner.show(f"⭐ {typed}", name or "…", hint=T("Type a favourite's number"),
+                                 hide_after=self.NUMBER_DELAY + 1500)
+        delay = 0 if int(typed) * 10 > len(by_number) else self.NUMBER_DELAY    # no longer number possible
+        self._number_job = self.safe_after(delay, self._number_done)
+        return "break"
+
+    def _number_done(self):
+        typed, self._number_typed, self._number_job = getattr(self, "_number_typed", ""), "", None
+        by_number = {n: name for name, n in self._fav_numbers.items()}
+        name = by_number.get(int(typed)) if typed else None
+        if not name:
+            self.channel_banner.show(f"⭐ {typed}", T("No favourite with this number"), hide_after=2500)
+            return
+        channel = next((ch for ch in self.channels if ch["name"] == name and self.channel_matches_content_type(ch)),
+                       None)
+        if channel:
+            self._cancel_zap()
+            self._select_in_list(channel)
+            self._play_channel(channel)
+
     # ---------- zapping live channels ----------
     def zap_key(self, step):
         """Page Up/Down or Ctrl+↑/↓ (step ±1), or Backspace (0 = previous channel), from the player window."""
@@ -941,6 +978,9 @@ class PlaybackMixin:
         self.bind("<Control-Down>", lambda e: self.zap_key(1))     # keyboards without Page Up/Down
         self.bind("<Control-Up>", lambda e: self.zap_key(-1))      # (plain ↑/↓ stay volume)
         self.bind("<BackSpace>", lambda e: self.zap_key(0))
+        for digit in "0123456789":           # a favourite by its number (Live / Radio)
+            self.bind(f"<KeyPress-{digit}>", lambda e, d=digit: self.number_key(d))
+            self.bind(f"<KeyPress-KP_{digit}>", lambda e, d=digit: self.number_key(d))
         self.bind("<space>", lambda e: self.toggle_pause())
         self.bind("<F1>", lambda e: self.show_help())
         self.bind("<Left>", lambda e: self.seek_relative(-10))
