@@ -141,9 +141,9 @@ class IPTVPlayerUI:
             # Row 1: content
             [
                 (T("LIVE"), "📡", C.tile_accents[0], self.show_live),
-                (T("RADIO"), "📻", C.tile_accents[7], self.show_radio),
                 (T("MOVIES"), "🎥", C.tile_accents[1], self.show_movies),
                 (T("SERIES"), "📺", C.tile_accents[2], self.show_series),
+                (T("RADIO"), "📻", C.tile_accents[7], self.show_radio),
             ],
             # Row 2: personal
             [
