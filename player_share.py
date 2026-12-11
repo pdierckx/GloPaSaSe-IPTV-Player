@@ -1,13 +1,17 @@
 """Share to iPad / device: the share window and the stream_share relay.
 
 Mixin of IPTVPlayer: methods use the player's attributes through self."""
+import queue
 import time
 import customtkinter as ctk
 import vlc
 import error_log
+import remote_control
 import stream_share
+from epg import GUIDE
 from theme import C
 from i18n import T
+from player_util import load_app_settings, save_app_setting, local_hm
 
 
 FEED_LOST_AFTER = 8          # s without VLC's feed while video plays and a device watches → restart
@@ -64,24 +68,26 @@ class ShareMixin:
                                                      font=ctk.CTkFont(size=12))
             self._share_devices_label.pack(pady=(0, 8))
             self._update_share_devices()
-            qr = stream_share.qr_image(stream_share.vlc_link(url))
+            remote_url = self._remote_url()
+            codes = [(stream_share.vlc_link(url), T("Scan with the iPad camera to open the stream in VLC"))]
+            if remote_url:
+                codes.append((remote_url, T("Scan to open the remote control in Safari")))
+            images = [(stream_share.qr_image(link, size=170), caption) for link, caption in codes]
+            qr = all(image for image, _ in images)
             if qr:
-                self._share_qr = ctk.CTkImage(light_image=qr, dark_image=qr, size=qr.size)
-                ctk.CTkLabel(win, text="", image=self._share_qr).pack(pady=(4, 2))
-                ctk.CTkLabel(win, text=T("Scan with the iPad camera to open the stream in VLC"),
-                             text_color=C.text_muted, font=ctk.CTkFont(size=12)).pack()
-            row = ctk.CTkFrame(win, fg_color="transparent")
-            row.pack(pady=(12, 6))
-            entry = ctk.CTkEntry(row, width=330, font=ctk.CTkFont(size=15, weight="bold"), justify="center")
-            entry.insert(0, url)
-            entry.configure(state="readonly")
-            entry.pack(side="left", padx=(0, 8))
-
-            def copy():
-                self.clipboard_clear()
-                self.clipboard_append(url)
-            ctk.CTkButton(row, text="📋 " + T("Copy"), width=90, fg_color=C.button,
-                          hover_color=C.button_hover, text_color=C.text, command=copy).pack(side="left")
+                row = ctk.CTkFrame(win, fg_color="transparent")
+                row.pack(pady=(4, 2))
+                self._share_qr = []
+                for image, caption in images:
+                    column = ctk.CTkFrame(row, fg_color="transparent")
+                    column.pack(side="left", padx=14)
+                    self._share_qr.append(ctk.CTkImage(light_image=image, dark_image=image, size=image.size))
+                    ctk.CTkLabel(column, text="", image=self._share_qr[-1]).pack()
+                    ctk.CTkLabel(column, text=caption, text_color=C.text_muted, font=ctk.CTkFont(size=12),
+                                 wraplength=200).pack()
+            self._address_row(win, T("Stream"), url)
+            if remote_url:
+                self._address_row(win, T("Remote"), remote_url)
             open_it = (T("Scan the QR code, or in VLC tap Network → Open Network Stream and enter the address above.")
                        if qr else T("In VLC tap Network → Open Network Stream and enter the address above."))
             steps = "\n".join((
@@ -90,7 +96,8 @@ class ShareMixin:
                 "3. " + open_it,
                 "4. " + T("Change channels here as you like: the address stays the same and the iPad "
                           "continues with the new channel after a short pause."),
-            ))
+            ) + (("5. " + T("Remote control: open the second address in Safari on the iPad to pause, "
+                            "seek or change channel on this PC (the iPad follows)."),) if remote_url else ()))
             ctk.CTkLabel(win, text=steps, justify="left", anchor="w", wraplength=500).pack(
                 fill="x", padx=30, pady=(10, 6))
             ctk.CTkLabel(win, text=T("The first time, Windows may ask whether Python may accept network "
@@ -105,6 +112,21 @@ class ShareMixin:
         win.update_idletasks()
         scaling = ctk.ScalingTracker.get_window_scaling(win)
         win.geometry(f"560x{int(win.winfo_reqheight() / scaling) + 10}")
+
+    def _address_row(self, win, caption, url):
+        row = ctk.CTkFrame(win, fg_color="transparent")
+        row.pack(pady=(8, 0))
+        ctk.CTkLabel(row, text=caption, width=70, anchor="e", text_color=C.text_muted).pack(side="left", padx=(0, 8))
+        entry = ctk.CTkEntry(row, width=330, font=ctk.CTkFont(size=14, weight="bold"), justify="center")
+        entry.insert(0, url)
+        entry.configure(state="readonly")
+        entry.pack(side="left", padx=(0, 8))
+
+        def copy():
+            self.clipboard_clear()
+            self.clipboard_append(url)
+        ctk.CTkButton(row, text="📋 " + T("Copy"), width=80, fg_color=C.button,
+                      hover_color=C.button_hover, text_color=C.text, command=copy).pack(side="left")
 
     def _update_share_devices(self):
         """'N devices watching' in the share window, refreshed every 2 s while it is open."""
@@ -130,6 +152,7 @@ class ShareMixin:
             return
         self.share_relay = relay
         self._share_repaired = 0
+        self._start_remote()
         self._after_share_change()
         self.safe_after(2000, lambda: self._watch_share_feed(relay))
 
@@ -165,6 +188,9 @@ class ShareMixin:
         if self.share_relay:
             self.share_relay.stop()
             self.share_relay = None
+        if self.remote:
+            self.remote.stop()
+            self.remote = None
 
     def _after_share_change(self):
         """Play the current video again so the change takes effect (VLC sets the output up when it
@@ -179,3 +205,98 @@ class ShareMixin:
         label = "📱  " + T("Share to iPad / device") + ("  ✓" if self.share_relay else "")
         self.more_menu.entryconfigure(self.more_menu.index("end"), label=label)
         self._fill_share_window()
+
+    # ---------- remote control page (remote_control.py), runs while sharing ----------
+    def _start_remote(self):
+        key = load_app_settings().get("remote_key")
+        if not isinstance(key, str) or len(key) < 8:
+            key = remote_control.new_key()   # kept, so a bookmark on the iPad keeps working
+            save_app_setting("remote_key", key)
+        server = remote_control.start_server(key)
+        if server is None:
+            error_log.error(f"Remote control: no free port in {remote_control.PORTS[0]}–{remote_control.PORTS[-1]}")
+            return
+        self.remote = server
+        self._remote_ip = stream_share.local_ip()
+        self._remote_favs = (None, [])
+        self._remote_tick(server)
+
+    def _remote_url(self):
+        if not self.remote:
+            return None
+        return f"http://{self._remote_ip}:{self.remote.port}/{self.remote.key}"
+
+    def _remote_tick(self, server):
+        """Every 0.4 s while the page is served: run what the page asked, then publish the state."""
+        if server is not self.remote:
+            return
+        for _ in range(20):
+            try:
+                action, value = server.commands.get_nowait()
+            except queue.Empty:
+                break
+            try:
+                self._remote_command(action, value)
+            except Exception as e:
+                error_log.error(f"Remote control: {action} failed", e)
+        try:
+            server.state = self._remote_state()
+        except Exception as e:
+            error_log.error("Remote control: state failed", e)
+        self.safe_after(400, lambda: self._remote_tick(server))
+
+    def _remote_command(self, action, value):
+        player, active = self.player, self.video_active and self.player
+        if action == "toggle" and active:
+            self.toggle_pause()
+        elif action == "seek" and active and player.is_seekable():
+            self.seek_relative(value)
+        elif action == "seek_to" and active and player.is_seekable() and player.get_length() > 0:
+            player.set_time(int(value * player.get_length()))
+        elif action == "volume":
+            self.current_volume = value
+            if player:
+                player.audio_set_volume(value)
+            label = getattr(self, "volume_label", None)
+            if label is not None and label.winfo_exists():
+                label.configure(text=T("Volume: {volume}%", volume=value))
+        elif action == "zap":
+            self.zap(value)
+        elif action == "back":
+            self.zap_back()
+        elif action == "channel" and self.current_content_type == "Live":
+            channel = next((ch for ch in self.channels if ch["name"] == value), None)
+            if channel:
+                self._cancel_zap()
+                self._select_in_list(channel)
+                self._play_channel(channel)
+
+    def _remote_favourites(self):
+        """Live favourites in playlist order (cached until the list or the favourites change)."""
+        if self.current_content_type != "Live":
+            return []
+        key = (id(self.channels), len(self.channels), frozenset(self.favorites))
+        if self._remote_favs[0] != key:
+            self._remote_favs = (key, [ch["name"] for ch in self.channels if ch["name"] in self.favorites])
+        return self._remote_favs[1]
+
+    def _remote_state(self):
+        channel = self.current_channel if self.video_active and self.player else None
+        state = {"kind": "none", "volume": self.current_volume, "favourites": self._remote_favourites(),
+                 "watch": stream_share.vlc_link(f"http://{self._remote_ip}:{self.share_relay.port}{stream_share.PATH}")
+                 if self.share_relay else None}
+        if channel is None:
+            return state
+        player = self.player
+        live = self.is_live(channel)
+        state.update(kind="live" if live else "vod", title=channel["name"], subtitle="",
+                     playing=bool(player.is_playing()), paused=player.get_state() == vlc.State.Paused,
+                     zap=live and self.current_content_type == "Live")
+        if live:
+            if GUIDE.state == "ready":
+                now, _ = GUIDE.now_next(channel)
+                if now:
+                    state["subtitle"] = f"{local_hm(now.start)}–{local_hm(now.stop)}  {now.title}"
+        else:
+            state.update(position=max(0, player.get_time()), length=max(0, player.get_length()))
+        return state

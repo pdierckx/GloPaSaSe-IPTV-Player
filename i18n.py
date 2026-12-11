@@ -411,6 +411,30 @@ TEXTS = {
         "Teilen ist an: Es beginnt mit dem nächsten Video, das Sie abspielen.",
         "Compartir está activado: empieza con el próximo vídeo que reproduzcas.",
         "Delen staat aan: het begint met de volgende video die je afspeelt."),
+    # ---- remote control page (remote_control.py)
+    "Remote control": ("Fernbedienung", "Mando a distancia", "Afstandsbediening"),
+    "Nothing playing": ("Es läuft nichts", "No se reproduce nada", "Er speelt niets"),
+    "Paused": ("Pausiert", "En pausa", "Gepauzeerd"),
+    "Watch on this device in VLC": ("Auf diesem Gerät in VLC ansehen", "Ver en este dispositivo en VLC",
+                                    "Op dit toestel bekijken in VLC"),
+    "Sound on the PC": ("Ton am PC", "Sonido en el PC", "Geluid op de pc"),
+    "Mute": ("Stumm", "Silenciar", "Dempen"),
+    "Unmute": ("Ton an", "Activar sonido", "Geluid aan"),
+    "Previous channel": ("Vorheriger Sender", "Canal anterior", "Vorige zender"),
+    "No connection with the PC": ("Keine Verbindung zum PC", "Sin conexión con el PC", "Geen verbinding met de pc"),
+    "Stream": ("Stream", "Stream", "Stream"),
+    "Remote": ("Fernbedienung", "Mando", "Afstandsbediening"),
+    "Scan to open the remote control in Safari": (
+        "Scannen, um die Fernbedienung in Safari zu öffnen",
+        "Escanea para abrir el mando a distancia en Safari",
+        "Scan om de afstandsbediening in Safari te openen"),
+    "Remote control: open the second address in Safari on the iPad to pause, seek or change channel on this PC (the iPad follows).": (
+        "Fernbedienung: Öffnen Sie die zweite Adresse in Safari auf dem iPad, um an diesem PC zu pausieren, "
+        "zu spulen oder den Sender zu wechseln (das iPad folgt).",
+        "Mando a distancia: abre la segunda dirección en Safari en el iPad para pausar, avanzar o cambiar "
+        "de canal en este PC (el iPad lo sigue).",
+        "Afstandsbediening: open het tweede adres in Safari op de iPad om op deze pc te pauzeren, te spoelen "
+        "of van zender te wisselen (de iPad volgt)."),
     "Scan with the iPad camera to open the stream in VLC": (
         "Mit der iPad-Kamera scannen, um den Stream in VLC zu öffnen",
         "Escanea con la cámara del iPad para abrir la emisión en VLC",

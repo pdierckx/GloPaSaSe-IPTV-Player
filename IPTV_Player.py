@@ -394,6 +394,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self._series_groups_key = self._series_groups_cache = None
         self.last_played_url = None      # marks the episode played last on the series page
         self.share_relay = None          # stream_share.Relay while the video is shared with a device
+        self.remote = None               # remote_control.RemoteServer (the iPad's remote page) while sharing
         self.share_window = None
         self._ended_url = None           # VOD whose end was handled (next episode offered)
         self._next_prompt = None         # the next-episode countdown window
