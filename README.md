@@ -11,7 +11,7 @@ offers.
 ## Download
 
 Windows setups are published as releases of
-this repository: see [the latest release](https://github.com/pdierckx/GloPaSaSe-releases/releases/latest).
+[pdierckx/GloPaSaSe-releases](https://github.com/pdierckx/GloPaSaSe-releases/releases/latest).
 The setup installs for your user only (no administrator rights) and asks where to keep your
 data. Installed copies check for new versions themselves (Settings → Updates).
 
@@ -71,3 +71,56 @@ in its standard folder. The setup warns when VLC is missing.
   problem.
 - The playlists your provider sends contain your login in every stream address (that is how
   Xtream Codes works); the player never shows or logs them.
+
+## Running from source
+
+Requires 64-bit Python 3 (developed and tested with 3.14) and 64-bit VLC.
+
+```powershell
+pip install -r requirements.txt
+python IPTV_Player.py
+```
+
+Run it from the folder that holds the data files: playlists, guide copies and settings are
+read from the current folder. Enter your provider login in Settings → Provider login; the
+playlists for the countries you choose are then downloaded and split into `Live.m3u`,
+`Movies.m3u` and `Series.m3u`, and refreshed automatically.
+
+`python IPTV_Player.py --background` starts straight into the tray.
+
+## Tests
+
+```powershell
+python -m unittest
+```
+
+The tests cover the fiddly pure logic (playlist parsing, guide matching, schedules, downloads,
+the remote control, backups, the parental lock and more). They run in about a second, use
+temporary folders and need no network.
+
+## Building the Windows program
+
+```powershell
+pip install pyinstaller
+winget install JRSoftware.InnoSetup
+python build_exe.py
+```
+
+This builds `build\dist\GloPaSaSe\GloPaSaSe.exe` and the setup
+`build\GloPaSaSe-Setup-<version>.exe`. `python publish_release.py` publishes that setup as a
+release of the public releases repository, which installed copies check for updates.
+
+## Project layout
+
+| Part | Files |
+|---|---|
+| Main window | `IPTV_Player.py`, built from mixins: `player_playback.py`, `player_browse.py`, `player_epg.py`, `player_scheduler.py`, `player_settings.py`, `player_share.py` |
+| Start screen | `iptv_frontend.py` |
+| Playlists and search | `playlist_updater.py`, `m3u.py`, `global_search.py`, `radio.py`, `series_catalog.py` |
+| Programme guide and catch-up | `epg.py`, `catchup.py` |
+| Recording and downloads | `recording_scheduler.py`, `series_recordings.py`, `downloads.py`, `recordings_view.py` |
+| Sharing and remote | `stream_share.py`, `remote_control.py` |
+| Settings and state | `track_prefs.py`, `channel_prefs.py`, `parental_lock.py`, `backup.py`, `watch_history.py`, `my_list.py`, `provider_login.py` |
+| Interface | `pages.py`, `theme.py`, `i18n.py`, `help_content*.py`, `poster_grid.py`, `movie_view.py`, `series_view.py` |
+
+`CLAUDE.md` describes the architecture in detail.
