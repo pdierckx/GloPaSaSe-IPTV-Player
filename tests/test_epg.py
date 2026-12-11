@@ -85,7 +85,9 @@ class GuideTest(unittest.TestCase):
         cls.tmp.cleanup()
 
     def match(self, name, tvg_id=""):
-        return self.guide.match({"name": name, "tvg_id": tvg_id})
+        """The matched channel's id in its own guide (without the source number)."""
+        found = self.guide.match({"name": name, "tvg_id": tvg_id})
+        return found.split(":", 1)[1] if found else None
 
     def test_loaded(self):
         self.assertEqual(self.guide.state, "ready", self.guide.error)
@@ -118,6 +120,55 @@ class GuideTest(unittest.TestCase):
     def test_no_data_filler_is_dropped(self):
         titles = [p.title for p in self.guide.programmes({"name": "CNN International"})]
         self.assertEqual(titles, ["CNN Newsroom"])
+
+
+
+class TwoGuidesTest(unittest.TestCase):
+    """The provider's guide (an extra source, matched by tvg-id) combined with the online one."""
+
+    def setUp(self):
+        now = self.now = datetime.now(timezone.utc).replace(microsecond=0)
+        hour = timedelta(hours=1)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.cwd = os.getcwd()
+        os.chdir(self.tmp.name)
+        self.provider = os.path.join(self.tmp.name, "provider.xml")
+        with open(self.provider, "w", encoding="utf-8") as f:
+            f.write(xmltv({"VRT1.be": ["VRT 1"], "Sporza.be": ["Sporza"]},
+                          [("VRT1.be", now - hour, now + hour, "Provider Journaal"),
+                           ("Sporza.be", now - hour, now + hour, "Football")]))
+        self.online = os.path.join(self.tmp.name, "online.xml")
+        with open(self.online, "w", encoding="utf-8") as f:
+            f.write(xmltv({"vrt1.be": ["BE| VRT 1"], "een.be": ["BE| Een"]},
+                          [("vrt1.be", now - hour, now + hour, "Online Journaal"),
+                           ("een.be", now - hour, now + hour, "Thuis")]))
+
+    def tearDown(self):
+        os.chdir(self.cwd)
+        self.tmp.cleanup()
+
+    def title(self, guide, name, tvg_id=""):
+        current, _ = guide.now_next({"name": name, "tvg_id": tvg_id}, self.now)
+        return current.title if current else None
+
+    def test_both_guides_are_used(self):
+        guide = epg.EpgGuide(extra_sources=lambda: [self.provider])
+        guide._load(self.online)
+        self.assertEqual(self.title(guide, "BE| Sporza HD", "Sporza.be"), "Football")   # provider only
+        self.assertEqual(self.title(guide, "BE| Een HD"), "Thuis")                        # online only
+        # same id in both: the provider's guide wins a tvg-id match
+        self.assertEqual(self.title(guide, "BE| VRT 1 HD", "vrt1.BE"), "Provider Journaal")
+
+    def test_a_failing_source_is_skipped(self):
+        guide = epg.EpgGuide(extra_sources=lambda: [os.path.join(self.tmp.name, "missing.xml")])
+        guide._load(self.online)
+        self.assertEqual(guide.state, "ready")
+        self.assertEqual(self.title(guide, "BE| Een"), "Thuis")
+
+    def test_no_provider_login(self):
+        guide = epg.EpgGuide(extra_sources=lambda: [])
+        guide._load(self.provider)
+        self.assertEqual(self.title(guide, "x", "Sporza.be"), "Football")
 
 
 if __name__ == "__main__":

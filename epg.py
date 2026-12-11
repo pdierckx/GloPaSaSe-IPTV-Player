@@ -1,12 +1,16 @@
 """Programme guide (XMLTV / EPG) shared by all player windows.
 
-The guide is downloaded from the internet (EPG_URL) so it is always current. The file
-is large (~650 MB of XML, 1.3M programmes; ~100 MB as .gz), so the compressed version
-is downloaded and stream-parsed at the same time in a background thread, keeping only
-a time window around "now". It is re-downloaded every REFRESH_EVERY while the app runs;
-the previous guide stays available until a refresh has finished.
+Two guides are combined: the provider's own (xmltv.php of the Xtream login, ~25 s; its
+channel ids are the tvg-id of the playlist entries that have one) and the online guide
+(EPG_URL or the file/address chosen in Settings: ~650 MB of XML, 1.3M programmes; ~100 MB
+as .gz). Each is downloaded and stream-parsed at the same time in a background thread,
+keeping only a time window around "now"; the provider's comes first, so the guide is usable
+sooner, and each finished source is published at once. Both are re-downloaded every
+REFRESH_EVERY while the app runs; the previous guide stays available until a refresh has
+finished. A failing source is logged and skipped.
 Playlist channels rarely carry a usable tvg-id, so they are matched to EPG channels
-by tvg-id first and otherwise by a normalised "COUNTRY| Name" key.
+by tvg-id first (the provider's guide wins) and otherwise by a normalised "COUNTRY| Name"
+key over both guides (the channel with the most programmes wins a shared key).
 """
 import error_log
 import gzip
@@ -72,6 +76,17 @@ def parse_xmltv_time(value):
         return None
 
 
+def provider_sources():
+    """The provider's guide address (built from the login; never stored or logged), or []."""
+    try:
+        from playlist_updater import read_provider_login
+        host, user, password = read_provider_login()
+    except Exception:
+        return []
+    from urllib.parse import urlencode
+    return [f"{host}/xmltv.php?" + urlencode({"username": user, "password": password})]
+
+
 def download_candidates(url):
     """For an http(s) .xml URL try the much smaller .xml.gz first, then the URL itself."""
     if url.lower().startswith(("http://", "https://")) and url.lower().endswith(".xml"):
@@ -81,7 +96,9 @@ def download_candidates(url):
 
 # ---------------------------------------------------------------- the guide
 class EpgGuide:
-    def __init__(self):
+    def __init__(self, extra_sources=None):
+        """extra_sources() -> guides loaded before the main source (the provider's)."""
+        self.extra_sources = extra_sources or (lambda: [])
         self.loading = False
         self.error = None
         self.source = None
@@ -153,65 +170,89 @@ class EpgGuide:
         return buffered, origin
 
     def _load(self, source):
+        """Load the extra sources (the provider's guide), then `source`; publish after each."""
+        now = datetime.now(timezone.utc)
+        parts, errors = [], []
         try:
-            now = datetime.now(timezone.utc)
-            keep_from = now - timedelta(hours=PAST_HOURS)
-            keep_until = now + timedelta(days=FUTURE_DAYS)
-            names = {}                                   # epg id -> [display names]
-            programmes = defaultdict(list)
-            stream, origin = self._open(source)
-            try:
-                context = iterparse(stream, events=("start", "end"))
-                _, root = next(context)
-                for event, el in context:
-                    if event != "end":
-                        continue
-                    if el.tag == "programme":
-                        cid = (el.get("channel") or "").strip()
-                        title = (el.findtext("title") or "").strip()
-                        if cid and title and title != "No Data":
-                            start = parse_xmltv_time(el.get("start"))
-                            stop = parse_xmltv_time(el.get("stop"))
-                            if start and stop and stop > keep_from and start < keep_until:
-                                desc = (el.findtext("desc") or "").strip()
-                                if desc.startswith("http"):
-                                    desc = ""
-                                programmes[cid].append(Programme(start.astimezone(timezone.utc),
-                                                                 stop.astimezone(timezone.utc),
-                                                                 title, desc[:MAX_DESC]))
-                        root.clear()                     # free parsed elements as we go
-                    elif el.tag == "channel":
-                        names[el.get("id")] = [d.text or "" for d in el.findall("display-name")]
-                        root.clear()
-            finally:
-                stream.close()
-            if not programmes:
-                raise ValueError("the EPG contained no programmes")
-
-            for plist in programmes.values():
-                plist.sort(key=lambda p: p.start)
-            by_key, by_country, by_name = {}, defaultdict(list), {}
-            # Index only channels that have programmes; the fullest channel wins a shared key
-            for cid in sorted(programmes, key=lambda c: len(programmes[c])):
-                for display in names.get(cid, []) or [cid]:
-                    country, norm = channel_key(display)
-                    if not norm:
-                        continue
-                    by_key[(country, norm)] = cid
-                    by_country[country].append((norm, cid))
-                    by_name[norm] = cid
-            with self._lock:
-                self._programmes = dict(programmes)
-                self._ids_lower = {cid.lower(): cid for cid in programmes}
-                self._by_key, self._by_country, self._by_name = by_key, by_country, by_name
-                self._match_cache = {}
-                self.loaded_at = now
-                self.error = None
-        except Exception as e:
-            self.error = str(e)
-            error_log.error(f"EPG load failed: {e}" + (" (keeping the previous guide)" if self._programmes else ""))
+            for number, src in enumerate(list(self.extra_sources()) + [source]):
+                try:
+                    names, programmes = self._parse(src, now)
+                except Exception as e:
+                    errors.append(error_log.redact(e))
+                    error_log.error("EPG load failed: " + error_log.redact(e)
+                                    + (" (keeping the previous guide)" if self._programmes else ""))
+                    continue
+                parts.append((number, names, programmes))
+                self._publish(parts, now)
+            if not parts:
+                self.error = "; ".join(errors) or "no guide"
         finally:
             self.loading = False
+
+    def _parse(self, source, now):
+        """({epg id: [display names]}, {epg id: [Programme]}) of one XMLTV source."""
+        keep_from = now - timedelta(hours=PAST_HOURS)
+        keep_until = now + timedelta(days=FUTURE_DAYS)
+        names = {}                                   # epg id -> [display names]
+        programmes = defaultdict(list)
+        stream, origin = self._open(source)
+        try:
+            context = iterparse(stream, events=("start", "end"))
+            _, root = next(context)
+            for event, el in context:
+                if event != "end":
+                    continue
+                if el.tag == "programme":
+                    cid = (el.get("channel") or "").strip()
+                    title = (el.findtext("title") or "").strip()
+                    if cid and title and title != "No Data":
+                        start = parse_xmltv_time(el.get("start"))
+                        stop = parse_xmltv_time(el.get("stop"))
+                        if start and stop and stop > keep_from and start < keep_until:
+                            desc = (el.findtext("desc") or "").strip()
+                            if desc.startswith("http"):
+                                desc = ""
+                            programmes[cid].append(Programme(start.astimezone(timezone.utc),
+                                                             stop.astimezone(timezone.utc),
+                                                             title, desc[:MAX_DESC]))
+                    root.clear()                     # free parsed elements as we go
+                elif el.tag == "channel":
+                    names[el.get("id")] = [d.text or "" for d in el.findall("display-name")]
+                    root.clear()
+        finally:
+            stream.close()
+        if not programmes:
+            raise ValueError("the EPG contained no programmes")
+        for plist in programmes.values():
+            plist.sort(key=lambda p: p.start)
+        return names, programmes
+
+    def _publish(self, parts, now):
+        """Index the parsed sources together; ids get the source number ('0:BBC1.uk')."""
+        merged, ids_lower, names = {}, {}, {}
+        for number, part_names, programmes in reversed(parts):      # the first source wins an id
+            for cid, plist in programmes.items():
+                key = f"{number}:{cid}"
+                merged[key] = plist
+                ids_lower[cid.lower()] = key
+                names[key] = part_names.get(cid) or [cid]
+        by_key, by_country, by_name = {}, defaultdict(list), {}
+        # Index only channels that have programmes; the fullest channel wins a shared key
+        for key in sorted(merged, key=lambda c: len(merged[c])):
+            for display in names[key]:
+                country, norm = channel_key(display)
+                if not norm:
+                    continue
+                by_key[(country, norm)] = key
+                by_country[country].append((norm, key))
+                by_name[norm] = key
+        with self._lock:
+            self._programmes = merged
+            self._ids_lower = ids_lower
+            self._by_key, self._by_country, self._by_name = by_key, by_country, by_name
+            self._match_cache = {}
+            self.loaded_at = now
+            self.error = None
 
     # ---------- lookups ----------
     def match(self, channel):
@@ -260,4 +301,4 @@ class EpgGuide:
         return [p for p in self.programmes(channel) if p.stop > now]
 
 
-GUIDE = EpgGuide()   # one guide for the whole app (start screen and every player window)
+GUIDE = EpgGuide(extra_sources=provider_sources)   # one guide for the whole app

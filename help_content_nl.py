@@ -6,7 +6,7 @@ GloPaSaSe IPTV-Player speelt de livezenders, films en series van je IPTV-abonnem
 
 ## De eerste keer
 - Open Instellingen (rechtsboven op het startscherm) en klik op Providerlogin… Vul de server, gebruikersnaam en het wachtwoord van je provider in, of de M3U-link die je kreeg. De login wordt versleuteld bewaard in Windows Referentiebeheer, alleen voor jouw Windows-account.
-- Klik op Landen kiezen… en vink de landen aan waarvan je de zenders, films en series wilt. Toepassen maakt de afspeellijsten; dat duurt ongeveer 5 minuten en je kunt de app ondertussen gewoon gebruiken.
+- Klik op Landen kiezen… en vind de landen aan waarvan je de zenders, films en series wilt. Toepassen maakt de afspeellijsten; dat duurt ongeveer 5 minuten en je kunt de app ondertussen gewoon gebruiken.
 - Daarna werken de lijsten zichzelf bij: livezenders elke week, films en series elke dag.
 
 ## Het startscherm
@@ -83,7 +83,7 @@ Aan het einde van een aflevering biedt een aftelling van 10 seconden de volgende
 Klik in een van beide gidsen op een programma en kies ⏺ Opnemen. De opname begint 2 minuten voor en stopt 5 minuten na de vermelde tijden, zodat een programma dat iets vroeger begint of later eindigt volledig is. Geplande programma's krijgen ⏺ (of een rode rand in de tijdlijn). Klik er nog eens op om te annuleren. Een programma dat nu bezig is, wordt vanaf nu opgenomen.
 
 ## Over de gidsgegevens
-De gids wordt bij het starten van internet gehaald en elke 6 uur vernieuwd. Hij dekt maar een deel van de zenders (ongeveer één op acht); zenders zonder gegevens tonen geen programma's. In Instellingen kun je een ander bestand of adres opgeven.
+De gids combineert twee bronnen: de eigen gids van je provider en een online gids. Beide worden bij het starten gehaald en elke 6 uur vernieuwd. Samen dekken ze de gewone tv-zenders van de meeste landen; betaal-evenementen, 24/7-filmlussen en radio hebben meestal geen gegevens en tonen dus geen programma's. In Instellingen kun je een ander online bestand of adres opgeven.
 """),
     ("recordings", "Opnemen en de opnames", """
 ## Nu opnemen
@@ -193,7 +193,7 @@ De speler maakt zelf opnieuw verbinding. Lukt het blijvend niet, dan ligt de zen
 Kijk de Providerlogin in Instellingen na, en of er minstens één land gekozen is. Na een wijziging duurt het maken van de lijsten ongeveer 5 minuten.
 
 ## Geen programmagids voor een zender
-De gids dekt maar een deel van de zenders; dat is geen fout.
+De gids dekt de gewone tv-zenders; betaal-evenementen, 24/7-zenders en radio hebben meestal geen gegevens. Dat is geen fout.
 
 ## "Playback Failed!" op de iPad
 Zet Lokaal netwerk aan voor VLC op de iPad (Instellingen → Privacy en beveiliging → Lokaal netwerk), en sta het programma toe als de Windows-firewall het vraagt.

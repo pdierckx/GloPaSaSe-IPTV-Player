@@ -92,7 +92,7 @@ At the end of an episode a 10-second countdown offers the next one (also across 
 Click a programme in either guide and choose ⏺ Record. The recording starts 2 minutes before and stops 5 minutes after the listed times, so a programme that starts a little early or ends late is complete. Scheduled programmes are marked ⏺ (or with a red outline in the graph). Click it again to cancel. A programme that is on now records from now on.
 
 ## About the guide data
-The guide is downloaded from the internet when the app starts and refreshed every 6 hours. It covers only part of the channels (about one in eight); channels without data show no programmes. Settings can point to another guide file or address.
+The guide combines two sources: your provider's own guide and an online guide. Both are downloaded when the app starts and refreshed every 6 hours. Together they cover the normal TV channels of most countries; pay-per-view event channels, 24/7 movie loops and radio usually have no listings, so they show no programmes. Settings can point to another online guide file or address.
 """),
     ("recordings", "Recording and the recordings library", """
 ## Recording now
@@ -202,7 +202,7 @@ The player reconnects by itself. If it keeps failing, the channel may be offline
 Check Provider login in Settings and that at least one country is chosen. Building the playlists after a change takes about 5 minutes.
 
 ## No programme guide for a channel
-The guide covers only part of the channels; it is not a fault.
+The guide covers the normal TV channels; pay-per-view events, 24/7 channels and radio usually have no listings. That is not a fault.
 
 ## "Playback Failed!" on the iPad
 Switch on Local Network for VLC on the iPad (Settings → Privacy & Security → Local Network), and allow the program in the Windows firewall question.

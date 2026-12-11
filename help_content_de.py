@@ -83,7 +83,7 @@ Am Ende einer Folge bietet ein 10-Sekunden-Countdown die nächste an (auch über
 Klicke in einer der beiden Ansichten auf eine Sendung und wähle ⏺ Aufnehmen. Die Aufnahme beginnt 2 Minuten vor und endet 5 Minuten nach den angegebenen Zeiten, damit eine Sendung, die etwas früher beginnt oder später endet, vollständig ist. Geplante Sendungen sind mit ⏺ markiert (in der Zeitleiste rot umrandet). Klicke erneut, um abzubrechen. Eine laufende Sendung wird ab jetzt aufgenommen.
 
 ## Über die Programmdaten
-Der Programmführer wird beim Start aus dem Internet geladen und alle 6 Stunden erneuert. Er deckt nur einen Teil der Sender ab (etwa jeden achten); Sender ohne Daten zeigen keine Sendungen. In den Einstellungen kannst du eine andere Datei oder Adresse angeben.
+Der Programmführer kombiniert zwei Quellen: den eigenen Programmführer deines Anbieters und einen Online-Programmführer. Beide werden beim Start geladen und alle 6 Stunden erneuert. Zusammen decken sie die normalen Fernsehsender der meisten Länder ab; Pay-per-View-Event-Sender, 24/7-Filmschleifen und Radio haben meist keine Daten und zeigen keine Sendungen. In den Einstellungen kannst du eine andere Online-Datei oder Adresse angeben.
 """),
     ("recordings", "Aufnehmen und die Aufnahmen", """
 ## Jetzt aufnehmen
@@ -193,7 +193,7 @@ Der Player verbindet sich selbst neu. Klappt es weiterhin nicht, ist der Sender 
 Prüfe die Anbieter-Anmeldung in den Einstellungen und dass mindestens ein Land gewählt ist. Nach einer Änderung dauert das Erstellen der Listen etwa 5 Minuten.
 
 ## Kein Programmführer für einen Sender
-Der Programmführer deckt nur einen Teil der Sender ab; das ist kein Fehler.
+Der Programmführer deckt die normalen Fernsehsender ab; Pay-per-View-Events, 24/7-Sender und Radio haben meist keine Daten. Das ist kein Fehler.
 
 ## „Playback Failed!“ auf dem iPad
 Schalte auf dem iPad Lokales Netzwerk für VLC ein (Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk), und erlaube das Programm bei der Frage der Windows-Firewall.

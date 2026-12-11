@@ -83,7 +83,7 @@ Al final de un episodio, una cuenta atrás de 10 segundos ofrece el siguiente (t
 Haz clic en un programa en cualquiera de las dos guías y elige ⏺ Grabar. La grabación empieza 2 minutos antes y termina 5 minutos después de las horas indicadas, para que un programa que empieza algo antes o termina tarde quede completo. Los programas programados llevan ⏺ (o un borde rojo en la guía gráfica). Haz clic otra vez para cancelar. Un programa que se emite ahora se graba desde ahora.
 
 ## Sobre los datos de la guía
-La guía se descarga de internet al iniciar la aplicación y se actualiza cada 6 horas. Solo cubre parte de los canales (más o menos uno de cada ocho); los canales sin datos no muestran programas. En Ajustes puedes indicar otro archivo o dirección.
+La guía combina dos fuentes: la guía propia de tu proveedor y una guía en línea. Las dos se descargan al iniciar la aplicación y se actualizan cada 6 horas. Juntas cubren los canales de televisión normales de la mayoría de los países; los canales de eventos de pago, los bucles de películas 24/7 y la radio no suelen tener datos, así que no muestran programas. En Ajustes puedes indicar otro archivo o dirección en línea.
 """),
     ("recordings", "Grabar y las grabaciones", """
 ## Grabar ahora
@@ -193,7 +193,7 @@ El reproductor vuelve a conectar solo. Si sigue fallando, puede que el canal no 
 Revisa el inicio de sesión del proveedor en Ajustes y que haya al menos un país elegido. Crear las listas tras un cambio tarda unos 5 minutos.
 
 ## No hay guía para un canal
-La guía solo cubre parte de los canales; no es un fallo.
+La guía cubre los canales de televisión normales; los eventos de pago, los canales 24/7 y la radio no suelen tener datos. No es un fallo.
 
 ## «Playback Failed!» en el iPad
 Activa Red local para VLC en el iPad (Ajustes → Privacidad y seguridad → Red local) y permite el programa cuando pregunte el firewall de Windows.
