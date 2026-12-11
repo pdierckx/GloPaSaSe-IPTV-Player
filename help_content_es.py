@@ -69,6 +69,9 @@ Haz clic en la imagen para ver la barra de reproducción: ⏪ 10 s atrás, ⏸ p
 
 Al final de un episodio, una cuenta atrás de 10 segundos ofrece el siguiente (también entre temporadas). Detener vuelve a la página de la película o serie.
 
+## Seguir viendo
+La pantalla de inicio muestra, debajo de los botones, las últimas películas y episodios que dejaste a medias, los más recientes primero, con el tiempo que falta y una barra de progreso; de una serie solo el último episodio. Cuando termina un episodio, ahí se ofrece el siguiente como «Siguiente episodio». Haz clic en una tarjeta para seguir donde lo dejaste (debajo se abre su página). ✕ o un clic derecho quita una tarjeta; la posición se guarda y vuelve a aparecer cuando lo veas otra vez.
+
 ## Marcas de visto
 ✓ significa visto, ◐ empezado. Aparecen delante de los nombres de la lista, en los carteles (un ✓ verde o una franja de progreso) y en los episodios. Una película se recuerda a partir de 1 minuto; si queda menos del 5 %, cuenta como vista. Con clic derecho en un cartel cambias las marcas, Mi lista o la descargas.
 """),

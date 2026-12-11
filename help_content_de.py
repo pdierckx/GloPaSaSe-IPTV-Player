@@ -69,6 +69,9 @@ Klicke auf das Bild, um die Wiedergabeleiste zu zeigen: ⏪ 10 s zurück, ⏸ Pa
 
 Am Ende einer Folge bietet ein 10-Sekunden-Countdown die nächste an (auch über Staffeln hinweg). Stopp kehrt zur Seite des Films oder der Serie zurück.
 
+## Weiterschauen
+Der Startbildschirm zeigt unter den Kacheln die letzten Filme und Folgen, die du mittendrin beendet hast, die neuesten zuerst, mit der Restzeit und einem Fortschrittsbalken; bei einer Serie nur die letzte Folge. Ist eine Folge zu Ende, wird dort die nächste als „Nächste Folge“ angeboten. Klicke eine Karte an, um dort weiterzuschauen, wo du aufgehört hast (darunter öffnet sich ihre Seite). ✕ oder ein Rechtsklick entfernt eine Karte; die Position bleibt erhalten, und sie kommt zurück, wenn du sie wieder schaust.
+
 ## Gesehen-Markierungen
 ✓ heißt gesehen, ◐ angefangen. Sie stehen vor Namen in der Liste, auf Postern (ein grünes ✓ oder ein Fortschrittsstreifen) und bei Folgen. Ein Film wird ab 1 Minute gemerkt; fehlen weniger als 5 %, gilt er als gesehen. Rechtsklick auf ein Poster ändert Markierungen, Meine Liste oder lädt herunter.
 """),

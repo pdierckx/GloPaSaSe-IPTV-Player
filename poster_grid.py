@@ -47,6 +47,34 @@ def display_title(name):
     return NAME_PREFIX_RE.sub("", name, count=1) or name
 
 
+def fetch_poster(url):
+    """Worker thread: the poster for url as a POSTER_W×POSTER_H PIL image (disk cache or
+    download), or None. Also used by the start screen's Continue watching row."""
+    path = os.path.join(CACHE_DIR, hashlib.sha1(url.encode("utf-8")).hexdigest() + ".jpg")
+    image = None
+    try:
+        if os.path.exists(path):
+            image = Image.open(path)
+            image.load()
+        else:
+            for candidate in dict.fromkeys([small_poster_url(url), url]):
+                try:
+                    response = requests.get(candidate, timeout=10)
+                    if response.status_code == 200 and response.content:
+                        image = Image.open(io.BytesIO(response.content))
+                        image.load()
+                        break
+                except Exception:
+                    continue
+            if image is not None:
+                image = PosterGrid._fit(image)
+                os.makedirs(CACHE_DIR, exist_ok=True)
+                image.save(path, "JPEG", quality=85)
+    except Exception:
+        image = None
+    return image
+
+
 class PosterGrid(ctk.CTkFrame):
     def __init__(self, master, on_play, badges=None, on_menu=None, **kwargs):
         """badges(item) -> {"watched": bool, "progress": 0..1 or None, "in_list": bool, "downloaded": bool}
@@ -271,27 +299,7 @@ class PosterGrid(ctk.CTkFrame):
         """Worker thread: PIL image for a poster URL (disk cache or download), or None."""
         if generation is not None and generation != self._generation:   # page already left: skip
             return
-        path = os.path.join(CACHE_DIR, hashlib.sha1(url.encode("utf-8")).hexdigest() + ".jpg")
-        image = None
-        try:
-            if os.path.exists(path):
-                image = Image.open(path)
-                image.load()
-            else:
-                for candidate in dict.fromkeys([small_poster_url(url), url]):
-                    try:
-                        response = requests.get(candidate, timeout=10)
-                        if response.status_code == 200 and response.content:
-                            image = Image.open(io.BytesIO(response.content))
-                            image.load()
-                            break
-                    except Exception:
-                        continue
-                if image is not None:
-                    image = self._fit(image)
-                    image.save(path, "JPEG", quality=85)
-        except Exception:
-            image = None
+        image = fetch_poster(url)
         self._results.put((url, generation, image))
 
     @staticmethod

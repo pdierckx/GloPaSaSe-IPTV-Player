@@ -289,7 +289,10 @@ class BrowseMixin:
 
     def open_search_result(self, item):
         """Show a search result from the start screen: play a live channel, open a movie's
-        or a series' page."""
+        or a series' page. A Continue watching card ({..., "resume": True}) plays its item."""
+        if item.get("resume"):
+            self.resume_item(item)
+            return
         if item["kind"] == "Series":
             series = next((s for s in self._series_groups() if s["name"] == item["key"]), None)
             if series:
@@ -307,6 +310,25 @@ class BrowseMixin:
                 return
         self.show_auto_message("Search", T("\"{name}\" is no longer in the playlist.", name=item["name"]),
                                duration_ms=3500)
+
+    def resume_item(self, item):
+        """A start-screen Continue watching card: continue the movie or episode where it was left
+        off (an up-next episode from its start), with its page under it."""
+        key = item["key"]
+        channel = next((ch for ch in self.channels if item_key(ch) == key), None)
+        if channel is None:
+            self.show_auto_message("Continue watching", T("\"{name}\" is no longer in the playlist.",
+                                                          name=item.get("name", "")), duration_ms=3500)
+            return
+        if item["kind"] == "Series":
+            series = self._series_of(channel)
+            if series.get("episodes"):
+                self._select_list_item(series)
+                self.show_series_page(series)
+        else:
+            self._select_list_item(channel)
+            self.show_movie_page(channel)
+        self.play_vod(channel, self.history.resume_position(channel["url"]))
 
     def _select_list_item(self, item):
         """Select and show item (channel or series) in the channel list."""

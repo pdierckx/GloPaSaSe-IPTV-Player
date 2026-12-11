@@ -68,6 +68,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.main_container.pack_forget()
         self.start_frame.pack(fill="both", expand=True)
         self.start_ui.focus_search()
+        self.start_ui.refresh_continue()
 
     def _leave_start(self):
         if not self.on_start:
@@ -81,6 +82,9 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         """A tile or search result on the start screen (iptv_frontend.IPTVPlayerUI.on_select)."""
         if value == "Exit":
             self.close_window()              # like ✕: main() goes to the tray or exits
+        elif isinstance(value, dict) and "resume" in value:   # a Continue watching card
+            item = value["resume"]
+            self.enter_mode(item["kind"], "All", open_item={**item, "resume": True})
         elif isinstance(value, dict):        # {"search": entry}: open the result in its own mode
             entry = value["search"]
             self.enter_mode(entry["kind"], "All", open_item=entry)
@@ -342,7 +346,8 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.open_item_when_loaded = None
         from iptv_frontend import IPTVPlayerUI
         self.start_frame = tk.Frame(self, bg=C.window)
-        self.start_ui = IPTVPlayerUI(self, on_select=self._start_choice, container=self.start_frame)
+        self.start_ui = IPTVPlayerUI(self, on_select=self._start_choice, container=self.start_frame,
+                                     history=lambda: getattr(self, "history", None))
         self.on_start = False
         if start_screen:
             self.show_start()

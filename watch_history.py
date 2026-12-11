@@ -4,6 +4,10 @@ Stored in watch_history.json (CWD) per stream id ("movie/123", "series/456"): th
 URL itself contains the provider login, so it is not used as the key. Live channels are
 not tracked. An item counts as watched once less than FINISH_MARGIN of it remains (end
 credits), and positions in the first MIN_POSITION are not worth resuming.
+
+Entries also keep the poster (`logo`) and, for episodes, the series title (`series`), so the
+start screen's Continue watching row (`continue_watching`) needs no playlist. After an episode
+ends, the next one gets an `up_next` entry (position 0) so the row offers it.
 """
 import json
 import os
@@ -15,6 +19,7 @@ MIN_POSITION = 60_000            # ms: shorter than this starts from the beginni
 FINISH_FRACTION = 0.05           # less than 5% left (at least FINISH_MIN_LEFT) = watched
 FINISH_MIN_LEFT = 60_000
 MAX_ENTRIES = 1000               # oldest entries are dropped beyond this
+CONTINUE_MAX = 12                # items in the Continue watching row
 
 
 def watch_key(url):
@@ -61,8 +66,9 @@ class WatchHistory:
         entry = self.get(url)
         return bool(entry and entry.get("finished"))
 
-    def update(self, url, name, position, length):
-        """Record the position; marks the item watched when (nearly) at the end. Returns the entry."""
+    def update(self, url, name, position, length, extra=None):
+        """Record the position; marks the item watched when (nearly) at the end. Returns the entry.
+        extra: {"logo": poster URL, "series": series title} for the Continue watching row."""
         key = watch_key(url)
         if not key or position is None or position < 0:
             return None
@@ -75,7 +81,9 @@ class WatchHistory:
         if position < MIN_POSITION and not finished and not entry.get("finished"):
             return entry or None             # barely started: nothing worth remembering yet
         entry.update(name=name, position=0 if finished else int(position), length=length,
-                     updated=int(time.time()))
+                     updated=int(time.time()), **{k: v for k, v in (extra or {}).items() if v})
+        entry.pop("up_next", None)
+        entry.pop("dismissed", None)         # watched again: back in the Continue watching row
         entry["finished"] = finished or (entry.get("finished", False) and position < MIN_POSITION)
         self.entries[key] = entry
         return entry
@@ -85,6 +93,51 @@ class WatchHistory:
         if key:
             entry = self.entries.setdefault(key, {})
             entry.update(name=name, position=0, finished=True, updated=int(time.time()))
+
+    def set_up_next(self, url, name, extra=None):
+        """Offer this episode (the one after a finished episode) in the Continue watching row."""
+        key = watch_key(url)
+        if not key:
+            return
+        entry = self.entries.get(key)
+        if entry and (entry.get("finished") or int(entry.get("position") or 0) >= MIN_POSITION):
+            entry.pop("dismissed", None)     # already watched or started: keep that, just show it
+            entry["updated"] = int(time.time())
+            return
+        self.entries[key] = {"name": name, "position": 0, "length": 0, "finished": False, "up_next": True,
+                             "updated": int(time.time()), **{k: v for k, v in (extra or {}).items() if v}}
+
+    def continue_watching(self, limit=CONTINUE_MAX):
+        """Movies and episodes to continue, newest first: started and not finished, or up next;
+        one per series. Dicts: the entry plus `key`, `kind` ("Movies"/"Series"), `left` (ms)."""
+        result, series_shown = [], set()
+        for key, entry in sorted(self.entries.items(), key=lambda kv: kv[1].get("updated", 0), reverse=True):
+            if entry.get("dismissed") or entry.get("finished"):
+                continue
+            position, length = int(entry.get("position") or 0), int(entry.get("length") or 0)
+            if not entry.get("up_next") and position < MIN_POSITION:
+                continue
+            series = entry.get("series")
+            if series:
+                if series in series_shown:
+                    continue                 # only the newest episode of a series
+                series_shown.add(series)
+            kind = "Series" if key.startswith("series/") else "Movies"
+            result.append({**entry, "key": key, "kind": kind,
+                           "left": max(0, length - position) if length else 0})
+            if len(result) >= limit:
+                break
+        return result
+
+    def dismiss(self, key):
+        """Remove an item from the Continue watching row (its position and marks stay)."""
+        entry = self.entries.get(key)
+        if entry is None:
+            return
+        if entry.get("up_next"):
+            del self.entries[key]
+        else:
+            entry["dismissed"] = True
 
     def mark_unwatched(self, url):
         """Forget an item: no watched mark and no position to continue from."""

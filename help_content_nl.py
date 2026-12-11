@@ -69,6 +69,9 @@ Klik op het beeld om de afspeelbalk te tonen: ⏪ 10 s terug, ⏸ pauze, 10 s �
 
 Aan het einde van een aflevering biedt een aftelling van 10 seconden de volgende aan (ook over seizoenen heen). Stop gaat terug naar de pagina van de film of serie.
 
+## Verder kijken
+Het startscherm toont onder de tegels de laatste films en afleveringen die je halverwege gestopt hebt, de nieuwste eerst, met de resterende tijd en een voortgangsbalk; van een serie alleen de laatste aflevering. Is een aflevering afgelopen, dan wordt daar de volgende aangeboden als "Volgende aflevering". Klik op een kaart om verder te kijken waar je gebleven was (de pagina ervan opent eronder). ✕ of een rechtermuisklik haalt een kaart weg; de positie blijft bewaard, en ze komt terug als je ze opnieuw bekijkt.
+
 ## Bekeken-markeringen
 ✓ betekent bekeken, ◐ begonnen. Ze staan voor namen in de lijst, op posters (een groen ✓ of een voortgangsstreep) en bij afleveringen. Een film wordt onthouden vanaf 1 minuut; is er minder dan 5% over, dan telt hij als bekeken. Rechtsklik op een poster om markeringen of Mijn lijst te wijzigen of om te downloaden.
 """),

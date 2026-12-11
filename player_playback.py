@@ -397,8 +397,17 @@ class PlaybackMixin:
             position, length = self.player.get_time(), self.player.get_length()
         except Exception:
             return
-        if position and position > 0 and self.history.update(ch["url"], ch["name"], position, length):
+        if position and position > 0 and self.history.update(ch["url"], ch["name"], position, length,
+                                                              self._history_extra(ch)):
             self.history.save()
+
+    def _history_extra(self, ch):
+        """Poster and series title of a movie/episode, for the start screen's Continue watching row."""
+        if not (watch_key(ch.get("url")) or "").startswith("series/"):
+            return {"logo": ch.get("logo")}
+        series = self.open_series if self.open_series and ch in self.open_series.get("episodes", []) \
+            else self._series_of(ch)
+        return {"series": series["name"], "logo": series.get("logo") or ch.get("logo")}
 
     def _track_progress(self):
         """Every second: notice the end of a movie/episode; save the position every 10 s."""
@@ -432,6 +441,9 @@ class PlaybackMixin:
         self.history.mark_finished(ch["url"], ch["name"])
         self.history.save()
         following = self.next_episode(ch)
+        if following is not None:            # offered on the start screen if not played now
+            self.history.set_up_next(following["url"], following["name"], self._history_extra(following))
+            self.history.save()
         if following is None:
             self.stop_playback()             # back to the movie or series page
             return

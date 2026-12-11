@@ -78,6 +78,9 @@ Click the video to show the playback bar: ⏪ 10 s back, ⏸ pause, 10 s ⏩ for
 
 At the end of an episode a 10-second countdown offers the next one (also across seasons). Stop returns to the movie or series page.
 
+## Continue watching
+The start screen shows, under the tiles, the last movies and episodes you stopped halfway, newest first, with the time left and a progress bar; for a series only the latest episode. When an episode ended, the next one is offered there as "Next episode". Click a card to continue where you left off (its page opens underneath). ✕ or a right-click removes a card; the position is kept, and the item comes back when you watch it again.
+
 ## Watched marks
 ✓ means watched, ◐ started. They appear before names in the list, on posters (a green ✓ or a progress strip) and on episodes. A movie is remembered from 1 minute on; when less than 5% is left it counts as watched. Right-click a poster to change marks, My list or to download.
 """),

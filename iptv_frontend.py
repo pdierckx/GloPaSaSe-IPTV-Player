@@ -2,6 +2,8 @@ import tkinter as tk
 from tkinter import ttk
 import datetime
 import json
+import queue
+import re
 import threading
 
 from i18n import T, format_date, load_language
@@ -9,6 +11,7 @@ from global_search import INDEX, KINDS
 import theme
 from theme import C
 from error_log import APP_VERSION
+from watch_history import WatchHistory
 
 FAVORITES_FILE = "favorites.json"
 
@@ -17,12 +20,15 @@ FAVORITES_FILE = "favorites.json"
 
 
 class IPTVPlayerUI:
-    def __init__(self, root, on_select=None, container=None):
+    def __init__(self, root, on_select=None, container=None, history=None):
         """on_select(choice) is called with "Live", "Movies", "Series", "Favorites",
         "Recordings", "Scheduling", "Settings" or "Exit" when a button is clicked.
         container: build the start screen in this frame of an existing window (the player's,
-        so the app has one window); without it, `root` is set up as a window of its own."""
+        so the app has one window); without it, `root` is set up as a window of its own.
+        history: function returning the player's WatchHistory (for the Continue watching row,
+        whose ✕ must change the player's copy); without it the file is read."""
         self.root = root
+        self.get_history = history
         self.container = container or root
         self.on_select = on_select
         load_language()
@@ -150,6 +156,13 @@ class IPTVPlayerUI:
             row_frame.pack()
             for col, (text, icon, accent, command) in enumerate(tiles):
                 self.create_category_button(row_frame, col, 0, text, icon, accent, command)
+
+        # Row 3: Continue watching (movies and episodes left off; hidden when there are none)
+        self.continue_frame = tk.Frame(buttons_frame, bg=C.window)
+        self.continue_frame.pack(pady=(12, 0))
+        self._poster_results = queue.Queue()
+        self._poster_photos = {}
+        self.root.after(0, self.refresh_continue)
         
         # === FOOTER ===
         footer = tk.Frame(main_frame, bg=C.window, height=60)
@@ -409,6 +422,123 @@ class IPTVPlayerUI:
         # Update every second
         self.root.after(1000, self.update_datetime)
     
+    # ---------- Continue watching (watch_history.py) ----------
+    CARD_POSTER = (64, 96)
+    CARDS = 4
+    EPISODE_RE = re.compile(r"\b[Ss](\d{1,2})\s*[Ee](\d{1,3})\b")
+
+    def _history(self):
+        history = self.get_history() if self.get_history else None
+        return history if history is not None else WatchHistory()
+
+    def refresh_continue(self):
+        """(Re)build the Continue watching row from the watch history (also when Home shows
+        the start screen again)."""
+        frame = self.continue_frame
+        for child in frame.winfo_children():
+            child.destroy()
+        try:
+            items = self._history().continue_watching(self.CARDS)
+        except Exception:
+            items = []
+        if not items:
+            return
+        tk.Label(frame, text="▶  " + T("Continue watching"), font=("Segoe UI", 13, "bold"),
+                 fg=C.text_soft, bg=C.window).pack(anchor="w", padx=12, pady=(0, 4))
+        cards = tk.Frame(frame, bg=C.window)
+        cards.pack()
+        for col, item in enumerate(items):
+            self._make_card(cards, col, item)
+        self.root.after(100, self._poll_posters)
+
+    def _card_texts(self, item):
+        """(title, subtitle, fraction played or None) of a Continue watching card."""
+        from poster_grid import display_title
+        name = item.get("name", "")
+        match = self.EPISODE_RE.search(name) if item["kind"] == "Series" else None
+        if item["kind"] == "Series":
+            episode = f"S{int(match.group(1)):02d} E{int(match.group(2)):02d}" if match else ""
+            # entries saved before 1.5 have no series title: the name before "S01 E03"
+            title = display_title(item.get("series") or (name[:match.start()] if match else name).strip(" -"))
+        else:
+            title, episode = display_title(name), ""
+        if item.get("up_next"):
+            detail = T("Next episode")
+            fraction = None
+        else:
+            minutes = max(1, round(item.get("left", 0) / 60000)) if item.get("left") else 0
+            detail = T("{minutes} min left", minutes=minutes) if minutes else T("Continue")
+            length = item.get("length") or 0
+            fraction = min(1.0, item.get("position", 0) / length) if length else None
+        return title, "  ·  ".join(x for x in (episode, detail) if x), fraction
+
+    def _make_card(self, parent, col, item):
+        title, subtitle, fraction = self._card_texts(item)
+        card = tk.Frame(parent, bg=C.panel, highlightthickness=1, highlightbackground=C.border,
+                        width=290, height=112, cursor="hand2")
+        card.grid(row=0, column=col, padx=8, pady=4)
+        card.pack_propagate(False)
+        width, height = self.CARD_POSTER
+        poster = tk.Label(card, bg=C.button, bd=0, text="📺" if item["kind"] == "Series" else "🎥",
+                          font=("Segoe UI", 20), fg=C.text_faint)          # until the poster loads
+        poster.place(x=8, y=8, width=width, height=height)
+        text = tk.Frame(card, bg=C.panel)
+        text.place(x=width + 18, y=10, width=290 - width - 40)
+        tk.Label(text, text=title, font=("Segoe UI", 11, "bold"), fg=C.text, bg=C.panel, anchor="w",
+                 justify="left", wraplength=290 - width - 44).pack(anchor="w")
+        tk.Label(text, text=subtitle, font=("Segoe UI", 10), fg=C.text_muted, bg=C.panel,
+                 anchor="w").pack(anchor="w", pady=(2, 0))
+        if fraction is not None:
+            bar = tk.Canvas(card, height=4, bg=C.button, highlightthickness=0, bd=0)
+            bar.place(x=width + 18, y=96, width=290 - width - 34)
+            bar.update_idletasks()
+            bar.create_rectangle(0, 0, int((290 - width - 34) * fraction), 4, fill=C.highlight, width=0)
+        close = tk.Label(card, text="✕", font=("Segoe UI", 10), fg=C.text_faint, bg=C.panel, cursor="hand2")
+        close.place(relx=1.0, x=-6, y=4, anchor="ne")
+        close.bind("<Button-1>", lambda e: (self._remove_continue(item), "break")[1])
+        open_it = lambda e: self._select({"resume": item})
+        for widget in [card, poster, text] + list(text.winfo_children()):
+            widget.bind("<Button-1>", open_it)
+            widget.bind("<Button-3>", lambda e: self._remove_continue(item))
+            widget.bind("<Enter>", lambda e: card.configure(highlightbackground=C.highlight))
+            widget.bind("<Leave>", lambda e: card.configure(highlightbackground=C.border))
+        logo = item.get("logo")
+        if logo:
+            photo = self._poster_photos.get(logo)
+            if photo:
+                poster.configure(image=photo, text="")
+            else:
+                threading.Thread(target=self._load_poster, args=(logo, poster), daemon=True).start()
+
+    def _remove_continue(self, item):
+        history = self._history()
+        history.dismiss(item["key"])
+        history.save()
+        self.refresh_continue()
+
+    def _load_poster(self, url, label):
+        from poster_grid import fetch_poster
+        image = fetch_poster(url)
+        if image is not None:
+            image = image.resize(self.CARD_POSTER)
+        self._poster_results.put((url, label, image))
+
+    def _poll_posters(self):
+        from PIL import ImageTk
+        try:
+            while True:
+                url, label, image = self._poster_results.get_nowait()
+                if image is None:
+                    continue
+                photo = self._poster_photos.get(url) or ImageTk.PhotoImage(image)
+                self._poster_photos[url] = photo
+                if label.winfo_exists():
+                    label.configure(image=photo, text="")
+        except queue.Empty:
+            pass
+        if self.continue_frame.winfo_exists() and self.continue_frame.winfo_children():
+            self.root.after(150, self._poll_posters)
+
     def focus_search(self):
         """Back on the start screen: clear an old search and put the cursor in the box."""
         self.clear_search()

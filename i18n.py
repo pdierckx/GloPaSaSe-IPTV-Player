@@ -374,6 +374,7 @@ TEXTS = {
     "{minutes} min left": ("noch {minutes} Min.", "quedan {minutes} min", "nog {minutes} min"),
     "Season {season} · Episode {episode}": ("Staffel {season} · Folge {episode}", "Temporada {season} · Episodio {episode}",
                                             "Seizoen {season} · Aflevering {episode}"),
+    "Continue watching": ("Weiterschauen", "Seguir viendo", "Verder kijken"),
     "Next episode": ("Nächste Folge", "Siguiente episodio", "Volgende aflevering"),
     "Play now": ("Jetzt abspielen", "Reproducir ahora", "Nu afspelen"),
     "Starts in {seconds} s": ("Beginnt in {seconds} s", "Empieza en {seconds} s", "Begint over {seconds} s"),

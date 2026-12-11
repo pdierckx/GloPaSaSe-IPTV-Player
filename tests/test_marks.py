@@ -52,6 +52,45 @@ class WatchStateTest(TempDirTest):
         history.save()
         self.assertEqual(WatchHistory(self.path("h.json")).entries, {})
 
+    def test_continue_watching(self):
+        history = WatchHistory(self.path("h.json"))
+        a, b, c = movie(1), movie(2), movie(3)
+        e1, e2, e3 = episode(1), episode(2), episode(3)
+        clock = iter(range(1000, 2000))
+        import watch_history
+        real_time = watch_history.time.time
+        watch_history.time.time = lambda: next(clock)
+        try:
+            history.update(a["url"], a["name"], 30 * 60_000, 100 * 60_000, {"logo": "http://img/a.jpg"})
+            history.update(b["url"], b["name"], 99 * 60_000, 100 * 60_000)          # watched: not listed
+            history.update(c["url"], c["name"], 20_000, 100 * 60_000)                 # barely started
+            history.update(e1["url"], e1["name"], 10 * 60_000, 40 * 60_000, {"series": "Show"})
+            history.mark_finished(e1["url"], e1["name"])
+            history.set_up_next(e2["url"], e2["name"], {"series": "Show", "logo": None})
+            rows = history.continue_watching()
+            self.assertEqual([r["key"] for r in rows], ["series/2", "movie/1"])   # newest first
+            self.assertTrue(rows[0]["up_next"])
+            self.assertEqual((rows[1]["kind"], rows[1]["left"], rows[1]["logo"]), ("Movies", 70 * 60_000, "http://img/a.jpg"))
+            self.assertNotIn("logo", rows[0])
+            self.assertEqual(history.state(e2), (None, 0.0))                      # up next is no mark
+            # one row per series: the newest episode
+            history.update(e3["url"], e3["name"], 5 * 60_000, 40 * 60_000, {"series": "Show"})
+            self.assertEqual([r["key"] for r in history.continue_watching()], ["series/3", "movie/1"])
+            # remove from the row: the position stays; watching again brings it back
+            history.dismiss("movie/1")
+            self.assertEqual([r["key"] for r in history.continue_watching()], ["series/3"])
+            self.assertEqual(history.resume_position(a["url"]), 30 * 60_000)
+            history.update(a["url"], a["name"], 31 * 60_000, 100 * 60_000)
+            self.assertEqual(history.continue_watching()[0]["key"], "movie/1")
+            # a dismissed up-next entry disappears; up next never hides a started episode's position
+            history.dismiss("series/2")
+            self.assertNotIn("series/2", history.entries)
+            history.set_up_next(e3["url"], e3["name"], {"series": "Show"})
+            self.assertEqual(history.resume_position(e3["url"]), 5 * 60_000)
+            self.assertEqual(len(history.continue_watching(limit=1)), 1)
+        finally:
+            watch_history.time.time = real_time
+
     def test_series_state(self):
         history = WatchHistory(self.path("h.json"))
         episodes = [episode(n) for n in range(1, 6)]
