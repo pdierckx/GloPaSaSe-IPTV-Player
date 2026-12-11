@@ -10,6 +10,7 @@ login is the one git already uses for github.com (`git credential fill`, Windows
 Manager); a fine-grained token in GITHUB_TOKEN works too. It needs "Contents: write" on the
 releases repository. The token is never printed.
 """
+import base64
 import os
 import subprocess
 import sys
@@ -42,6 +43,36 @@ def default_notes():
     return subject.partition(": ")[2] or f"GloPaSaSe {VERSION}"
 
 
+README = """# GloPaSaSe IPTV-Player
+
+Setups of the GloPaSaSe IPTV-Player for Windows. Installed copies check this
+repository's latest release for updates. Download the setup from
+[Releases](../../releases/latest).
+"""
+
+
+def fail(response, what):
+    """Stop with GitHub's own explanation of a refused request."""
+    try:
+        data = response.json()
+        detail = data.get("message", "")
+        detail += "".join(f"; {e.get('message') or e.get('code')}" for e in data.get("errors") or [])
+    except ValueError:
+        detail = response.text[:200]
+    sys.exit(f"{what} failed ({response.status_code}): {detail}")
+
+
+def ensure_first_commit(session):
+    """A release needs a commit to tag; a new, empty repository gets a README first."""
+    if session.get(f"{API}/commits", params={"per_page": 1}, timeout=30).status_code != 409:
+        return                               # 409: "Git Repository is empty"
+    response = session.put(f"{API}/contents/README.md", timeout=30, json={
+        "message": "Add README", "content": base64.b64encode(README.encode()).decode()})
+    if not response.ok:
+        fail(response, "Creating the first commit (README.md)")
+    print(f"{RELEASES_REPO} was empty: added README.md as its first commit.")
+
+
 def main():
     if not os.path.exists(SETUP):
         sys.exit(f"{os.path.basename(SETUP)} not found: run python build_exe.py first.")
@@ -53,16 +84,19 @@ def main():
     existing = session.get(f"{API}/releases/tags/{tag}", timeout=30)
     if existing.status_code == 200:
         sys.exit(f"Release {tag} already exists in {RELEASES_REPO}.")
+    ensure_first_commit(session)
     created = session.post(f"{API}/releases", timeout=30, json={
         "tag_name": tag, "name": f"GloPaSaSe {VERSION}", "body": notes, "draft": False, "prerelease": False})
     if created.status_code == 404:
         sys.exit(f"{RELEASES_REPO} not found, or the GitHub login may not write to it.")
-    created.raise_for_status()
+    if not created.ok:
+        fail(created, "Creating the release")
     upload = created.json()["upload_url"].split("{")[0]
     with open(SETUP, "rb") as f:
         response = session.post(upload, params={"name": os.path.basename(SETUP)}, data=f, timeout=600,
                                 headers={"Content-Type": "application/octet-stream"})
-    response.raise_for_status()
+    if not response.ok:
+        fail(response, "Uploading the setup")
     print(f"Published {tag} with {os.path.basename(SETUP)} ({os.path.getsize(SETUP) / 1e6:.1f} MB): "
           f"{created.json()['html_url']}")
 
