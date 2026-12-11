@@ -179,6 +179,9 @@ Al cambiar el idioma o el tema, la ventana se vuelve a abrir con Ajustes abierto
 - Seguir en la bandeja al cerrar: al cerrar la ventana la aplicación sigue en la bandeja (abajo a la derecha de la barra de tareas), para que continúen las grabaciones programadas y las descargas. El menú del icono tiene Abrir, Carpeta de grabaciones y Salir.
 - Iniciar con Windows: inicia la aplicación en la bandeja al entrar en Windows (también activa la bandeja).
 
+## Actualizaciones
+Una vez al día el programa comprueba en GitHub si hay una versión más nueva. Si la hay, la pantalla de inicio muestra abajo «⬆ Versión x disponible»; haz clic para ver qué hay de nuevo y elige Instalar ahora (se descarga y arranca el instalador; cierra el programa y conserva tus datos), Más tarde u Omitir esta versión. En Ajustes → Actualizaciones están el interruptor de la comprobación diaria y Comprobar ahora.
+
 ## Registro de errores
 📄 Registro de errores abre la carpeta con errors.log. Está vacío si nada falló. Tus datos de acceso aparecen ocultos, así que puedes enviarlo a quien te ayude.
 """),

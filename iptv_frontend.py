@@ -189,13 +189,24 @@ class IPTVPlayerUI:
         self.datetime_label.pack(side="right", padx=15)
 
         # Center: Version
-        tk.Label(footer, text="v" + APP_VERSION, fg=C.text_faint, bg=C.window,
-                font=self.font_small).pack(side="left", expand=True)
+        self.version_label = tk.Label(footer, text="v" + APP_VERSION, fg=C.text_faint, bg=C.window,
+                                      font=self.font_small)
+        self.version_label.pack(side="left", expand=True)
         
         # Start the clock
         self.update_datetime()
         self.build_results(buttons_area)
     
+    def show_update(self, version, on_click):
+        """Footer: "⬆ Version x available" (update_check.py); version None puts back the version."""
+        if version:
+            self.version_label.configure(text=f"v{APP_VERSION}   ⬆ " + T("Version {version} available", version=version),
+                                         fg=C.accent, cursor="hand2")
+            self.version_label.bind("<Button-1>", lambda e: on_click())
+        else:
+            self.version_label.configure(text="v" + APP_VERSION, fg=C.text_faint, cursor="")
+            self.version_label.unbind("<Button-1>")
+
     TILE_WIDTH = 200
     TILE_HEIGHT = 130
 

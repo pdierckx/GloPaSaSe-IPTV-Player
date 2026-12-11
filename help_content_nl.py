@@ -179,6 +179,9 @@ Een andere taal of een ander thema opent het venster opnieuw, met Instellingen o
 - Na sluiten in het systeemvak blijven draaien: het venster sluiten laat de app in het systeemvak (rechtsonder in de taakbalk), zodat geplande opnames en downloads doorgaan. Het menu van het pictogram heeft Openen, Map met opnames en Afsluiten.
 - Met Windows starten: start de app in het systeemvak als je aanmeldt (zet ook het systeemvak aan).
 
+## Updates
+Eén keer per dag kijkt het programma op GitHub of er een nieuwere versie is. Dan toont het startscherm onderaan "⬆ Versie x beschikbaar"; klik erop om te zien wat er nieuw is en kies Nu installeren (de setup wordt gedownload en gestart; die sluit het programma en houdt je gegevens), Later of Deze versie overslaan. Onder Instellingen → Updates staan de schakelaar voor de dagelijkse controle en Nu controleren.
+
 ## Foutenlogboek
 📄 Foutenlogboek opent de map met errors.log. Het is leeg als er niets misging. Je login is erin afgeschermd, dus je kunt het sturen naar iemand die je helpt.
 """),

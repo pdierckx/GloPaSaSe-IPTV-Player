@@ -179,6 +179,9 @@ Eine andere Sprache oder ein anderes Design öffnet das Fenster neu, mit geöffn
 - Nach dem Schließen im Infobereich weiterlaufen: Schließen des Fensters lässt die App im Infobereich (unten rechts in der Taskleiste), damit geplante Aufnahmen und Downloads weiterlaufen. Das Menü des Symbols hat Öffnen, Aufnahmeordner und Beenden.
 - Mit Windows starten: startet die App beim Anmelden im Infobereich (schaltet den Infobereich auch ein).
 
+## Updates
+Einmal täglich prüft das Programm auf GitHub, ob es eine neuere Version gibt. Dann zeigt der Startbildschirm unten „⬆ Version x verfügbar“; klicke darauf, um zu sehen, was neu ist, und wähle Jetzt installieren (das Setup wird heruntergeladen und gestartet; es schließt das Programm und behält deine Daten), Später oder Diese Version überspringen. Unter Einstellungen → Updates findest du den Schalter für die tägliche Prüfung und Jetzt prüfen.
+
 ## Fehlerprotokoll
 📄 Fehlerprotokoll öffnet den Ordner mit errors.log. Die Datei ist leer, wenn nichts schiefging. Deine Anmeldung ist darin unkenntlich gemacht, du kannst sie also jemandem schicken, der dir hilft.
 """),

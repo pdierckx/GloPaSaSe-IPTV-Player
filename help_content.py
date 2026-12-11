@@ -188,6 +188,9 @@ Changing the language or the theme reopens the window with Settings open.
 - Keep running in the tray after closing: closing the window leaves the app in the tray (bottom right of the taskbar), so scheduled recordings and downloads continue. The tray icon's menu has Open, Recordings folder and Exit.
 - Start with Windows: starts the app in the tray when you log on (this turns on the tray too).
 
+## Updates
+Once a day the program checks on GitHub whether a newer version exists. If so, the start screen shows "⬆ Version x available" at the bottom; click it to see what is new and choose Install now (the setup is downloaded and started; it closes the program and keeps your data), Later, or Skip this version. Settings → Updates has the switch for the daily check and Check now.
+
 ## Error log
 📄 Error log opens the folder with errors.log. It is empty when nothing went wrong. Your login is masked in it, so you can send it to someone who helps you.
 """),

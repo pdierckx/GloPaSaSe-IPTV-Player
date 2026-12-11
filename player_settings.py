@@ -3,7 +3,10 @@ and background mode, plus the More menu.
 
 Mixin of IPTVPlayer: methods use the player's attributes through self."""
 import os
+import subprocess
+import sys
 import threading
+import webbrowser
 import tkinter as tk
 import customtkinter as ctk
 import playlist_updater
@@ -16,8 +19,9 @@ from epg import EPG_URL
 from playlist_updater import fetch_account_info, PlaylistUpdater, subscription_text
 from theme import C
 from i18n import T
-from player_util import BAR_STYLES, save_app_setting
+from player_util import BAR_STYLES, save_app_setting, load_app_settings
 from help_page import HelpPage
+import update_check
 
 
 class SettingsMixin:
@@ -117,7 +121,6 @@ class SettingsMixin:
     # ---------- preferred audio and subtitle language (track_prefs.py) ----------
     def build_track_settings(self, parent):
         import track_prefs
-        from player_util import load_app_settings
         prefs = track_prefs.preferences(load_app_settings())
         section = ctk.CTkFrame(parent)
         section.pack(fill="x", padx=30, pady=(0, 8))
@@ -148,6 +151,141 @@ class SettingsMixin:
                                      "⋯ More still switch tracks by hand."),
                      text_color=C.text_muted, wraplength=420, justify="left", anchor="w",
                      font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x", padx=12, pady=(2, 8))
+
+    # ---------- update check (update_check.py) ----------
+    def start_update_check(self, force=False, on_done=None):
+        """Show a newer version remembered from an earlier check, and ask GitHub again when a
+        day has passed (or force). on_done(state, error) runs on the main thread."""
+        state = update_check.load_state()
+        self._show_update_notice(update_check.available(state))
+        enabled = load_app_settings().get("update_check", True)
+        if not force and (not enabled or not update_check.due(state)):
+            return
+
+        def work():
+            try:
+                result, error = update_check.check(), None
+            except Exception as e:           # offline, GitHub unreachable, rate limited
+                result, error = update_check.load_state(), e
+                if force:
+                    error_log.error("Update check failed", e)
+            self.safe_after(0, lambda: self._update_checked(result, error, on_done))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _update_checked(self, state, error, on_done):
+        info = update_check.available(state)
+        self._show_update_notice(info)
+        if on_done:
+            on_done(state, error)
+
+    def _show_update_notice(self, info):
+        self.update_info = info
+        try:
+            self.start_ui.show_update(info["version"] if info else None, lambda: self.show_update_dialog(info))
+        except (AttributeError, tk.TclError):
+            pass
+
+    def show_update_dialog(self, info):
+        from choice_dialog import ChoiceDialog
+        notes = info.get("notes") or ""
+        if len(notes) > 600:
+            notes = notes[:600].rstrip() + "…"
+        message = T("GloPaSaSe {version} is available (you have {current}).",
+                    version=info["version"], current=update_check.APP_VERSION) + ("\n\n" + notes if notes else "")
+        frozen = getattr(sys, "frozen", False)
+
+        def skip():
+            state = update_check.load_state()
+            state["skipped"] = info["version"]
+            update_check.save_state(state)
+            self._show_update_notice(None)
+
+        if frozen and info.get("setup"):
+            first = (T("Install now"), lambda: self.install_update(info))
+        else:                                # run from the source: the setup wouldn't update it
+            first = (T("Open the release page"), lambda: webbrowser.open(info["page"]))
+        ChoiceDialog(self, T("New version"), message,
+                     [first, (T("Later"), lambda: None), (T("Skip this version"), skip)])
+
+    def install_update(self, info):
+        """Download the setup, then run it; it closes this program itself (GloPaSaSe.exe --exit)."""
+        if getattr(self, "_update_downloading", False):
+            return
+        self._update_downloading = True
+        self.show_auto_message(T("Update"), T("Downloading GloPaSaSe {version}…", version=info["version"]),
+                               duration_ms=4000)
+
+        def work():
+            try:
+                path = update_check.download_setup(info)
+            except Exception as e:
+                error_log.error("Update download failed", e)
+                self.safe_after(0, lambda err=e: failed(err))
+                return
+            self.safe_after(0, lambda: run(path))
+
+        def failed(e):
+            self._update_downloading = False
+            self.show_auto_message(T("Update"), T("The download failed ({error}). Try again later.",
+                                                  error=type(e).__name__), duration_ms=5000)
+
+        def run(path):
+            self._update_downloading = False
+            try:
+                subprocess.Popen([path], close_fds=True)
+            except OSError as e:
+                failed(e)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def build_update_settings(self, parent):
+        section = ctk.CTkFrame(parent)
+        section.pack(fill="x", padx=30, pady=(0, 8))
+        ctk.CTkLabel(section, text=T("Updates"),
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(anchor="w", padx=12, pady=(8, 2))
+        auto_var = ctk.BooleanVar(value=bool(load_app_settings().get("update_check", True)))
+        ctk.CTkSwitch(section, text=T("Check for a new version once a day"), variable=auto_var,
+                      command=lambda: save_app_setting("update_check", auto_var.get())
+                      ).pack(anchor="w", padx=12, pady=3)
+        row = ctk.CTkFrame(section, fg_color="transparent")
+        row.pack(fill="x", padx=12, pady=(3, 8))
+        status = ctk.CTkLabel(row, text="", text_color=C.text_muted, anchor="w", justify="left",
+                              wraplength=360, font=ctk.CTkFont(size=12))
+        action = ctk.CTkButton(row, text="", width=150, height=30)
+
+        def show(state, error=None):
+            if not status.winfo_exists():
+                return
+            info = update_check.available(dict(state, skipped=None))
+            action.pack_forget()
+            if error is not None:
+                text, colour = T("Could not reach GitHub ({error}).", error=type(error).__name__), C.error
+            elif info:
+                text, colour = T("Version {version} is available.", version=info["version"]), C.accent
+                action.configure(text=T("Show"), command=lambda: self.show_update_dialog(info))
+                action.pack(side="left", padx=(8, 0))
+            elif state.get("checked"):
+                text, colour = T("You have the latest version ({version}).",
+                                 version=update_check.APP_VERSION), C.text_muted
+            else:
+                text, colour = T("Version {version}", version=update_check.APP_VERSION), C.text_muted
+            status.configure(text=text, text_color=colour)
+
+        def check_now():
+            check.configure(state="disabled")
+            status.configure(text=T("Checking…"), text_color=C.text_muted)
+
+            def done(state, error):
+                if check.winfo_exists():
+                    check.configure(state="normal")
+                show(state, error)
+            self.start_update_check(force=True, on_done=done)
+
+        check = ctk.CTkButton(row, text=T("Check now"), width=130, height=30, command=check_now,
+                              fg_color=C.button, hover_color=C.button_hover, text_color=C.text)
+        check.pack(side="left")
+        status.pack(side="left", padx=(12, 0))
+        show(update_check.load_state())
 
     def change_language(self, code):
         """Save the language and rebuild the player in it."""
@@ -299,6 +437,7 @@ class SettingsMixin:
         self.build_track_settings(settings_win)
         self.build_theme_settings(settings_win)
         self.build_background_settings(settings_win)
+        self.build_update_settings(settings_win)
 
         bottom = ctk.CTkFrame(settings_win, fg_color="transparent")
         bottom.pack(fill="x", padx=30, pady=10)

@@ -350,6 +350,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.start_ui = IPTVPlayerUI(self, on_select=self._start_choice, container=self.start_frame,
                                      history=lambda: getattr(self, "history", None))
         self.on_start = False
+        self.after(3000, self.start_update_check)    # update_check.py, at most once a day
         if start_screen:
             self.show_start()
         else:

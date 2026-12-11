@@ -50,3 +50,7 @@ catchup.json.tmp
 # Series recordings (programme titles to record on a channel)
 series_recordings.json
 series_recordings.json.tmp
+
+# Update check: last answer from GitHub (update_check.py)
+update_check.json
+update_check.json.tmp
