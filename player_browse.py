@@ -542,12 +542,15 @@ class BrowseMixin:
         win.title("⬇ " + T("Downloads"))
         DownloadsPage(win, self.downloads, on_play=self.play_download, ask=self.ask,
                       open_folder=self.open_downloads_folder)
+        if self.downloads_only:              # opened from the start screen: Back returns there
+            win.protocol("WM_DELETE_WINDOW", self.go_home)
 
     def open_downloads_folder(self):
         os.makedirs(dl.DOWNLOAD_DIR, exist_ok=True)
         os.startfile(os.path.abspath(dl.DOWNLOAD_DIR))
 
     def play_download(self, job):
+        self.downloads_only = False          # the player stays after playing from the page
         self.pages.close_all()
         self.play_episode(self.downloads.channel(job))      # asks Continue / From the start if left off
 

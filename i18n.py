@@ -649,6 +649,7 @@ TEXTS = {
                                                   "Pulsa Detener o elige otro canal para cancelar.",
                                                   "Stop of kies een andere zender om te annuleren."),
     # downloads
+    'DOWNLOADS': ('DOWNLOADS', 'DESCARGAS', 'DOWNLOADS'),
     'Downloaded': ('Heruntergeladen', 'Descargado', 'Gedownload'),
     'Downloading': ('Wird heruntergeladen', 'Descargando', 'Bezig met downloaden'),
     'Waiting to download': ('Wartet auf Download', 'Esperando para descargar', 'Wacht op download'),

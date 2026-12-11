@@ -125,12 +125,15 @@ class IPTVPlayerUI:
             [
                 (T("FAVORITES ({count})", count=fav_count), "⭐", C.tile_accents[3], self.show_favorites),
                 (T("RECORDINGS"), "📁", C.tile_accents[4], self.show_recordings),
+                (T("DOWNLOADS"), "⬇", C.tile_accents[6], self.show_downloads),
                 (T("SCHEDULING"), "🗓", C.tile_accents[5], self.show_scheduling),
             ],
         ]
-        for row, tiles in enumerate(rows):
+        for tiles in rows:                   # each row centred on its own (3 and 4 tiles)
+            row_frame = tk.Frame(buttons_frame, bg=C.window)
+            row_frame.pack()
             for col, (text, icon, accent, command) in enumerate(tiles):
-                self.create_category_button(buttons_frame, col, row, text, icon, accent, command)
+                self.create_category_button(row_frame, col, 0, text, icon, accent, command)
         
         # === FOOTER ===
         footer = tk.Frame(main_frame, bg=C.window, height=60)
@@ -430,6 +433,9 @@ class IPTVPlayerUI:
 
     def show_recordings(self):
         self._select("Recordings")
+
+    def show_downloads(self):
+        self._select("Downloads")
 
     def show_scheduling(self):
         self._select("Scheduling")

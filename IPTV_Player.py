@@ -89,15 +89,18 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
     def enter_mode(self, content, category="All", dialog=None, open_item=None):
         """Show the player in `content` and `category`. dialog: None, "settings" (opened right
         away), "scheduler" (once the playlist has loaded, since it lists the channels),
-        "recordings", or "settings_only" / "scheduler_only": that page over the player, and
+        "recordings", or "settings_only" / "scheduler_only" / "downloads_only": that page over the player, and
         closing it returns to the start screen."""
         self._leave_start()
         self.settings_only = dialog == "settings_only"
         self.scheduler_only = dialog == "scheduler_only"
+        self.downloads_only = dialog == "downloads_only"
         self.current_category = category
         self.open_scheduler_when_loaded = dialog in ("scheduler", "scheduler_only")
         self.open_item_when_loaded = open_item   # start-screen search result (global_search.py)
         self.set_content_type(content)
+        if self.downloads_only:
+            self.after(300, self.open_downloads)
         if dialog in ("settings", "settings_only"):
             self.after(300, self.open_settings)
         if dialog == "recordings":
@@ -120,7 +123,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
             self.control_hidden = True
         self.open_movie = self.open_series = None
         self.open_recordings = False
-        self.settings_only = self.scheduler_only = False
+        self.settings_only = self.scheduler_only = self.downloads_only = False
         self.open_scheduler_when_loaded = False
         self.open_item_when_loaded = None
         self.show_start()
@@ -267,7 +270,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         first page; otherwise open the player in initial_content / initial_category with
         open_dialog (see enter_mode), as after a language or theme change."""
         super().__init__()
-        self.settings_only = self.scheduler_only = False
+        self.settings_only = self.scheduler_only = self.downloads_only = False
         self.initial_content = initial_content
         self.title("GloPaSaSe IPTV-Player")
         self.geometry("2200x1200")
@@ -557,6 +560,7 @@ LAUNCH_OPTIONS = {
     "Scheduling": ("Live", "All", "scheduler_only"),
     "Recordings": ("Live", "All", "recordings"),
     "Settings": ("Live", "All", "settings_only"),
+    "Downloads": ("Movies", "All", "downloads_only"),
 }
 
 
