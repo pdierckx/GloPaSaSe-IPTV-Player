@@ -42,7 +42,7 @@ Valt een livestream weg, dan maakt de speler zelf opnieuw verbinding: na 2, 4, 8
 - ⏹ Stop stopt de video.
 - 🎛 Bediening opent een klein paneel met terug, pauze, vooruit en stop.
 - ⭐ Favoriet: favoriete zender (live), of Mijn lijst (film of serie).
-- ⏺ Opnemen neemt de zender nu op in een apart VLC-venster; sluit dat venster om te stoppen.
+- ⏺ Opnemen neemt de zender nu op, op de achtergrond; de knop toont dan ⏹ Opname stoppen met de tijd, klik erop om te stoppen.
 - 📅 EPG toont de programmagids van de zender.
 - ⛶ Volledig scherm; Esc of dubbelklikken op het beeld verlaat het.
 - ⋯ Meer: de EPG-tijdlijn, opname plannen, opnames, downloads, ondertitels, audiospoor, het streamadres kopiëren en delen met een iPad.
@@ -96,7 +96,7 @@ De gids combineert twee bronnen: de eigen gids van je provider en een online gid
 """),
     ("recordings", "Opnemen en de opnames", """
 ## Nu opnemen
-⏺ Opnemen in de onderste balk neemt de spelende livezender op in een apart VLC-venster. De opname loopt tot je dat venster sluit.
+⏺ Opnemen in de onderste balk neemt de spelende livezender op de achtergrond op, zonder venster, terwijl je verder kijkt. De knop wordt ⏹ Opname stoppen met de lopende tijd; klik erop om te stoppen. Je kunt intussen naar een andere zender of naar het startscherm gaan: de opname loopt tot je ze stopt (uiterlijk na 6 uur), ook als het venster naar het systeemvak gesloten is. De app afsluiten stopt ze. Valt de stream weg, dan start de opname vanzelf opnieuw, zoals een geplande. Het programma dat nu loopt (uit de gids) geeft het bestand zijn naam.
 
 ## Een opname plannen
 PLANNING op het startscherm, of ⋯ Meer → Opname plannen:

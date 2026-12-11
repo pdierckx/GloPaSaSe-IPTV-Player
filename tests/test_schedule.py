@@ -94,6 +94,46 @@ class SchedulerDueTest(unittest.TestCase):
         self.assertEqual(len(logged), 1)
 
 
+class ManualRecordingTest(unittest.TestCase):
+    def test_start_and_stop(self):
+        import os
+        import tempfile
+        messages = []
+
+        class Recorder(rs.RecordingScheduler):
+            def _launch(self, key, rec):              # no VLC: write a file as it would
+                with open(rec["filepath"], "wb") as f:
+                    f.write(b"\x47" * 20000)
+                rec.update(process=None, segment=rec["filepath"])
+                rec["segments"].append(rec["filepath"])
+                return True
+
+        old_cwd, real_vlc = os.getcwd(), rs.get_vlc_path
+        with tempfile.TemporaryDirectory() as folder:
+            os.chdir(folder)
+            rs.get_vlc_path = lambda: "vlc.exe"
+            try:
+                recorder = Recorder()
+                recorder.notify = lambda title, message: messages.append(title)
+                now = datetime(2026, 12, 11, 20, 0, 5)
+                key = recorder.start_manual("BE| VRT 1", "http://x/1.ts", now=now)
+                self.assertEqual(recorder.manual_recordings(), [(key, "BE| VRT 1", now)])
+                rec = recorder._active[key]
+                self.assertEqual(rec["end"], now + timedelta(hours=rs.MANUAL_MAX_HOURS))
+                recorder.check_due(now + timedelta(minutes=1))      # schedules don't touch it
+                self.assertEqual(len(recorder._active), 1)
+                recorder._finish(key)                                # what stop_manual runs
+                self.assertEqual(recorder.manual_recordings(), [])
+                self.assertEqual(messages, ["Recording Started", "Recording Finished"])
+                self.assertTrue(rec["timer"].finished.is_set() or not rec["timer"].is_alive())
+                rs.get_vlc_path = lambda: None                       # no VLC: no recording
+                self.assertIsNone(recorder.start_manual("BE| VRT 1", "http://x/1.ts"))
+                self.assertEqual(messages[-1], "Recording Failed")
+            finally:
+                rs.get_vlc_path = real_vlc
+                os.chdir(old_cwd)
+
+
 class DialogTimesTest(unittest.TestCase):
     def test_next_five_minutes(self):
         self.assertEqual(rs.next_five_minutes(datetime(2026, 12, 5, 14, 38, 30)), datetime(2026, 12, 5, 14, 40))

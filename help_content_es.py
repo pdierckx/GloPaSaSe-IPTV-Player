@@ -42,7 +42,7 @@ Si una emisión en directo se corta, el reproductor vuelve a conectar solo: lo i
 - ⏹ Detener para el vídeo.
 - 🎛 Controles abre un pequeño panel con retroceder, pausa, avanzar y detener.
 - ⭐ Favorito: canal favorito (en directo) o Mi lista (película o serie).
-- ⏺ Grabar graba el canal ahora en una ventana de VLC aparte; cierra esa ventana para parar.
+- ⏺ Grabar graba el canal ahora, en segundo plano; el botón muestra entonces ⏹ Detener grabación con el tiempo, haz clic en él para parar.
 - 📅 EPG muestra la guía de programas del canal.
 - ⛶ Pantalla completa; Esc o un doble clic en la imagen la cierra.
 - ⋯ Más: la EPG gráfica, programar grabación, grabaciones, descargas, subtítulos, pista de audio, copiar la dirección del stream y compartir con un iPad.
@@ -96,7 +96,7 @@ La guía combina dos fuentes: la guía propia de tu proveedor y una guía en lí
 """),
     ("recordings", "Grabar y las grabaciones", """
 ## Grabar ahora
-⏺ Grabar en la barra inferior graba el canal en directo en una ventana de VLC aparte. Sigue grabando hasta que cierres esa ventana.
+⏺ Grabar en la barra inferior graba el canal en directo en segundo plano, sin ventana, mientras sigues viendo. El botón pasa a ⏹ Detener grabación con el tiempo transcurrido; haz clic en él para parar. Mientras tanto puedes cambiar de canal o volver a la pantalla de inicio: la grabación sigue hasta que la detengas (como mucho 6 horas), también con la ventana cerrada en la bandeja. Salir de la aplicación la detiene. Si se corta la emisión, la grabación vuelve a empezar sola, como una programada. El programa que se emite (según la guía) da nombre al archivo.
 
 ## Programar una grabación
 PROGRAMAR en la pantalla de inicio, o ⋯ Más → Programar grabación:

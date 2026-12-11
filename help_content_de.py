@@ -42,7 +42,7 @@ Bricht ein Live-Stream ab, verbindet der Player sich selbst neu: nach 2, 4, 8, 1
 - ⏹ Stopp beendet das Video.
 - 🎛 Steuerung öffnet ein kleines Feld mit Zurück, Pause, Vor und Stopp.
 - ⭐ Favorit: Lieblingssender (Live) oder Meine Liste (Film oder Serie).
-- ⏺ Aufnehmen nimmt den Sender jetzt in einem eigenen VLC-Fenster auf; schließe das Fenster, um aufzuhören.
+- ⏺ Aufnehmen nimmt den Sender jetzt im Hintergrund auf; die Taste zeigt dann ⏹ Aufnahme stoppen mit der Zeit, ein Klick darauf beendet sie.
 - 📅 EPG zeigt den Programmführer des Senders.
 - ⛶ Vollbild; Esc oder ein Doppelklick auf das Bild beendet es.
 - ⋯ Mehr: EPG-Zeitleiste, Aufnahme planen, Aufnahmen, Downloads, Untertitel, Tonspur, Stream-URL kopieren und Teilen mit einem iPad.
@@ -96,7 +96,7 @@ Der Programmführer kombiniert zwei Quellen: den eigenen Programmführer deines 
 """),
     ("recordings", "Aufnehmen und die Aufnahmen", """
 ## Jetzt aufnehmen
-⏺ Aufnehmen in der unteren Leiste nimmt den laufenden Live-Sender in einem eigenen VLC-Fenster auf. Die Aufnahme läuft, bis du dieses Fenster schließt.
+⏺ Aufnehmen in der unteren Leiste nimmt den laufenden Live-Sender im Hintergrund auf, ohne Fenster, während du weiterschaust. Die Taste wird zu ⏹ Aufnahme stoppen mit der laufenden Zeit; ein Klick darauf beendet die Aufnahme. Du kannst inzwischen umschalten oder zum Startbildschirm gehen: Die Aufnahme läuft, bis du sie stoppst (spätestens nach 6 Stunden), auch wenn das Fenster in den Infobereich geschlossen ist. Beenden der App stoppt sie. Bricht der Stream ab, startet die Aufnahme von selbst neu, wie eine geplante. Die gerade laufende Sendung (aus dem Programmführer) gibt der Datei ihren Namen.
 
 ## Eine Aufnahme planen
 ZEITPLAN auf dem Startbildschirm, oder ⋯ Mehr → Aufnahme planen:

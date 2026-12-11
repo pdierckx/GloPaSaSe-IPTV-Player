@@ -30,6 +30,8 @@ RETRY_DELAYS = (2, 4, 8, 15, 30)
 STALL_AFTER = 60
 HEALTHY_AFTER = 60
 # VLC log level for recordings: 0 errors, 1 + warnings, 2 + debug
+MANUAL_MAX_HOURS = 6          # a recording started with ⏺ Record stops by itself after this
+RUNNING = None                # the app's RecordingScheduler (set by start), for the player's ⏺ Record
 VLC_LOG_LEVEL = 1
 VLC_CANDIDATES = [
     r"C:\Program Files\VideoLAN\VLC\vlc.exe",
@@ -148,6 +150,8 @@ class RecordingScheduler:
 
     # ---------- lifecycle ----------
     def start(self):
+        global RUNNING
+        RUNNING = self
         self._thread = threading.Thread(target=self._run, name="RecordingScheduler", daemon=True)
         self._thread.start()
 
@@ -243,8 +247,39 @@ class RecordingScheduler:
             rec["timer"].cancel()
             return
         rec["timer"].start()
-        self._message("Recording Started",
-                      T("📼 {channel}\nuntil {time}\n{file}", channel=self._label(sched), time=end.strftime("%H:%M"), file=rec["filepath"]))
+        if sched.get("manual"):
+            self._message("Recording Started",
+                          T("📼 {channel}\nuntil you stop it (at the latest {time})\n{file}",
+                            channel=self._label(sched), time=end.strftime("%H:%M"), file=rec["filepath"]))
+        else:
+            self._message("Recording Started",
+                          T("📼 {channel}\nuntil {time}\n{file}", channel=self._label(sched), time=end.strftime("%H:%M"), file=rec["filepath"]))
+
+    # ---------- ⏺ Record in the player: from now until stopped ----------
+    def start_manual(self, channel_name, url, title=None, now=None):
+        """Record a channel from now until stop_manual (at most MANUAL_MAX_HOURS), in the
+        background like a scheduled recording (restart after drops included). Returns the
+        recording's key, or None if it could not start (the reason went to notify)."""
+        now = (now or datetime.now()).replace(microsecond=0)
+        sched = {"channel": channel_name, "url": url, "start_datetime": now.isoformat(),
+                 "duration": MANUAL_MAX_HOURS * 60, "repeat": False, "manual": True}
+        if title:
+            sched["title"] = title
+        key = ("manual", channel_name, now.isoformat())
+        self._handled.add(key)
+        self._start_recording(sched, key, now + timedelta(hours=MANUAL_MAX_HOURS))
+        with self._lock:
+            return key if key in self._active else None
+
+    def stop_manual(self, key):
+        """Stop a recording started with start_manual (in a thread: VLC gets 5 s to close the file)."""
+        threading.Thread(target=self._finish, args=[key], daemon=True, name="RecordingStop").start()
+
+    def manual_recordings(self):
+        """[(key, channel name, started datetime)] of the recordings started with start_manual."""
+        with self._lock:
+            return [(key, rec["sched"]["channel"], datetime.fromisoformat(rec["sched"]["start_datetime"]))
+                    for key, rec in self._active.items() if rec["sched"].get("manual")]
 
     @staticmethod
     def _label(sched):

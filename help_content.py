@@ -51,7 +51,7 @@ If a live stream drops, the player reconnects by itself: it tries again after 2,
 - ⏹ Stop stops the video.
 - 🎛 Controls opens a small panel with rewind, pause, forward and stop.
 - ⭐ Favorite: favourite channel (live), or My list (movie or series).
-- ⏺ Record records the channel now in a separate VLC window; close that window to stop.
+- ⏺ Record records the channel now, in the background; the button then shows ⏹ Stop recording with the time, click it to stop.
 - 📅 EPG shows the programme guide of the channel.
 - ⛶ Fullscreen; Escape or a double-click on the video leaves it.
 - ⋯ More: the graph guide, scheduling, recordings, downloads, subtitles, audio track, copy the stream address, and sharing to an iPad.
@@ -105,7 +105,7 @@ The guide combines two sources: your provider's own guide and an online guide. B
 """),
     ("recordings", "Recording and the recordings library", """
 ## Recording now
-⏺ Record in the bottom bar records the playing live channel in a separate VLC window. It keeps recording until you close that window.
+⏺ Record in the bottom bar records the playing live channel in the background, without a window, while you keep watching. The button turns into ⏹ Stop recording with the running time; click it to stop. You can switch to another channel or go back to the start screen meanwhile: the recording continues until you stop it (at the latest after 6 hours), also when the window is closed to the tray. Exiting the app stops it. If the stream drops, the recording restarts by itself, like a scheduled one. The programme on now (from the guide) names the file.
 
 ## Scheduling a recording
 SCHEDULING on the start screen, or ⋯ More → Schedule recording:

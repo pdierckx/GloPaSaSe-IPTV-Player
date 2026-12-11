@@ -14,6 +14,7 @@ import vlc
 import io
 import audio_session
 import stream_share
+import recording_scheduler
 import pages
 from datetime import datetime
 from PIL import Image
@@ -334,16 +335,62 @@ class PlaybackMixin:
         self._fill_share_window()
 
     def record_in_vlc(self):
-        if not self.current_url or not self.current_channel:
+        """⏺ Record: record the playing live channel in the background until ⏹ Stop is clicked
+        (the app's RecordingScheduler, so a dropped stream is restarted like a scheduled
+        recording); clicked while recording, it stops the recording. Without the background
+        recorder (player run on its own) a VLC window records instead, as before."""
+        recorder = recording_scheduler.RUNNING
+        if recorder is not None:
+            running = recorder.manual_recordings()
+            if running:
+                for key, _, _ in running:
+                    recorder.stop_manual(key)
+                self.show_auto_message("Recording", T("Stopping the recording…"), duration_ms=2500)
+                self.after(200, self._update_record_button)
+                return
+        ch = self.current_channel
+        if not self.current_url or not ch:
             self.show_auto_message("Warning", T("Play a channel first."))
             return
+        if not self.is_live(ch):
+            self.show_auto_message("Warning", T("Only live channels can be recorded."))
+            return
+        if recorder is None:
+            self._record_in_vlc_window()
+            return
+        url = ch.get("url") or self.current_url
+        current, _ = GUIDE.now_next(ch) if GUIDE.state == "ready" else (None, None)
+        if recorder.start_manual(ch["name"], url, title=current.title if current else None):
+            self._update_record_button()
+
+    def _update_record_button(self):
+        """⏺ Record, or ⏹ Stop recording 12:34 while a ⏺ Record recording runs (every second
+        from _track_progress)."""
+        recorder = recording_scheduler.RUNNING
+        running = recorder.manual_recordings() if recorder is not None else []
+        entry = self._bar_buttons.get(self.rec_btn)
+        if entry is None:
+            return
+        if running:
+            seconds = int((datetime.now() - min(started for _, _, started in running)).total_seconds())
+            hours, rest = divmod(max(0, seconds), 3600)
+            elapsed = f"{hours}:{rest // 60:02d}:{rest % 60:02d}" if hours else f"{rest // 60:02d}:{rest % 60:02d}"
+            wanted = ["⏹", T("Stop recording") + " " + elapsed, 175]
+            tip = T("Recording {channel} — click to stop", channel=running[0][1])
+        else:
+            wanted, tip = ["⏺", "Record", 100], None
+        if entry != wanted:
+            self._bar_buttons[self.rec_btn] = wanted
+            self._render_bar_button(self.rec_btn)
+        if tip and self.bar_style != "icons":
+            self._bar_tooltips[self.rec_btn].text = tip
+
+    def _record_in_vlc_window(self):
         recordings_dir = os.path.join(os.getcwd(), "Recordings")
         os.makedirs(recordings_dir, exist_ok=True)
         safe_name = "".join(c for c in self.current_channel['name'] if c.isalnum() or c in " -_").strip()
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"{safe_name}_{timestamp}.ts"
-        filepath = os.path.join(recordings_dir, filename)
-
+        filepath = os.path.join(recordings_dir, f"{safe_name}_{timestamp}.ts")
         vlc_path = self.get_vlc_path()
         if not vlc_path:
             self.show_auto_message("Error", T("VLC executable not found."))
@@ -412,6 +459,7 @@ class PlaybackMixin:
     def _track_progress(self):
         """Every second: notice the end of a movie/episode; save the position every 10 s."""
         self.safe_after(1000, self._track_progress)
+        self._update_record_button()
         ch = self.current_channel
         self.downloads.streaming = bool(self.video_active and ch and not ch.get("recording")
                                         and not self._local_source)
