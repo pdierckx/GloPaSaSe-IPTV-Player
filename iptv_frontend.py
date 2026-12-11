@@ -141,6 +141,7 @@ class IPTVPlayerUI:
             # Row 1: content
             [
                 (T("LIVE"), "📡", C.tile_accents[0], self.show_live),
+                (T("RADIO"), "📻", C.tile_accents[7], self.show_radio),
                 (T("MOVIES"), "🎥", C.tile_accents[1], self.show_movies),
                 (T("SERIES"), "📺", C.tile_accents[2], self.show_series),
             ],
@@ -152,7 +153,7 @@ class IPTVPlayerUI:
                 (T("SCHEDULING"), "🗓", C.tile_accents[5], self.show_scheduling),
             ],
         ]
-        for tiles in rows:                   # each row centred on its own (3 and 4 tiles)
+        for tiles in rows:                   # each row centred on its own
             row_frame = tk.Frame(buttons_frame, bg=C.window)
             row_frame.pack()
             for col, (text, icon, accent, command) in enumerate(tiles):
@@ -242,8 +243,8 @@ class IPTVPlayerUI:
         return frame
 
     # ---------- search everything at once (global_search.py) ----------
-    KIND_ICONS = {"Live": "📡", "Movies": "🎥", "Series": "📺"}
-    KIND_TITLES = {"Live": "LIVE", "Movies": "MOVIES", "Series": "SERIES"}
+    KIND_ICONS = {"Live": "📡", "Radio": "📻", "Movies": "🎥", "Series": "📺"}
+    KIND_TITLES = {"Live": "LIVE", "Radio": "RADIO", "Movies": "MOVIES", "Series": "SERIES"}
 
     def build_search(self, parent):
         """Search box under the title; results replace the tiles while it holds text."""
@@ -580,6 +581,9 @@ class IPTVPlayerUI:
     
     def show_live(self):
         self._select("Live")
+
+    def show_radio(self):
+        self._select("Radio")
 
     def show_movies(self):
         self._select("Movies")

@@ -14,7 +14,8 @@ def resolution_label(width, height):
 
 def list_title(content_type):
     """Title above the channel list: what it holds for this content type, translated."""
-    icon, text = {"Movies": ("🎥", "Movies"), "Series": ("📺", "Series")}.get(content_type, ("📺", "Channels"))
+    icon, text = {"Movies": ("🎥", "Movies"), "Series": ("📺", "Series"),
+                  "Radio": ("📻", "Stations")}.get(content_type, ("📺", "Channels"))
     return f"{icon} {T(text)}"
 
 

@@ -391,6 +391,12 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         btn_live.pack(side="left", padx=(20, 5))
         self.content_buttons["Live"] = btn_live
 
+        btn_radio = ctk.CTkButton(self.top_bar, text="📻 " + T("Radio"), width=100, height=38,
+                                  font=ctk.CTkFont(size=14, weight="bold"),
+                                  command=lambda: self.set_content_type("Radio"))
+        btn_radio.pack(side="left", padx=5)
+        self.content_buttons["Radio"] = btn_radio
+
         btn_movies = ctk.CTkButton(self.top_bar, text="🎥 " + T("Movies"), width=110, height=38,
                                    font=ctk.CTkFont(size=14, weight="bold"),
                                    command=lambda: self.set_content_type("Movies"))
@@ -570,6 +576,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
 # Start-screen choice -> (content type, category, page to open: see IPTVPlayer.enter_mode)
 LAUNCH_OPTIONS = {
     "Live": ("Live", "All", None),
+    "Radio": ("Radio", "All", None),
     "Movies": ("Movies", "All", None),
     "Series": ("Series", "All", None),
     "Favorites": ("Live", "Favorites", None),

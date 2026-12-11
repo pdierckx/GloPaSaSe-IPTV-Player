@@ -15,6 +15,7 @@ from player_util import load_app_settings, save_app_setting, local_hm
 from global_search import INDEX
 from poster_grid import display_title
 from parental_lock import LOCK
+from radio import LIVE_KINDS
 
 
 FEED_LOST_AFTER = 8          # s without VLC's feed while video plays and a device watches → restart
@@ -203,7 +204,7 @@ class ShareMixin:
         opens a stream); a movie or episode continues where it was. Then update menu and window."""
         if self.video_active and self.current_channel and self.player:
             position = 0
-            if self.current_content_type != "Live" and self.player.is_seekable():
+            if self.current_content_type not in LIVE_KINDS and self.player.is_seekable():
                 position = self.player.get_time()
             self._play_channel(self.current_channel)
             if position > 0:
@@ -277,7 +278,7 @@ class ShareMixin:
             item = next((i for i in self.history.continue_watching(50) if i["key"] == value), None)
             if item:
                 self._remote_open(item["kind"], {**item, "resume": True})
-        elif action == "channel" and self.current_content_type == "Live":
+        elif action == "channel" and self.current_content_type in LIVE_KINDS:
             channel = next((ch for ch in self.channels if ch["name"] == value), None)
             if channel:
                 self._cancel_zap()
@@ -322,7 +323,7 @@ class ShareMixin:
 
     def _remote_favourites(self):
         """Live favourites in playlist order (cached until the list or the favourites change)."""
-        if self.current_content_type != "Live":
+        if self.current_content_type not in LIVE_KINDS:
             return []
         key = (id(self.channels), len(self.channels), frozenset(self.favorites))
         if self._remote_favs[0] != key:
@@ -341,7 +342,7 @@ class ShareMixin:
         live = self.is_live(channel)
         state.update(kind="live" if live else "vod", title=channel["name"], subtitle="",
                      playing=bool(player.is_playing()), paused=player.get_state() == vlc.State.Paused,
-                     zap=live and self.current_content_type == "Live")
+                     zap=live and self.current_content_type in LIVE_KINDS)
         if live:
             if GUIDE.state == "ready":
                 now, _ = GUIDE.now_next(channel)

@@ -16,6 +16,7 @@ import downloads as dl
 from watch_history import item_key
 from downloads_page import DownloadsPage
 from parental_lock import LOCK
+from radio import LIVE_KINDS, channel_is_radio
 from pages import Card
 
 MY_LIST = "My list"          # category of saved movies/series (Live keeps "Favorites")
@@ -66,6 +67,7 @@ class BrowseMixin:
         # Based on the button pressed, load the appropriate M3U file
         m3u_file_mapping = {
             "Live": "Live.m3u",
+            "Radio": "Live.m3u",                 # the radio stations of the live playlist (radio.py)
             "Movies": "Movies.m3u",
             "Series": "Series.m3u",
         }
@@ -87,8 +89,10 @@ class BrowseMixin:
             return "movie" in url or "vod" in url          # Fixed: catches "movie" and "vod"
         elif self.current_content_type == "Series":
             return "series" in url
-        else:  # Live
-            return "movie" not in url and "vod" not in url and "series" not in url
+        live = "movie" not in url and "vod" not in url and "series" not in url
+        if self.current_content_type == "Radio":
+            return live and channel_is_radio(ch)
+        return live and not channel_is_radio(ch)      # Live: TV only
 
     # ====================== PLAYBACK ======================
     def play_selected(self):
@@ -247,7 +251,7 @@ class BrowseMixin:
     def _list_label(self, item):
         """Channel-list row: ⭐ favourite / on My list, ✓ watched, ◐ started, then the name."""
         mode = self.current_content_type
-        if mode == "Live" or item.get("recording"):
+        if mode in LIVE_KINDS or item.get("recording"):
             return ("⭐ " if item["name"] in self.favorites else "") + item["name"]
         star = "⭐ " if item in self.my_list else ""
         if item.get("is_series"):
@@ -283,12 +287,13 @@ class BrowseMixin:
         content_channels = [ch for ch in self.channels if self.channel_matches_content_type(ch)]
         groups = sorted(set(ch["group"] for ch in content_channels))
         # Live has Favorites (channel names); Movies and Series have My list (my_list.py)
-        saved = "Favorites" if self.current_content_type == "Live" else MY_LIST
+        live = self.current_content_type in LIVE_KINDS
+        saved = "Favorites" if live else MY_LIST
         if self.current_category in ("Favorites", MY_LIST):
             self.current_category = saved
-        if self.current_category == DOWNLOADED and self.current_content_type == "Live":
+        if self.current_category == DOWNLOADED and live:
             self.current_category = "All"
-        self.groups = ["All", saved] + ([DOWNLOADED] if self.current_content_type != "Live" else []) + groups
+        self.groups = ["All", saved] + ([DOWNLOADED] if not live else []) + groups
         self.refresh_category_buttons()
         self.filter_channels()
         if getattr(self, "open_scheduler_when_loaded", False) and self.channels:
@@ -319,7 +324,7 @@ class BrowseMixin:
             channel = next((ch for ch in self.filtered_channels if ch.get("url") == item["key"]), None)
             if channel:
                 self._select_list_item(channel)
-                if item["kind"] == "Live":
+                if item["kind"] in LIVE_KINDS:
                     self._play_channel(channel)
                 else:
                     self.show_movie_page(channel)

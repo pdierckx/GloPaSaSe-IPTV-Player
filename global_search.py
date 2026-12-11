@@ -10,6 +10,7 @@ the stream URL for channels and movies (holds the login: never show or log it) a
 series title for series. The player opens an entry with IPTVPlayer(open_item=entry).
 """
 import m3u
+from radio import is_radio
 import os
 import re
 import threading
@@ -18,7 +19,7 @@ import unicodedata
 from series_catalog import EPISODE_RE
 
 FILES = (("Live", "Live.m3u"), ("Movies", "Movies.m3u"), ("Series", "Series.m3u"))
-KINDS = [kind for kind, _ in FILES]
+KINDS = ["Live", "Radio", "Movies", "Series"]     # radio: the stations of Live.m3u (radio.py)
 PER_KIND = 40                    # results shown per kind
 PREFIX_RE = re.compile(r"^\s*(?:\|?[A-Z]{2,6}\|\s*|[A-Z]{2,6}\s+-\s+)")   # 'BE| ', '|NL| ', 'EN - '
 WORD_RE = re.compile(r"[^\w]+")
@@ -97,7 +98,9 @@ class SearchIndex:
                             result.append(entry)
                         entry["episodes"] += 1
                     else:
-                        result.append({"kind": kind, "name": name, "group": group, "key": line.strip(),
+                        url = line.strip()
+                        entry_kind = "Radio" if kind == "Live" and is_radio(name, group, url) else kind
+                        result.append({"kind": entry_kind, "name": name, "group": group, "key": url,
                                        "episodes": 0})
                     name = None
         return result

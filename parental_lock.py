@@ -34,6 +34,11 @@ def kind_of(item):
     return "Live"
 
 
+def lock_kind(kind):
+    """Radio stations are Live entries: their categories are locked under Live."""
+    return "Live" if kind == "Radio" else kind
+
+
 def valid_pin(pin):
     return isinstance(pin, str) and pin.isdigit() and PIN_LENGTH[0] <= len(pin) <= PIN_LENGTH[1]
 
@@ -97,7 +102,7 @@ class ParentalLock:
 
     # ---------- categories ----------
     def locked_groups(self, kind):
-        return set(self.data["locked"].get(kind, []))
+        return set(self.data["locked"].get(lock_kind(kind), []))
 
     def set_locked_groups(self, kind, groups):
         self.data["locked"][kind] = sorted(set(groups))
@@ -113,7 +118,7 @@ class ParentalLock:
         return self.enabled and not self.unlocked
 
     def group_locked(self, kind, group):
-        return self.active and group in self.data["locked"].get(kind, ())
+        return self.active and group in self.data["locked"].get(lock_kind(kind), ())
 
     def is_locked(self, item, kind=None):
         """Is this channel / movie / episode / series (dict with group, url) locked now?"""
@@ -124,7 +129,7 @@ class ParentalLock:
             group = item["episodes"][0].get("group")
         if group is None and item.get("live_channel"):       # catch-up of a live channel
             return self.is_locked(item["live_channel"], "Live")
-        return group is not None and group in self.data["locked"].get(kind or kind_of(item), ())
+        return group is not None and group in self.data["locked"].get(lock_kind(kind or kind_of(item)), ())
 
     def allows_entry(self, entry):
         """For search results (global_search entries: kind, group)."""

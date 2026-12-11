@@ -35,6 +35,9 @@ Wenn du schnell umschaltest, startet der Sender erst, wenn du kurz nicht drücks
 ## Favoriten
 ⭐ Favorit in der unteren Leiste nimmt den laufenden Sender in die Favoriten auf oder entfernt ihn. Favoriten ist eine Kategorie in der Liste und eine Kachel auf dem Startbildschirm.
 
+## Radio
+📻 Radio (eine Kachel auf dem Startbildschirm und eine Schaltfläche oben) listet die Radiosender deiner Wiedergabeliste nach Kategorien, wie Live; Live zeigt dann nur Fernsehsender. Zappen, Favoriten, Aufnehmen, der Programmführer und die Fernbedienung funktionieren gleich. Die meisten Sender senden nur Ton: Der Videobereich zeigt dann Logo und Namen des Senders. Ein Sender gilt als Radio, wenn der Anbieter ihn als Radio kennzeichnet, sein Kategoriename RADIO enthält oder sein Name RADIO, FM oder QMUSIC enthält.
+
 ## Wenn ein Stream abbricht
 Bricht ein Live-Stream ab, verbindet der Player sich selbst neu: nach 2, 4, 8, 15 und 30 Sekunden, danach alle 30 Sekunden, mit einem Countdown im Banner und in der unteren Leiste. Sobald das Bild zurück ist, erscheint „✓ Wieder verbunden“. Ein anderer Sender oder Stopp bricht das ab.
 

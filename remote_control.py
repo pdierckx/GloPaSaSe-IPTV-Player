@@ -76,7 +76,7 @@ def search_results(index, query, tokens, per_kind=SEARCH_PER_KIND, allowed=None)
     (token -> entry) is how the player finds the entry again."""
     found = index.search(query[:100], per_kind=per_kind, allowed=allowed)
     result = []
-    for kind in ("Live", "Movies", "Series"):
+    for kind in ("Live", "Radio", "Movies", "Series"):
         for entry in found.get(kind, ([], 0))[0]:
             token = secrets.token_urlsafe(9)
             tokens[token] = entry
@@ -192,7 +192,7 @@ def page_html():
         "mute": "Mute", "unmute": "Unmute", "favourites": "Favorites", "previous": "Previous channel",
         "offline": "No connection with the PC", "channel": "Channel",
         "search": "Search channels, movies and series…", "continue": "Continue watching",
-        "Live": "LIVE", "Movies": "MOVIES", "Series": "SERIES", "noresults": "Nothing found",
+        "Live": "LIVE", "Radio": "RADIO", "Movies": "MOVIES", "Series": "SERIES", "noresults": "Nothing found",
         "loading": "Loading…", "starting": "Starting on the PC…",
     }.items()}
     return PAGE.replace("__WORDS__", json.dumps(words)).replace("__TITLE__", words["title"])
@@ -286,7 +286,7 @@ $("voltitle").textContent = W.volume; $("favtitle").textContent = W.favourites; 
 $("offline").textContent = W.offline;
 $("q").placeholder = W.search; $("conttitle").textContent = W.continue;
 let S = {}, dragging = false, volBusy = 0, beforeMute = 50, favKey = "", contKey = "", searchTimer = 0, searchNo = 0;
-const ICON = {Live: "📡", Movies: "🎥", Series: "📺"};
+const ICON = {Live: "📡", Radio: "📻", Movies: "🎥", Series: "📺"};
 
 function item(text, sub, onclick) {
   const b = document.createElement("button");

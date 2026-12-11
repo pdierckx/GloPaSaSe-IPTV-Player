@@ -16,6 +16,7 @@ import audio_session
 import stream_share
 import track_prefs
 from parental_lock import LOCK
+from radio import LIVE_KINDS, channel_is_radio
 import error_log
 import recording_scheduler
 import pages
@@ -29,6 +30,7 @@ from choice_dialog import ChoiceDialog
 from playback_overlay import clock
 from series_catalog import parse_episode
 from i18n import T
+from theme import C
 from player_util import local_hm, load_app_settings
 import downloads as dl
 
@@ -63,6 +65,7 @@ class PlaybackMixin:
         self.update_now_playing_with_epg()
 
         self.playback_overlay.hide()
+        self._hide_radio_panel()
         self.player.stop()
         # A downloaded movie/episode plays from its file (the URL still keys the watch history)
         local = None if ch.get("recording") or self.is_live(ch) else self.downloads.local_path(ch)
@@ -91,6 +94,8 @@ class PlaybackMixin:
         self.stream_resolution = None
         self.safe_after(1000, lambda url=ch["url"]: self._poll_resolution(url))
         self.safe_after(1000, lambda url=ch["url"]: self._apply_subtitle_rule(url, prefs))
+        if not ch.get("recording") and channel_is_radio(ch):
+            self.safe_after(1500, lambda url=ch["url"]: self._radio_check(url, ch))
         self._fill_share_window()           # its status line depends on whether video plays
         if reconnect:
             pass                             # the reconnect message stays on screen
@@ -216,6 +221,69 @@ class PlaybackMixin:
             self.stream_resolution = size
             self.update_now_playing_with_epg()
         self.safe_after(1000 if size is None else 5000, lambda: self._poll_resolution(url))
+
+    # ---------- radio (radio.py): a panel instead of a black picture ----------
+    def _radio_check(self, url, ch, tries=0):
+        """Once the station plays: sound only (most stations) -> show the radio panel; stations
+        that send a picture (the Tele2 ones) keep it."""
+        if not self.video_active or self.current_url != url or not self.player or tries > 20:
+            return
+        try:
+            known = self.player.audio_get_track_count() > 0 and self.player.get_state() == vlc.State.Playing
+            has_video = self.player.video_get_track_count() > 0
+        except Exception:
+            return
+        if not known:
+            self.safe_after(1000, lambda: self._radio_check(url, ch, tries + 1))
+        elif not has_video:
+            self._show_radio_panel(ch)
+
+    def _show_radio_panel(self, ch):
+        self._hide_radio_panel()
+        panel = self._radio_panel = ctk.CTkFrame(self, fg_color=C.panel, corner_radius=0)
+        panel.place(in_=self.video_label, x=0, y=0, relwidth=1, relheight=1)
+        inner = ctk.CTkFrame(panel, fg_color="transparent")
+        inner.place(relx=0.5, rely=0.5, anchor="center")
+        logo = ctk.CTkLabel(inner, text="📻", font=ctk.CTkFont(size=96))
+        logo.pack(pady=(0, 14))
+        ctk.CTkLabel(inner, text=ch["name"], font=ctk.CTkFont(size=26, weight="bold"),
+                     wraplength=600).pack()
+        now = ctk.CTkLabel(inner, text="", font=ctk.CTkFont(size=15), text_color=C.text_muted, wraplength=600)
+        now.pack(pady=(8, 0))
+        if GUIDE.state == "ready":
+            current, _ = GUIDE.now_next(ch)
+            if current:
+                now.configure(text=f"{local_hm(current.start)}–{local_hm(current.stop)}  {current.title}")
+        ctk.CTkLabel(inner, text="🔊 " + T("Radio"), font=ctk.CTkFont(size=13), text_color=C.text_muted
+                     ).pack(pady=(14, 0))
+        for widget in (panel, inner, logo):
+            widget.bind("<Button-1>", self.on_video_click)
+        if ch.get("logo"):
+            def fetch(url=ch["logo"]):
+                try:
+                    response = requests.get(url, timeout=10)
+                    image = Image.open(io.BytesIO(response.content))
+                    image.load()
+                    image.thumbnail((260, 200))
+                except Exception:
+                    return
+                self.safe_after(0, lambda: show(image))
+
+            def show(image):
+                if self._radio_panel is panel and logo.winfo_exists():
+                    picture = ctk.CTkImage(light_image=image, dark_image=image, size=image.size)
+                    logo.configure(image=picture, text="")
+                    logo.image = picture
+            threading.Thread(target=fetch, daemon=True).start()
+
+    def _hide_radio_panel(self):
+        panel = getattr(self, "_radio_panel", None)
+        self._radio_panel = None
+        if panel is not None:
+            try:
+                panel.destroy()
+            except tk.TclError:
+                pass
 
     def _apply_subtitle_rule(self, url, prefs, tries=0, seen=False):
         """Once the tracks are known: subtitles off when none are wanted, or when they are in
@@ -354,6 +422,7 @@ class PlaybackMixin:
         self.video_active = False
         self.stream_resolution = None
         self.playback_overlay.hide()
+        self._hide_radio_panel()
         # Forget the channel too, otherwise epg_updater_loop puts "▶ name | Now: …" back
         self.current_channel = None
         self.current_url = ""
@@ -794,7 +863,7 @@ class PlaybackMixin:
         it starts once the keys rest for ZAP_DELAY ms, so quick presses skip channels without
         opening each stream. Returns True when it handled the key (Live mode)."""
         channels = self.filtered_channels
-        if self.current_content_type != "Live" or not channels or self.playing_recording():
+        if self.current_content_type not in LIVE_KINDS or not channels or self.playing_recording():
             return False
         base = self._zap_target or self.current_channel
         index = self._channel_index(base)
@@ -824,7 +893,7 @@ class PlaybackMixin:
 
     def zap_back(self):
         """Back to the channel watched before this one (pressing again swaps back)."""
-        if self.current_content_type != "Live" or not self.previous_channel or self.playing_recording():
+        if self.current_content_type not in LIVE_KINDS or not self.previous_channel or self.playing_recording():
             return
         self._cancel_zap()
         target = self.previous_channel

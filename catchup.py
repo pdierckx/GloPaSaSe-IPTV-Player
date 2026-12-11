@@ -91,6 +91,7 @@ class Archive:
         self.cache_file = cache_file
         self.login = login
         self.days = {}                       # stream id -> archive days
+        self.radio = set()                   # stream ids the provider flags as radio (radio.py)
         self.offset = timedelta(0)           # server time - UTC
         self.fetched = 0
         self._loading = False
@@ -105,6 +106,10 @@ class Archive:
             self.days = {str(k): int(v) for k, v in data.get("days", {}).items()}
             self.offset = timedelta(minutes=int(data.get("offset_minutes", 0)))
             self.fetched = float(data.get("fetched", 0))
+            if "radio" in data:
+                self.radio = {str(i) for i in data["radio"]}
+            else:
+                self.fetched = 0             # a cache from before radio: fetch again
         except (OSError, ValueError, TypeError):
             pass
 
@@ -128,11 +133,13 @@ class Archive:
                                    timeout=TIMEOUT).json()
             days = {str(s["stream_id"]): int(s.get("tv_archive_duration") or 1)
                     for s in streams if str(s.get("tv_archive")) == "1" and s.get("stream_id") is not None}
-            self.days, self.offset, self.fetched = days, offset, time.time()
+            radio = sorted(str(s["stream_id"]) for s in streams
+                           if s.get("stream_type") == "radio_streams" and s.get("stream_id") is not None)
+            self.days, self.offset, self.radio, self.fetched = days, offset, set(radio), time.time()
             tmp = self.cache_file + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
                 json.dump({"days": days, "offset_minutes": int(offset.total_seconds() // 60),
-                           "fetched": self.fetched}, f)
+                           "radio": radio, "fetched": self.fetched}, f)
             os.replace(tmp, self.cache_file)
         except Exception as e:
             error_log.error("Catch-up list could not be loaded: " + error_log.redact(e))

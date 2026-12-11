@@ -271,7 +271,8 @@ class SettingsMixin:
         def groups_of(kind):
             if INDEX.state != "ready":
                 return None
-            found = {entry["group"] for _, _, entry in INDEX.entries if entry["kind"] == kind}
+            found = {entry["group"] for _, _, entry in INDEX.entries
+                     if parental_lock.lock_kind(entry["kind"]) == kind}
             return sorted(g for g in found if g)
 
         def fill(event=None):

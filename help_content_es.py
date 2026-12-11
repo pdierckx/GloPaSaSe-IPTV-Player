@@ -35,6 +35,9 @@ Si cambias rápido, el canal solo empieza cuando dejas de pulsar un momento. Un 
 ## Favoritos
 ⭐ Favorito en la barra inferior añade el canal que se ve a Favoritos, o lo quita. Favoritos es una categoría de la lista y un mosaico de la pantalla de inicio.
 
+## Radio
+📻 Radio (una tesela en la pantalla de inicio y un botón arriba) muestra las emisoras de radio de tu lista por categorías, como Directo; Directo muestra entonces solo canales de televisión. El zapping, los favoritos, la grabación, la guía y el mando funcionan igual. La mayoría de las emisoras solo envían sonido: el área de vídeo muestra entonces el logotipo y el nombre de la emisora. Una emisora cuenta como radio cuando el proveedor la marca como radio, el nombre de su categoría contiene RADIO o su nombre contiene RADIO, FM o QMUSIC.
+
 ## Cuando se corta una emisión
 Si una emisión en directo se corta, el reproductor vuelve a conectar solo: lo intenta tras 2, 4, 8, 15 y 30 segundos, luego cada 30 segundos, con una cuenta atrás en el rótulo y en la barra inferior. Cuando vuelve la imagen aparece «✓ Reconectado». Elegir otro canal o Detener lo cancela.
 

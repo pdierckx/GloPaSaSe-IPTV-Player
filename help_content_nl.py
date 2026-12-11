@@ -35,6 +35,9 @@ Zap je snel, dan start de zender pas als je even niet drukt. Een balk linksboven
 ## Favorieten
 ⭐ Favoriet in de onderste balk zet de spelende zender bij Favorieten, of haalt hem eraf. Favorieten is een categorie in de lijst en een tegel op het startscherm.
 
+## Radio
+📻 Radio (een tegel op het startscherm en een knop bovenaan) toont de radiozenders van je afspeellijst per categorie, zoals Live; Live toont dan alleen tv-zenders. Zappen, favorieten, opnemen, de gids en de afstandsbediening werken hetzelfde. De meeste zenders sturen alleen geluid: het videovlak toont dan het logo en de naam van de zender. Een zender telt als radio als de provider hem als radio markeert, zijn categorienaam RADIO bevat of zijn naam RADIO, FM of QMUSIC bevat.
+
 ## Als een stream wegvalt
 Valt een livestream weg, dan maakt de speler zelf opnieuw verbinding: na 2, 4, 8, 15 en 30 seconden, daarna elke 30 seconden, met een aftelling in de balk en de onderste balk. Zodra het beeld terug is verschijnt "✓ Weer verbonden". Een andere zender kiezen of Stop breekt het af.
 
