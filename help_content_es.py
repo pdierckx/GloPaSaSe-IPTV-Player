@@ -177,7 +177,7 @@ iOS tiene que permitir a VLC usar la red local: en el iPad abre Ajustes → Priv
 ## Audio y subtítulos
 - Idioma de audio preferido (por defecto inglés): suena la pista en ese idioma si el vídeo la tiene; «Como la envía la emisión» deja la elección a la emisión.
 - Subtítulos (por defecto inglés): se muestran los subtítulos en ese idioma si el vídeo los tiene; Desactivados no muestra ninguno.
-- Tamaño de subtítulos: Pequeño, Normal, Grande o Muy grande. Cambiarlo vuelve a abrir la ventana (un vídeo en curso se detiene; su posición se guarda y ▶ Continuar sigue desde ahí). Se aplica a los subtítulos que llegan como texto, como en la mayoría de películas y series; los que llegan como imágenes, como en algunos canales en directo, mantienen su tamaño.
+- Tamaño de subtítulos: Muy pequeño, Pequeño, Normal, Grande o Muy grande. Cambiarlo vuelve a abrir la ventana (un vídeo en curso se detiene; su posición se guarda y ▶ Continuar sigue desde ahí). Se aplica a los subtítulos que llegan como texto, como en la mayoría de películas y series; los que llegan como imágenes, como en algunos canales en directo, mantienen su tamaño.
 - Mostrar subtítulos solo cuando el audio está en otro idioma: sin subtítulos en inglés en una película en inglés, pero sí en una película en otro idioma.
 La mayoría de películas y series indican el idioma de sus pistas; los canales en directo pocas veces. Una pista sin idioma suena como la envía la emisión. La elección se aplica desde el siguiente vídeo; ⋯ Más → Pista de audio y Subtítulos siguen cambiando a mano.
 

@@ -524,6 +524,7 @@ TEXTS = {
     'Small': ('Klein', 'Pequeño', 'Klein'),
     'Normal': ('Normal', 'Normal', 'Normaal'),
     'Large': ('Groß', 'Grande', 'Groot'),
+    'Extra small': ('Sehr klein', 'Muy pequeño', 'Extra klein'),
     'Extra large': ('Sehr groß', 'Muy grande', 'Extra groot'),
     "Already recorded by a scheduled recording": ("Wird bereits von einer geplanten Aufnahme aufgenommen",
                                                   "Ya lo graba una grabación programada",

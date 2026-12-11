@@ -25,7 +25,7 @@ LANGUAGES = [
 ]
 DEFAULTS = {"audio_language": "eng", "subtitle_language": "eng", "subtitles_only_other": False}
 # (English name for the list, percent of VLC's normal size)
-SUBTITLE_SIZES = [("Small", 75), ("Normal", 100), ("Large", 140), ("Extra large", 180)]
+SUBTITLE_SIZES = [("Extra small", 55), ("Small", 75), ("Normal", 100), ("Large", 140), ("Extra large", 180)]
 
 
 def subtitle_size(settings):

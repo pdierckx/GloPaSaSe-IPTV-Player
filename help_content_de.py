@@ -177,7 +177,7 @@ iOS muss VLC das lokale Netzwerk erlauben: öffne auf dem iPad Einstellungen →
 ## Ton und Untertitel
 - Bevorzugte Tonsprache (Standard Englisch): Die Tonspur in dieser Sprache spielt, wenn das Video eine hat; „Wie der Stream sie sendet“ überlässt die Wahl dem Stream.
 - Untertitel (Standard Englisch): Untertitel in dieser Sprache werden gezeigt, wenn das Video welche hat; Aus zeigt keine.
-- Untertitelgröße: Klein, Normal, Groß oder Sehr groß. Eine Änderung öffnet das Fenster neu (ein laufendes Video stoppt; seine Position bleibt erhalten, ▶ Weiter macht dort weiter). Sie gilt für Untertitel, die als Text kommen, wie bei den meisten Filmen und Serien; Untertitel, die als Bilder kommen, wie bei manchen Live-Sendern, behalten ihre Größe.
+- Untertitelgröße: Sehr klein, Klein, Normal, Groß oder Sehr groß. Eine Änderung öffnet das Fenster neu (ein laufendes Video stoppt; seine Position bleibt erhalten, ▶ Weiter macht dort weiter). Sie gilt für Untertitel, die als Text kommen, wie bei den meisten Filmen und Serien; Untertitel, die als Bilder kommen, wie bei manchen Live-Sendern, behalten ihre Größe.
 - Untertitel nur zeigen, wenn der Ton in einer anderen Sprache ist: keine englischen Untertitel bei einem englischen Film, aber schon bei einem Film in einer anderen Sprache.
 Die meisten Filme und Serien geben die Sprache ihrer Spuren an; Live-Sender selten. Eine Spur ohne Sprachangabe spielt, wie der Stream sie sendet. Die Wahl gilt ab dem nächsten Video; ⋯ Mehr → Tonspur und Untertitel wechseln weiterhin von Hand.
 

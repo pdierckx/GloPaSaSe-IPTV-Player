@@ -36,6 +36,7 @@ class SubtitleSizeTest(unittest.TestCase):
     def test_size(self):
         self.assertEqual(subtitle_size({}), 100)
         self.assertEqual(subtitle_size({"subtitle_size": 140}), 140)
+        self.assertEqual(subtitle_size({"subtitle_size": 55}), 55)
         self.assertEqual(subtitle_size({"subtitle_size": 999}), 100)        # not one of the choices
         self.assertEqual(subtitle_size({"subtitle_size": "big"}), 100)
 
