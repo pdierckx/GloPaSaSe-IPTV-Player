@@ -37,6 +37,8 @@ in its standard folder. The setup warns when VLC is missing.
 - Combines the provider's own guide with online guides (iptv-epg.org and open-epg.com) to
   cover as many channels as possible.
 - Catch-up TV: watch programmes that already aired on channels with an archive.
+- Search the guide by title across all channels, and get a reminder (with a button to switch
+  to the channel) 5 minutes before a programme starts.
 
 **Recording and downloads**
 - Record the playing channel in the background, schedule recordings, record a programme from
