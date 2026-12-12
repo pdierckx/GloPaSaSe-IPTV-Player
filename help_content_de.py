@@ -79,7 +79,7 @@ Die Seite zeigt außerdem Jahr, Genre, Bewertung, Dauer, Bildgröße, Regie, Bes
 Wähle oben eine Staffel und klicke eine Folge an, um sie abzuspielen. Hast du eine Folge mittendrin beendet, wirst du gefragt, ob du weiterschauen oder von vorne beginnen willst. Rechtsklick auf eine Folge markiert sie (oder die ganze Staffel) als gesehen oder ungesehen oder lädt sie herunter. ⬇ Staffel herunterladen lädt alle Folgen der angezeigten Staffel.
 
 ## Beim Schauen
-Klicke auf das Bild, um die Wiedergabeleiste zu zeigen: ⏪ 10 s zurück, ⏸ Pause, 10 s ⏩ vor, Vollbild und ein Fortschrittsbalken zum Ziehen. Sie verschwindet nach 4 Sekunden. ← und → springen ebenfalls 10 Sekunden, die Leertaste pausiert.
+Klicke auf das Bild, um die Wiedergabeleiste zu zeigen: ⏪ 10 s zurück, ⏸ Pause, 10 s ⏩ vor, Vollbild, 🔊 Ton und 💬 Untertitel (ein Menü mit den Spuren des Videos; grau, wenn es nichts zu wählen gibt) und ein Fortschrittsbalken zum Ziehen. Sie verschwindet nach 4 Sekunden. ← und → springen ebenfalls 10 Sekunden, die Leertaste pausiert.
 
 Am Ende einer Folge bietet ein 10-Sekunden-Countdown die nächste an (auch über Staffeln hinweg). Stopp kehrt zur Seite des Films oder der Serie zurück.
 

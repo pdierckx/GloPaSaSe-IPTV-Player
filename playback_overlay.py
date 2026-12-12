@@ -1,7 +1,8 @@
 """Playback controls shown over the video (movies and series episodes).
 
 Clicking the video shows a bar along its bottom edge: title, rewind / play-pause / forward,
-fullscreen, and a progress bar with elapsed and total time that can be dragged to seek.
+fullscreen, audio and subtitle track menus, and a progress bar with elapsed and total time
+that can be dragged to seek.
 It hides itself after a few seconds without interaction, or on the next click on the video.
 
 It is a borderless Toplevel rather than a widget inside the player window: libVLC draws
@@ -19,6 +20,21 @@ HEIGHT = 118
 HIDE_AFTER_MS = 4000
 TICK_MS = 500
 SKIP_SECONDS = 10
+
+
+def track_entries(descriptions, current, allow_off):
+    """Menu entries [(id, name, selected)] from libVLC's track descriptions ((id, bytes) pairs,
+    id -1 = "Disable"). allow_off keeps the off entry (subtitles), named None."""
+    entries = []
+    for track_id, name in descriptions or []:
+        if track_id == -1:
+            if allow_off:
+                entries.append((-1, None, current == -1))
+            continue
+        if isinstance(name, bytes):
+            name = name.decode("utf-8", errors="ignore")
+        entries.append((track_id, str(name or track_id), track_id == current))
+    return entries
 
 
 def clock(ms):
@@ -51,6 +67,19 @@ class PlaybackOverlay(tk.Toplevel):
         self.title_label = ctk.CTkLabel(top, text="", font=ctk.CTkFont(size=15, weight="bold"),
                                         text_color="white", fg_color=BG, anchor="w")
         self.title_label.pack(side="left", fill="x", expand=True)
+        # Audio and subtitle tracks: a menu of the video's tracks (a native menu, so it also
+        # shows above the fullscreen window)
+        small = dict(height=28, fg_color="#2e2e2e", hover_color="#444444", bg_color=BG,
+                     text_color="white", text_color_disabled="#777777", font=ctk.CTkFont(size=13))
+        self.subtitle_button = ctk.CTkButton(top, text="💬 " + T("Subtitles"), width=120,
+                                             command=self.show_subtitle_menu, **small)
+        self.subtitle_button.pack(side="right", padx=(6, 0))
+        self.audio_button = ctk.CTkButton(top, text="🔊 " + T("Audio"), width=100,
+                                          command=self.show_audio_menu, **small)
+        self.audio_button.pack(side="right", padx=(6, 0))
+        self.menu_open = False
+        self.track_menu = tk.Menu(self, tearoff=0, font=("Segoe UI", 11))
+        self.track_choice = tk.IntVar(self, value=-2)
 
         bar = tk.Frame(self, bg=BG)
         bar.pack(fill="x", padx=16, pady=(4, 0))
@@ -134,6 +163,55 @@ class PlaybackOverlay(tk.Toplevel):
             self.after(150, self._refresh)
         self._schedule_hide()
 
+    def _tracks(self, audio):
+        player = self.get_player()
+        if not player or not player.get_media():
+            return player, []
+        try:
+            if audio:
+                return player, track_entries(player.audio_get_track_description(),
+                                             player.audio_get_track(), allow_off=False)
+            return player, track_entries(player.video_get_spu_description(),
+                                         player.video_get_spu(), allow_off=True)
+        except Exception:
+            return player, []
+
+    def show_audio_menu(self):
+        self._track_menu(self.audio_button, audio=True)
+
+    def show_subtitle_menu(self):
+        self._track_menu(self.subtitle_button, audio=False)
+
+    def _track_menu(self, button, audio):
+        player, entries = self._tracks(audio)
+        menu, choice = self.track_menu, self.track_choice
+        menu.delete(0, "end")
+        choice.set(next((i for i, _, chosen in entries if chosen), -2))
+
+        def choose(track_id):
+            if audio:
+                player.audio_set_track(track_id)
+            else:
+                player.video_set_spu(track_id)
+            self._schedule_hide()
+
+        for track_id, name, _ in entries:
+            menu.add_radiobutton(label=name if name is not None else T("Off"), value=track_id,
+                                 variable=choice, command=lambda t=track_id: choose(t))
+        if not entries:
+            menu.add_command(label=T("No audio tracks available") if audio
+                             else T("No subtitle tracks available"), state="disabled")
+        # Above the button; the bar stays up while the menu is open
+        self.menu_open = True
+        try:
+            menu.update_idletasks()
+            y = button.winfo_rooty() - menu.winfo_reqheight()
+            menu.tk_popup(button.winfo_rootx(), max(0, y))
+        finally:
+            menu.grab_release()
+            self.menu_open = False
+            self._schedule_hide()
+
     def _fullscreen(self):
         self.hide()
         self.on_fullscreen()
@@ -176,6 +254,12 @@ class PlaybackOverlay(tk.Toplevel):
         self.slider.configure(state="normal" if length > 0 and player.is_seekable() else "disabled")
         playing = player.is_playing()
         self.play_button.configure(text=("⏸ " + T("Pause")) if playing else ("▶ " + T("Play")))
+        # Only useful with a choice: two audio tracks, or any subtitle track
+        if not self.menu_open:
+            audio, subtitles = self._tracks(True)[1], self._tracks(False)[1]
+            self.audio_button.configure(state="normal" if len(audio) > 1 else "disabled")
+            self.subtitle_button.configure(
+                state="normal" if any(i != -1 for i, _, _ in subtitles) else "disabled")
         self.place_over_video()          # follows window moves, resizes and fullscreen
         self._tick_job = self.after(TICK_MS, self._refresh)
 
@@ -191,7 +275,7 @@ class PlaybackOverlay(tk.Toplevel):
         pointer = self.winfo_pointerxy()
         over_bar = (self.winfo_rootx() <= pointer[0] < self.winfo_rootx() + self.winfo_width()
                     and self.winfo_rooty() <= pointer[1] < self.winfo_rooty() + self.winfo_height())
-        if self.dragging or over_bar:
+        if self.dragging or over_bar or self.menu_open:
             self._schedule_hide()
         else:
             self.hide()

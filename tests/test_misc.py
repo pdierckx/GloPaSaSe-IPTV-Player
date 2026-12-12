@@ -105,5 +105,16 @@ class RecordingNamesTest(unittest.TestCase):
         self.assertFalse(any(r["active"] for r in items.values()))
 
 
+
+class TrackEntriesTest(unittest.TestCase):
+    def test_audio_and_subtitles(self):
+        from playback_overlay import track_entries
+        tracks = [(-1, b"Disable"), (1, b"Track 1 - [English]"), (2, "Track 2 - [Dutch]")]
+        self.assertEqual(track_entries(tracks, 2, allow_off=False),
+                         [(1, "Track 1 - [English]", False), (2, "Track 2 - [Dutch]", True)])
+        self.assertEqual(track_entries(tracks, -1, allow_off=True)[0], (-1, None, True))
+        self.assertEqual(track_entries(None, -1, allow_off=True), [])
+
+
 if __name__ == "__main__":
     unittest.main()

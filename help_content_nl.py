@@ -79,7 +79,7 @@ De pagina toont ook het jaar, genre, de score, duur, beeldgrootte, regie, cast e
 Kies bovenaan een seizoen en klik op een aflevering om ze af te spelen. Stopte je halverwege een aflevering, dan wordt gevraagd of je verder wilt kijken of opnieuw beginnen. Rechtsklik op een aflevering om ze (of het hele seizoen) als bekeken of niet bekeken te markeren, of om ze te downloaden. ⬇ Seizoen downloaden downloadt alle afleveringen van het getoonde seizoen.
 
 ## Tijdens het kijken
-Klik op het beeld om de afspeelbalk te tonen: ⏪ 10 s terug, ⏸ pauze, 10 s ⏩ vooruit, volledig scherm en een voortgangsbalk die je kunt verslepen. Hij verdwijnt na 4 seconden. ← en → springen ook 10 seconden, de spatiebalk pauzeert.
+Klik op het beeld om de afspeelbalk te tonen: ⏪ 10 s terug, ⏸ pauze, 10 s ⏩ vooruit, volledig scherm, 🔊 Geluid en 💬 Ondertitels (een menu met de sporen van de video; grijs als er niets te kiezen is) en een voortgangsbalk die je kunt verslepen. Hij verdwijnt na 4 seconden. ← en → springen ook 10 seconden, de spatiebalk pauzeert.
 
 Aan het einde van een aflevering biedt een aftelling van 10 seconden de volgende aan (ook over seizoenen heen). Stop gaat terug naar de pagina van de film of serie.
 

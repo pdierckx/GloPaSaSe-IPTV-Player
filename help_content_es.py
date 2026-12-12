@@ -79,7 +79,7 @@ La página muestra también el año, género, valoración, duración, tamaño de
 Elige una temporada con los botones de arriba y haz clic en un episodio para verlo. Si dejaste un episodio a medias, se te pregunta si quieres continuar o empezar desde el principio. Con clic derecho en un episodio lo marcas (o toda la temporada) como visto o no visto, o lo descargas. ⬇ Descargar temporada descarga todos los episodios de la temporada mostrada.
 
 ## Mientras ves
-Haz clic en la imagen para ver la barra de reproducción: ⏪ 10 s atrás, ⏸ pausa, 10 s ⏩ adelante, pantalla completa y una barra de progreso que puedes arrastrar. Se oculta tras 4 segundos. ← y → también saltan 10 segundos y la barra espaciadora pausa.
+Haz clic en la imagen para ver la barra de reproducción: ⏪ 10 s atrás, ⏸ pausa, 10 s ⏩ adelante, pantalla completa, 🔊 Audio y 💬 Subtítulos (un menú con las pistas del vídeo; en gris si no hay nada que elegir) y una barra de progreso que puedes arrastrar. Se oculta tras 4 segundos. ← y → también saltan 10 segundos y la barra espaciadora pausa.
 
 Al final de un episodio, una cuenta atrás de 10 segundos ofrece el siguiente (también entre temporadas). Detener vuelve a la página de la película o serie.
 

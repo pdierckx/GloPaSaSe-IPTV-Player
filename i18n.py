@@ -579,6 +579,7 @@ TEXTS = {
     'your playlists': ('deine Playlists', 'tus listas', 'je afspeellijsten'),
     'your provider': ('dein Anbieter', 'tu proveedor', 'je provider'),
     '{read} entries read, {kept} for your countries…': ('{read} Einträge gelesen, {kept} für deine Länder…', '{read} entradas leídas, {kept} de tus países…', '{read} items gelezen, {kept} voor je landen…'),
+    "Audio": ("Ton", "Audio", "Geluid"),
     "Already recorded by a scheduled recording": ("Wird bereits von einer geplanten Aufnahme aufgenommen",
                                                   "Ya lo graba una grabación programada",
                                                   "Wordt al opgenomen door een geplande opname"),

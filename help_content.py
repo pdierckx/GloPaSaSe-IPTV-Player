@@ -88,7 +88,7 @@ The page also shows the year, genre, rating, duration, picture size, director, c
 Choose a season with the buttons at the top, then click an episode to play it. If you stopped an episode halfway, you are asked to continue or start from the beginning. Right-click an episode to mark it (or the whole season) watched or unwatched, or to download it. ⬇ Download season downloads all episodes of the shown season.
 
 ## While watching
-Click the video to show the playback bar: ⏪ 10 s back, ⏸ pause, 10 s ⏩ forward, fullscreen, and a progress bar you can drag. It hides after 4 seconds. ← and → also jump 10 seconds, the space bar pauses.
+Click the video to show the playback bar: ⏪ 10 s back, ⏸ pause, 10 s ⏩ forward, fullscreen, 🔊 Audio and 💬 Subtitles (a menu of the video's tracks; greyed out when there is nothing to choose), and a progress bar you can drag. It hides after 4 seconds. ← and → also jump 10 seconds, the space bar pauses.
 
 At the end of an episode a 10-second countdown offers the next one (also across seasons). Stop returns to the movie or series page.
 
