@@ -49,6 +49,9 @@ Klik met rechts op een zender in Live of Radio, of op een categorie, voor deze k
 ## Als een stream wegvalt
 Valt een livestream weg, dan maakt de speler zelf opnieuw verbinding: na 2, 4, 8, 15 en 30 seconden, daarna elke 30 seconden, met een aftelling in de balk en de onderste balk. Zodra het beeld terug is verschijnt "✓ Weer verbonden". Een andere zender kiezen of Stop breekt het af.
 
+## Slaaptimer
+🌙 Slaaptimer onder ⋯ Meer stopt het afspelen na 15, 30, 45, 60, 90 of 120 minuten, of aan het einde van het programma (live, als de gids het kent) of van de film of aflevering. Een minuut vooraf biedt een melding +15 minuten, Nu stoppen of Uitschakelen; daarna wordt het geluid zachter tot stil en komt het startscherm terug (de positie van een film blijft bewaard). Het menu toont wanneer hij stopt, en Uitschakelen heft hem op. De timer stopt als het programma sluit.
+
 ## De onderste balk
 - ⏹ Stop stopt de video.
 - 🎛 Bediening opent een klein paneel met terug, pauze, vooruit en stop.
@@ -187,6 +190,7 @@ iOS moet VLC het lokale netwerk laten gebruiken: open op de iPad Instellingen �
 - Ondertitels (standaard Engels): ondertitels in die taal worden getoond als de video ze heeft; Uit toont er geen.
 - Ondertitelgrootte: Extra klein, Klein, Normaal, Groot of Extra groot. Wijzigen opent het venster opnieuw (een spelende video stopt; zijn positie blijft bewaard, ▶ Verder gaat daar verder). Ze geldt voor ondertitels die als tekst binnenkomen, zoals bij de meeste films en series; ondertitels die als beeld binnenkomen, zoals bij sommige livezenders, houden hun grootte.
 - Ondertitels alleen tonen als de audio in een andere taal is: geen Engelse ondertitels bij een Engelse film, wel bij een film in een andere taal.
+- Gelijk volume tussen zenders (standaard aan): luide zenders gaan zachter en zachte iets luider, zodat je niet schrikt bij het zappen. De speler meet elke zender tijdens het afspelen (de eerste seconden van een nieuwe zender passen snel aan), verandert daarna langzaam zodat een stille scène niet wordt opgepompt, en onthoudt het niveau van elke livezender voor de volgende keer. Je volume-instelling blijft gelijk; het werkt meteen.
 De meeste films en series geven de taal van hun sporen aan; livezenders zelden. Een spoor zonder taal speelt zoals de stream het stuurt. De keuze geldt vanaf de volgende video; ⋯ Meer → Audiospoor en Ondertitels wisselen nog steeds met de hand.
 
 ## Uiterlijk

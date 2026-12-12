@@ -159,6 +159,9 @@ class SettingsMixin:
         ctk.CTkOptionMenu(grid, values=[name for name, _ in sizes], width=230, command=choose_size,
                           variable=ctk.StringVar(value=next(n for n, v in sizes if v == current_size))
                           ).grid(row=2, column=1, sticky="w", pady=3)
+        even_var = ctk.BooleanVar(value=self.even_volume)
+        ctk.CTkSwitch(section, text=T("Even out the volume between channels"), variable=even_var,
+                      command=lambda: self.set_even_volume(even_var.get())).pack(anchor="w", padx=12, pady=3)
         only_var = ctk.BooleanVar(value=bool(prefs["subtitles_only_other"]))
         ctk.CTkSwitch(section, text=T("Show subtitles only when the audio is in another language"),
                       variable=only_var, command=lambda: save_app_setting("subtitles_only_other", only_var.get())
@@ -168,7 +171,8 @@ class SettingsMixin:
                                      "Applies from the next video you start. 🔊 Audio track and 📝 Subtitles in "
                                      "⋯ More still switch tracks by hand. A new subtitle size reopens the "
                                      "window; it applies to text subtitles, not to subtitles sent as pictures "
-                                     "(some live channels)."),
+                                     "(some live channels). Even volume makes loud channels quieter and quiet "
+                                     "ones a little louder, and remembers each channel's level; it applies at once."),
                      text_color=C.text_muted, wraplength=420, justify="left", anchor="w",
                      font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x", padx=12, pady=(2, 8))
 

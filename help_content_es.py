@@ -49,6 +49,9 @@ Haz clic derecho en un canal de Directo o Radio, o en una categoría, para estas
 ## Cuando se corta una emisión
 Si una emisión en directo se corta, el reproductor vuelve a conectar solo: lo intenta tras 2, 4, 8, 15 y 30 segundos, luego cada 30 segundos, con una cuenta atrás en el rótulo y en la barra inferior. Cuando vuelve la imagen aparece «✓ Reconectado». Elegir otro canal o Detener lo cancela.
 
+## Temporizador de apagado
+🌙 Temporizador de apagado en ⋯ Más detiene la reproducción tras 15, 30, 45, 60, 90 o 120 minutos, o al final del programa (en directo, si la guía lo conoce) o de la película o el episodio. Un minuto antes, un mensaje ofrece +15 minutos, Detener ahora o Desactivar; luego el sonido se apaga poco a poco y vuelve la pantalla de inicio (la posición de una película se guarda). El menú muestra cuándo se detiene y Desactivar lo cancela. El temporizador termina al cerrar el programa.
+
 ## La barra inferior
 - ⏹ Detener para el vídeo.
 - 🎛 Controles abre un pequeño panel con retroceder, pausa, avanzar y detener.
@@ -187,6 +190,7 @@ iOS tiene que permitir a VLC usar la red local: en el iPad abre Ajustes → Priv
 - Subtítulos (por defecto inglés): se muestran los subtítulos en ese idioma si el vídeo los tiene; Desactivados no muestra ninguno.
 - Tamaño de subtítulos: Muy pequeño, Pequeño, Normal, Grande o Muy grande. Cambiarlo vuelve a abrir la ventana (un vídeo en curso se detiene; su posición se guarda y ▶ Continuar sigue desde ahí). Se aplica a los subtítulos que llegan como texto, como en la mayoría de películas y series; los que llegan como imágenes, como en algunos canales en directo, mantienen su tamaño.
 - Mostrar subtítulos solo cuando el audio está en otro idioma: sin subtítulos en inglés en una película en inglés, pero sí en una película en otro idioma.
+- Volumen uniforme entre canales (activado por defecto): los canales fuertes bajan y los suaves suben un poco, para que cambiar de canal no te sobresalte. El reproductor mide cada canal mientras suena (los primeros segundos de un canal nuevo se ajustan rápido), después cambia despacio para no subir una escena tranquila, y recuerda el nivel de cada canal en directo para la próxima vez. Tu volumen no cambia; se aplica al instante.
 La mayoría de películas y series indican el idioma de sus pistas; los canales en directo pocas veces. Una pista sin idioma suena como la envía la emisión. La elección se aplica desde el siguiente vídeo; ⋯ Más → Pista de audio y Subtítulos siguen cambiando a mano.
 
 ## Aspecto

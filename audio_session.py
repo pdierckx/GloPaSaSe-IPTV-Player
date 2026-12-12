@@ -45,8 +45,10 @@ def _release(obj):
         _call(obj, 2, restype=c_uint)
 
 
-def _sessions():
-    """ISimpleAudioVolume of each audio session of this process (caller releases them)."""
+def _sessions(interface=None):
+    """ISimpleAudioVolume (or `interface`, a GUID) of each audio session of this process (caller
+    releases them)."""
+    interface = interface or IID_ISimpleAudioVolume
     try:
         ole32.CoInitializeEx(None, 2)           # apartment threaded, like Tk's thread
     except OSError:
@@ -73,7 +75,7 @@ def _sessions():
                     continue                     # multi-process session: not ours
                 if process.value == pid:
                     volume = c_void_p()
-                    _call(control, 0, byref(IID_ISimpleAudioVolume), byref(volume))
+                    _call(control, 0, byref(interface), byref(volume))
                     found.append(volume)
             except OSError:
                 continue

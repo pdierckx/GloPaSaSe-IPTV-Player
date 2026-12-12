@@ -58,6 +58,9 @@ Right-click a channel in Live or Radio, or a category, for these choices. Hidden
 ## When a stream stops
 If a live stream drops, the player reconnects by itself: it tries again after 2, 4, 8, 15 and 30 seconds, then every 30 seconds, with a countdown in the banner and the bottom bar. "✓ Reconnected" shows once the picture is back. Choosing another channel or Stop cancels it.
 
+## Sleep timer
+🌙 Sleep timer in ⋯ More stops playback after 15, 30, 45, 60, 90 or 120 minutes, or at the end of the programme (live, when the guide knows it) or of the movie or episode. A minute before, a message offers +15 minutes, Stop now or Turn off; the sound then fades out and the start screen returns (a movie's position is kept). The menu shows when it stops, and Turn off cancels it. The timer ends when the program closes.
+
 ## The bottom bar
 - ⏹ Stop stops the video.
 - 🎛 Controls opens a small panel with rewind, pause, forward and stop.
@@ -196,6 +199,7 @@ iOS has to allow VLC to use the local network: on the iPad open Settings → Pri
 - Subtitles (default English): subtitles in that language are shown when the video has them; Off shows none.
 - Subtitle size: Extra small, Small, Normal, Large or Extra large. Changing it reopens the window (a playing video stops; its position is kept, so ▶ Continue picks it up). It applies to subtitles sent as text, as in most movies and series; subtitles sent as pictures, as on some live channels, keep their size.
 - Show subtitles only when the audio is in another language: no English subtitles on an English movie, but still on a film in another language.
+- Even out the volume between channels (on by default): loud channels are turned down and quiet ones a little up, so switching doesn't startle you. The player measures each channel while it plays (the first seconds of a new channel adjust quickly), changes slowly afterwards so a quiet scene isn't pumped up, and remembers each live channel's level for next time. Your volume setting stays the same; it applies at once.
 Most movies and series name the language of their tracks; live channels rarely do. A track without a language name plays as the stream sends it. The choice applies from the next video you start; ⋯ More → Audio track and Subtitles still switch by hand.
 
 ## Appearance

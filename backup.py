@@ -36,11 +36,13 @@ FILES = {
                            lambda d: sum(len(v) for v in (d.get("hidden_categories") or {}).values())
                            + len(d.get("hidden_channels") or [])),
     "reminders.json": ("Reminders", len),
+    "volume_levels.json": ("Channel volume levels", len),
 }
 TYPES = {"favorites.json": dict, "my_list.json": dict, "watch_history.json": dict,
          "schedules.json": list, "series_recordings.json": list, "app_settings.json": dict,
          "filter_settings.json": dict, "parental_lock.json": dict,
-         "channel_prefs.json": dict, "reminders.json": list}
+         "channel_prefs.json": dict, "reminders.json": list,
+         "volume_levels.json": dict}
 
 
 def _strip_urls(items):

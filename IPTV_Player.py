@@ -48,7 +48,7 @@ from series_view import SeriesView
 from movie_view import MovieView
 from i18n import T
 from player_util import list_title, release_tk_variables, cancel_pending_afters, load_app_settings, Tooltip, local_hm
-from player_playback import PlaybackMixin
+from player_playback import PlaybackMixin, SleepAndLevelMixin
 from player_browse import BrowseMixin
 from player_epg import EpgMixin
 from player_scheduler import SchedulerMixin
@@ -56,7 +56,7 @@ from player_settings import SettingsMixin
 from player_share import ShareMixin
 
 
-class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsMixin, ShareMixin, ctk.CTk):
+class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsMixin, ShareMixin, ctk.CTk):
     def on_closing(self):
         self.running = False
         if self.player:
@@ -159,6 +159,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.channel_banner.hide()
         self._cancel_zap()
         self.save_progress()
+        self.level_store.save()
         self._close_next_prompt()
         self._stop_relay()
         self._end_reconnect()
@@ -348,6 +349,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
             self.player.video_set_mouse_input(False)
             self.player.video_set_key_input(False)
             self.player.audio_set_volume(self.current_volume)
+            self._init_sleep_and_level()      # sleep timer, even volume
         except Exception as e:
             self.show_auto_message("Error", T("VLC setup failed:\n{error}", error=e))
             sys.exit(1)
@@ -573,6 +575,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
             ("📼  Recordings", self.show_recordings),
             ("⬇  Downloads", self.open_downloads),
             (None, None),
+            ("🌙  Sleep timer", self.show_sleep_timer),
             ("📝  Subtitles", self.show_subtitles_menu),
             ("🔊  Audio track", self.show_audio_menu),
             (None, None),

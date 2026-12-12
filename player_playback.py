@@ -15,12 +15,14 @@ import io
 import audio_session
 import stream_share
 import track_prefs
+import sleep_timer
+import volume_level
 from parental_lock import LOCK
 from radio import LIVE_KINDS, channel_is_radio
 import error_log
 import recording_scheduler
 import pages
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from PIL import Image
 from recording_scheduler import get_vlc_path, recording_sout
 from epg import GUIDE
@@ -31,7 +33,7 @@ from playback_overlay import clock
 from series_catalog import parse_episode
 from i18n import T
 from theme import C
-from player_util import local_hm, load_app_settings
+from player_util import local_hm, load_app_settings, save_app_setting
 import downloads as dl
 
 
@@ -86,6 +88,8 @@ class PlaybackMixin:
         self.last_played_url = ch["url"]
         self.show_video_area()
         self.player.set_hwnd(self.video_label.winfo_id())
+        if not reconnect:
+            self._start_levelling(ch)        # even volume: the channel's remembered level
         self.apply_volume()
         self.player.play()
         if self.share_relay:                # the shared sound opens at full volume: set it as it starts
@@ -411,6 +415,7 @@ class PlaybackMixin:
         self.player.set_time(new_time)
 
     def stop_playback(self):
+        self.level_store.save()
         self._end_reconnect()
         self._live_watch = None
         self.save_progress()
@@ -570,6 +575,7 @@ class PlaybackMixin:
         """Every second: notice the end of a movie/episode; save the position every 10 s."""
         self.safe_after(1000, self._track_progress)
         self._update_record_button()
+        self._tick_sleep_and_level()
         ch = self.current_channel
         self.downloads.streaming = bool(self.video_active and ch and not ch.get("recording")
                                         and not self._local_source)
@@ -1011,8 +1017,9 @@ class PlaybackMixin:
         changes what the PC plays, not the stream to the device."""
         if not self.player:
             return
-        if self.player.audio_set_volume(self.current_volume) == -1:
-            audio_session.set_volume((self.current_volume / 100) ** 3)
+        volume = self.effective_volume()     # with even volume and the sleep timer's fade
+        if self.player.audio_set_volume(volume) == -1:
+            audio_session.set_volume(min(1.0, (volume / 100) ** 3))
         label = getattr(self, "volume_label", None)
         if label is not None and label.winfo_exists():
             label.configure(text=T("Volume: {volume}%", volume=self.current_volume))
@@ -1030,3 +1037,166 @@ class _KnownLength:
 
     def __getattr__(self, name):
         return getattr(self._player, name)
+
+
+class SleepAndLevelMixin:
+    """Sleep timer (sleep_timer.py) and even volume across channels (volume_level.py)."""
+
+    def _init_sleep_and_level(self):
+        self.sleep_timer = sleep_timer.SleepTimer()
+        self._sleep_card = None
+        self.level_store = volume_level.LevelStore()
+        self.leveller = volume_level.Leveller()
+        self.level_gain = self._applied_gain = 0.0
+        self._level_key = None
+        self.even_volume = bool(load_app_settings().get("even_volume", True))
+        if volume_level.METER is None:
+            volume_level.METER = volume_level.Meter(lambda peak: None)
+            volume_level.METER.start()
+        volume_level.METER.on_peak = self.leveller.add
+
+    def effective_volume(self):
+        """current_volume with the channel's levelling gain and the sleep timer's fade."""
+        gain = self.level_gain if self.even_volume else 0.0
+        volume = volume_level.scaled_volume(self.current_volume, gain)
+        return round(volume * self.sleep_timer.fade(datetime.now(timezone.utc)))
+
+    def _start_levelling(self, ch):
+        """A new stream: start at the gain remembered for a live channel (0 dB when unknown)."""
+        self.level_store.save()
+        self._level_key = ch["name"] if self.is_live(ch) else None
+        self.leveller.start(self.level_store.get(self._level_key) if self._level_key else None)
+        self.level_gain = self._applied_gain = self.leveller.gain
+
+    def set_even_volume(self, on):
+        self.even_volume = bool(on)
+        save_app_setting("even_volume", self.even_volume)
+        self._applied_gain = None            # apply at the next tick
+        self.apply_volume()
+
+    def _tick_sleep_and_level(self):
+        """Every second (from _track_progress)."""
+        now = datetime.now(timezone.utc)
+        action = self.sleep_timer.tick(now)
+        if action == "stop":
+            self.sleep_now()
+            return
+        if action == "warn" and self.video_active:
+            self._sleep_warning()
+        changed = action == "fade"
+        playing = bool(self.video_active and self.player and self.player.get_state() == vlc.State.Playing)
+        meter = volume_level.METER
+        if meter is not None:
+            if playing and self.even_volume:
+                meter.active.set()
+            else:
+                meter.active.clear()
+        if playing and self.even_volume:
+            self.level_gain = self.leveller.update()
+            if self._level_key and self.leveller.settled:
+                self.level_store.set(self._level_key, self.level_gain)
+        if self._applied_gain is None or abs(self.level_gain - self._applied_gain) >= 0.5:
+            changed = True
+        if changed:
+            self._applied_gain = self.level_gain
+            self.apply_volume()
+
+    # ---------- sleep timer ----------
+    def show_sleep_timer(self):
+        """⋯ More → 🌙 Sleep timer: a card with the choices."""
+        card = pages.Card(self, title="🌙 " + T("Sleep timer"))
+        now = datetime.now(timezone.utc)
+        if self.sleep_timer.on:
+            at = self.sleep_timer.at
+            ctk.CTkLabel(card, text=T("Stops at {time} (in {minutes} min)", time=local_hm(at),
+                                      minutes=sleep_timer.minutes_left(at, now)),
+                         text_color=C.text_muted).pack(padx=24, pady=(0, 6))
+        grid = ctk.CTkFrame(card, fg_color="transparent")
+        grid.pack(padx=24, pady=6)
+
+        def choose(choice):
+            card.destroy()
+            self.set_sleep_timer(choice)
+        for i, minutes in enumerate(sleep_timer.CHOICES):
+            ctk.CTkButton(grid, text=T("{minutes} min", minutes=minutes), width=110, height=34,
+                          command=lambda m=minutes: choose(m)).grid(row=i // 3, column=i % 3, padx=4, pady=4)
+        end_text = self._sleep_end_text()
+        if end_text:
+            ctk.CTkButton(card, text=end_text, width=346, height=34,
+                          command=lambda: choose(sleep_timer.END)).pack(padx=24, pady=(2, 4))
+        row = ctk.CTkFrame(card, fg_color="transparent")
+        row.pack(pady=(8, 16))
+        if self.sleep_timer.on:
+            ctk.CTkButton(row, text=T("Turn off"), width=150, fg_color=C.button, hover_color=C.button_hover,
+                          text_color=C.text, command=lambda: choose(None)).pack(side="left", padx=6)
+        ctk.CTkButton(row, text=T("Close"), width=150, fg_color=C.button, hover_color=C.button_hover,
+                      text_color=C.text, command=card.destroy).pack(side="left", padx=6)
+        card.protocol("WM_DELETE_WINDOW", card.destroy)
+
+    def _sleep_end_info(self):
+        """(programme end, time left in ms) of what plays, for 'until the end'."""
+        ch = self.current_channel
+        if not (self.video_active and ch and self.player):
+            return None, None
+        if self.is_live(ch):
+            current, _ = GUIDE.now_next(ch)
+            return (current.stop if current else None), None
+        length, position = self.player_view().get_length(), self.player.get_time()
+        if length and length > 0 and position is not None and position >= 0:
+            return None, length - position
+        return None, None
+
+    def _sleep_end_text(self):
+        programme_end, remaining = self._sleep_end_info()
+        if remaining:
+            return T("At the end of this video ({time})",
+                     time=local_hm(datetime.now(timezone.utc) + timedelta(milliseconds=remaining)))
+        if programme_end:
+            return T("At the end of this programme ({time})", time=local_hm(programme_end))
+        return None
+
+    def set_sleep_timer(self, choice):
+        """A menu choice: minutes, sleep_timer.END, or None (off)."""
+        self._close_sleep_card()
+        if choice is None:
+            self.sleep_timer.cancel()
+            self.apply_volume()
+            self.show_auto_message("Info", T("Sleep timer off"))
+            return
+        now = datetime.now(timezone.utc)
+        programme_end, remaining = self._sleep_end_info()
+        at = sleep_timer.deadline(choice, now, programme_end, remaining)
+        if at is None:
+            return
+        self.sleep_timer.set(at)
+        self.show_auto_message("Info", T("Sleep timer: playback stops at {time}", time=local_hm(at)))
+
+    def _sleep_warning(self):
+        self._close_sleep_card()
+
+        def more():
+            self.sleep_timer.extend()
+            self.apply_volume()
+            self.show_auto_message("Info", T("Sleep timer: playback stops at {time}",
+                                             time=local_hm(self.sleep_timer.at)))
+        self._sleep_card = ChoiceDialog(self, "🌙 " + T("Sleep timer"),
+                                        T("Playback stops in one minute."),
+                                        [(T("+15 minutes"), more), (T("Stop now"), self.sleep_now),
+                                         (T("Turn off"), lambda: self.set_sleep_timer(None))],
+                                        on_cancel=lambda: None)
+
+    def _close_sleep_card(self):
+        card, self._sleep_card = self._sleep_card, None
+        try:
+            if card is not None and card.winfo_exists():
+                card.close()
+        except Exception:
+            pass
+
+    def sleep_now(self):
+        """The timer ran out (or Stop now): stop and go to the start screen (positions are kept)."""
+        self.sleep_timer.cancel()
+        self._close_sleep_card()
+        if self.video_active:
+            self.go_home()
+        self.apply_volume()

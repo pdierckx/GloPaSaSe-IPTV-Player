@@ -49,6 +49,9 @@ Ein Rechtsklick auf einen Sender in Live oder Radio oder auf eine Kategorie biet
 ## Wenn ein Stream abbricht
 Bricht ein Live-Stream ab, verbindet der Player sich selbst neu: nach 2, 4, 8, 15 und 30 Sekunden, danach alle 30 Sekunden, mit einem Countdown im Banner und in der unteren Leiste. Sobald das Bild zurück ist, erscheint „✓ Wieder verbunden“. Ein anderer Sender oder Stopp bricht das ab.
 
+## Sleep-Timer
+🌙 Sleep-Timer unter ⋯ Mehr beendet die Wiedergabe nach 15, 30, 45, 60, 90 oder 120 Minuten, oder am Ende der Sendung (live, wenn der Programmführer sie kennt) bzw. des Films oder der Folge. Eine Minute vorher bietet eine Meldung +15 Minuten, Jetzt stoppen oder Ausschalten; danach wird der Ton ausgeblendet und der Startbildschirm erscheint (die Position eines Films bleibt erhalten). Das Menü zeigt, wann er stoppt, und Ausschalten hebt ihn auf. Der Timer endet, wenn das Programm geschlossen wird.
+
 ## Die untere Leiste
 - ⏹ Stopp beendet das Video.
 - 🎛 Steuerung öffnet ein kleines Feld mit Zurück, Pause, Vor und Stopp.
@@ -187,6 +190,7 @@ iOS muss VLC das lokale Netzwerk erlauben: öffne auf dem iPad Einstellungen →
 - Untertitel (Standard Englisch): Untertitel in dieser Sprache werden gezeigt, wenn das Video welche hat; Aus zeigt keine.
 - Untertitelgröße: Sehr klein, Klein, Normal, Groß oder Sehr groß. Eine Änderung öffnet das Fenster neu (ein laufendes Video stoppt; seine Position bleibt erhalten, ▶ Weiter macht dort weiter). Sie gilt für Untertitel, die als Text kommen, wie bei den meisten Filmen und Serien; Untertitel, die als Bilder kommen, wie bei manchen Live-Sendern, behalten ihre Größe.
 - Untertitel nur zeigen, wenn der Ton in einer anderen Sprache ist: keine englischen Untertitel bei einem englischen Film, aber schon bei einem Film in einer anderen Sprache.
+- Gleichmäßige Lautstärke zwischen Sendern (standardmäßig an): Laute Sender werden leiser und leise etwas lauter, damit ein Senderwechsel nicht erschreckt. Der Player misst jeden Sender beim Abspielen (die ersten Sekunden eines neuen Senders gleichen schnell aus), ändert danach langsam, damit eine leise Szene nicht hochgepumpt wird, und merkt sich den Pegel jedes Live-Senders für das nächste Mal. Deine Lautstärkeeinstellung bleibt gleich; es gilt sofort.
 Die meisten Filme und Serien geben die Sprache ihrer Spuren an; Live-Sender selten. Eine Spur ohne Sprachangabe spielt, wie der Stream sie sendet. Die Wahl gilt ab dem nächsten Video; ⋯ Mehr → Tonspur und Untertitel wechseln weiterhin von Hand.
 
 ## Aussehen
