@@ -580,6 +580,17 @@ TEXTS = {
     'your provider': ('dein Anbieter', 'tu proveedor', 'je provider'),
     '{read} entries read, {kept} for your countries…': ('{read} Einträge gelesen, {kept} für deine Länder…', '{read} entradas leídas, {kept} de tus países…', '{read} items gelezen, {kept} voor je landen…'),
     "Audio": ("Ton", "Audio", "Geluid"),
+    "⏹ Stop radio: {name}": ("⏹ Radio stoppen: {name}", "⏹ Detener la radio: {name}", "⏹ Radio stoppen: {name}"),
+    "▶ Play radio: {name}": ("▶ Radio abspielen: {name}", "▶ Reproducir la radio: {name}", "▶ Radio afspelen: {name}"),
+    "Radio favourites": ("Radio-Favoriten", "Radios favoritas", "Favoriete radiozenders"),
+    "{name} stopped: a recording needs the connection.": (
+        "{name} gestoppt: Eine Aufnahme braucht die Verbindung.",
+        "{name} detenida: una grabación necesita la conexión.",
+        "{name} gestopt: een opname heeft de verbinding nodig."),
+    "📻 {name} keeps playing. Right-click the tray icon to stop it.": (
+        "📻 {name} spielt weiter. Rechtsklick auf das Symbol im Infobereich zum Stoppen.",
+        "📻 {name} sigue sonando. Haz clic derecho en el icono de la bandeja para detenerla.",
+        "📻 {name} speelt verder. Klik met rechts op het pictogram in het systeemvak om te stoppen."),
     "Already recorded by a scheduled recording": ("Wird bereits von einer geplanten Aufnahme aufgenommen",
                                                   "Ya lo graba una grabación programada",
                                                   "Wordt al opgenomen door een geplande opname"),

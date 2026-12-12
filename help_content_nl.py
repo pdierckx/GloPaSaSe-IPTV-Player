@@ -38,6 +38,8 @@ Zap je snel, dan start de zender pas als je even niet drukt. Een balk linksboven
 ## Radio
 📻 Radio (een tegel op het startscherm en een knop bovenaan) toont de radiozenders van je afspeellijst per categorie, zoals Live; Live toont dan alleen tv-zenders. Zappen, favorieten, opnemen, de gids en de afstandsbediening werken hetzelfde. De meeste zenders sturen alleen geluid: het videovlak toont dan het logo en de naam van de zender. Een zender telt als radio als de provider hem als radio markeert, zijn categorienaam RADIO bevat of zijn naam RADIO, FM of QMUSIC bevat.
 
+Radio op de achtergrond: staat "Na sluiten in het systeemvak blijven draaien" aan (Instellingen), dan speelt een zender die speelt als je het venster sluit gewoon door. Klik met rechts op het pictogram in het systeemvak voor ⏹ Radio stoppen, ▶ Radio afspelen (de laatste zender) en Favoriete radiozenders. Open je het venster, dan speelt de zender daar verder. Bij een abonnement met één verbinding stopt een geplande opname de radio, want die heeft de verbinding nodig; downloads wachten zolang de radio speelt.
+
 ## Zenderbeheer
 Klik met rechts op een zender in Live of Radio, of op een categorie, voor deze keuzes. Verborgen items verdwijnen uit de lijsten, uit Alle en bij het zappen; zoeken vindt ze nog wel.
 - Deze zender verbergen, of zijn hele categorie.
@@ -200,7 +202,7 @@ De meeste films en series geven de taal van hun sporen aan; livezenders zelden. 
 Een andere taal of een ander thema opent het venster opnieuw, met Instellingen open.
 
 ## Achtergrond
-- Na sluiten in het systeemvak blijven draaien: het venster sluiten laat de app in het systeemvak (rechtsonder in de taakbalk), zodat geplande opnames en downloads doorgaan. Het menu van het pictogram heeft Openen, Map met opnames en Afsluiten.
+- Na sluiten in het systeemvak blijven draaien: het venster sluiten laat de app in het systeemvak (rechtsonder in de taakbalk), zodat geplande opnames en downloads doorgaan. Het menu van het pictogram heeft Openen, de radio (zie Radio), Map met opnames en Afsluiten.
 - Met Windows starten: start de app in het systeemvak als je aanmeldt (zet ook het systeemvak aan).
 
 ## Kinderslot

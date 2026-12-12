@@ -38,6 +38,8 @@ Wenn du schnell umschaltest, startet der Sender erst, wenn du kurz nicht drücks
 ## Radio
 📻 Radio (eine Kachel auf dem Startbildschirm und eine Schaltfläche oben) listet die Radiosender deiner Wiedergabeliste nach Kategorien, wie Live; Live zeigt dann nur Fernsehsender. Zappen, Favoriten, Aufnehmen, der Programmführer und die Fernbedienung funktionieren gleich. Die meisten Sender senden nur Ton: Der Videobereich zeigt dann Logo und Namen des Senders. Ein Sender gilt als Radio, wenn der Anbieter ihn als Radio kennzeichnet, sein Kategoriename RADIO enthält oder sein Name RADIO, FM oder QMUSIC enthält.
 
+Radio im Hintergrund: Ist „Nach dem Schließen im Infobereich weiterlaufen“ an (Einstellungen), spielt ein Sender, der beim Schließen des Fensters läuft, weiter. Ein Rechtsklick auf das Symbol im Infobereich bietet ⏹ Radio stoppen, ▶ Radio abspielen (der letzte Sender) und Radio-Favoriten (deine Lieblingssender). Öffnest du das Fenster, spielt der Sender dort weiter. Bei einem Abo mit einer Verbindung stoppt eine geplante Aufnahme das Radio, da sie die Verbindung braucht; Downloads warten, solange das Radio spielt.
+
 ## Senderverwaltung
 Ein Rechtsklick auf einen Sender in Live oder Radio oder auf eine Kategorie bietet diese Möglichkeiten. Ausgeblendetes verschwindet aus den Listen, aus Alle und beim Zappen; die Suche findet es weiterhin.
 - Diesen Sender oder seine ganze Kategorie ausblenden.
@@ -200,7 +202,7 @@ Die meisten Filme und Serien geben die Sprache ihrer Spuren an; Live-Sender selt
 Eine andere Sprache oder ein anderes Design öffnet das Fenster neu, mit geöffneten Einstellungen.
 
 ## Hintergrund
-- Nach dem Schließen im Infobereich weiterlaufen: Schließen des Fensters lässt die App im Infobereich (unten rechts in der Taskleiste), damit geplante Aufnahmen und Downloads weiterlaufen. Das Menü des Symbols hat Öffnen, Aufnahmeordner und Beenden.
+- Nach dem Schließen im Infobereich weiterlaufen: Schließen des Fensters lässt die App im Infobereich (unten rechts in der Taskleiste), damit geplante Aufnahmen und Downloads weiterlaufen. Das Menü des Symbols hat Öffnen, das Radio (siehe Radio), Aufnahmeordner und Beenden.
 - Mit Windows starten: startet die App beim Anmelden im Infobereich (schaltet den Infobereich auch ein).
 
 ## Kindersicherung

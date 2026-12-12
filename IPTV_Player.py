@@ -26,6 +26,8 @@ import requests
 import vlc
 import theme
 import background
+import background_radio
+from radio import channel_is_radio
 import i18n
 import error_log
 import provider_login
@@ -168,6 +170,12 @@ class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, WelcomeMixin, BrowseMixin, E
         self._stop_relay()
         self._end_reconnect()
         self._live_watch = None
+        # A radio station playing: main() may keep it going in the tray (background_radio.py)
+        ch = self.current_channel
+        self.radio_handover = None
+        if (self.player and ch and self.video_active and self.is_live(ch) and channel_is_radio(ch)
+                and self.player.is_playing()):
+            self.radio_handover = (ch["name"], ch["url"], self.current_volume)
         if self.player:
             self.player.stop()
             self.player.release()
@@ -655,27 +663,62 @@ def main(start_hidden=False):
                           + local_hm(reminders.start_of(reminder)))
     controller = background.CONTROLLER = background.BackgroundController(scheduler, force_tray=start_hidden)
     controller.update_tray()
+    # Radio in the background: the window's station keeps playing in the tray
+    radio_player = controller.radio = background_radio.BackgroundRadio()
+    radio_player.on_change = controller.refresh_menu
+    one_connection = {}
+
+    def recording_needs_connection():
+        if not scheduler._active:
+            return False
+        if "limit" not in one_connection:
+            one_connection["limit"] = downloads._default_limit()
+        return one_connection["limit"] < 2
+    radio_player.yield_to = recording_needs_connection
+    radio_player.on_yield = lambda name: controller.notify(
+        "Radio", T("{name} stopped: a recording needs the connection.", name=name))
     # Refresh Live.m3u weekly and Movies/Series.m3u daily from the provider (in the background)
     updater = PlaylistUpdater()
     updater.start()
     catchup.ARCHIVE.refresh_async()    # which channels keep an archive (daily, in the background)
     downloader = downloads.get()       # downloads continue on the start screen and in the tray
     downloader.hold_checks.append(lambda: bool(scheduler._active))   # a recording uses the connection
+    downloader.hold_checks.append(lambda: radio_player.playing)        # and so does the radio
     downloader.night_only = bool(load_app_settings().get("downloads_night_only"))
     if not start_hidden or series_recordings.load_rules():
         load_guide()                   # while the start screen is shown; in the tray only when
                                        # series recordings need it
     i18n.load_language()
-    reopen = None          # (content, category, dialog) when the player rebuilds itself (language change)
+    reopen = None
+    resume_radio = None    # (name, url, volume): continue the tray's radio in the window          # (content, category, dialog) when the player rebuilds itself (language change)
     hidden = start_hidden
 
-    def go_to_tray_or_exit():
-        """Windows closed: True = keep running in the tray, False = exit the app."""
+    def go_to_tray_or_exit(radio_station=None):
+        """Windows closed: True = keep running in the tray, False = exit the app.
+        radio_station: (name, url, volume) the window was playing; it keeps playing."""
         if controller.tray_wanted() and not controller.exit_requested:
             controller.update_tray()
-            controller.tell_still_running()
+            if radio_station:
+                radio_player.play(*radio_station)
+                controller.notify(background.APP_NAME,
+                                  T("📻 {name} keeps playing. Right-click the tray icon to stop it.",
+                                    name=radio_station[0]))
+            else:
+                controller.tell_still_running()
             return True
         return False
+
+    def tray_radio(command):
+        """A radio command from the tray menu while the window is closed."""
+        if command == "radio_stop":
+            radio_player.stop()
+            return
+        _, name, url = command
+        url = url or background_radio.find_url(name)
+        if url:
+            radio_player.play(name, url)
+        else:
+            controller.notify("Radio", T("\"{name}\" is no longer in the playlist.", name=name))
 
     try:
         while True:
@@ -683,13 +726,23 @@ def main(start_hidden=False):
                 # In the tray: recordings are reported as Windows notifications
                 scheduler.notify = downloads.get().notify = controller.notify
                 reminder_watch.notify = reminder_toast
+                if not controller.hidden:
+                    controller.hidden = True
+                    controller.load_radio_favourites()     # also refreshes the menu
                 command = controller.commands.get()
                 if command == "exit":
                     return
                 if command == "recordings":
                     background.open_recordings()
                     continue
-                hidden = False
+                if command == "radio_stop" or isinstance(command, tuple):
+                    tray_radio(command)
+                    continue
+                hidden = controller.hidden = False
+                controller.refresh_menu()
+                station = radio_player.stop()          # the window takes the radio over
+                if station:
+                    resume_radio = (*station, radio_player.volume)
                 load_guide()
                 continue
             scheduler.notify = downloads.get().notify = controller.notify if controller.icon else None
@@ -698,6 +751,11 @@ def main(start_hidden=False):
             if reopen:                          # language or theme changed: same mode, Settings open
                 (content, category, dialog), reopen = reopen, None
                 app = IPTVPlayer(initial_content=content, initial_category=category, open_dialog=dialog)
+            elif resume_radio:                  # the radio played in the tray: go on in the window
+                (name, url, volume), resume_radio = resume_radio, None
+                app = IPTVPlayer(initial_content="Radio",
+                                 open_item={"kind": "Radio", "key": url, "name": name})
+                app.current_volume = volume
             else:
                 app = IPTVPlayer(start_screen=True)
             # Show scheduler messages in the window while it is open
@@ -719,11 +777,12 @@ def main(start_hidden=False):
             if controller.exit_requested:
                 return
             if not reopen:                      # ✕ or Exit on the start screen
-                if go_to_tray_or_exit():
+                if go_to_tray_or_exit(getattr(app, "radio_handover", None)):
                     hidden = True
                     continue
                 return
     finally:
+        radio_player.release()
         scheduler.shutdown()
         downloader.stop()              # an unfinished download continues at the next start
         controller.stop_tray()

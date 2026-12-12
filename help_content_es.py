@@ -38,6 +38,8 @@ Si cambias rápido, el canal solo empieza cuando dejas de pulsar un momento. Un 
 ## Radio
 📻 Radio (una tesela en la pantalla de inicio y un botón arriba) muestra las emisoras de radio de tu lista por categorías, como Directo; Directo muestra entonces solo canales de televisión. El zapping, los favoritos, la grabación, la guía y el mando funcionan igual. La mayoría de las emisoras solo envían sonido: el área de vídeo muestra entonces el logotipo y el nombre de la emisora. Una emisora cuenta como radio cuando el proveedor la marca como radio, el nombre de su categoría contiene RADIO o su nombre contiene RADIO, FM o QMUSIC.
 
+Radio en segundo plano: con «Seguir en la bandeja al cerrar» activado (Ajustes), una emisora que suena al cerrar la ventana sigue sonando. Haz clic derecho en el icono de la bandeja para ⏹ Detener la radio, ▶ Reproducir la radio (la última emisora) y Radios favoritas (tus emisoras favoritas). Al abrir la ventana, la emisora sigue allí. Con una suscripción de una conexión, una grabación programada detiene la radio, porque necesita la conexión; las descargas esperan mientras suena la radio.
+
 ## Gestión de canales
 Haz clic derecho en un canal de Directo o Radio, o en una categoría, para estas opciones. Lo oculto desaparece de las listas, de Todo y del zapping; la búsqueda lo sigue encontrando.
 - Ocultar este canal, u ocultar toda su categoría.
@@ -200,7 +202,7 @@ La mayoría de películas y series indican el idioma de sus pistas; los canales 
 Al cambiar el idioma o el tema, la ventana se vuelve a abrir con Ajustes abierto.
 
 ## Segundo plano
-- Seguir en la bandeja al cerrar: al cerrar la ventana la aplicación sigue en la bandeja (abajo a la derecha de la barra de tareas), para que continúen las grabaciones programadas y las descargas. El menú del icono tiene Abrir, Carpeta de grabaciones y Salir.
+- Seguir en la bandeja al cerrar: al cerrar la ventana la aplicación sigue en la bandeja (abajo a la derecha de la barra de tareas), para que continúen las grabaciones programadas y las descargas. El menú del icono tiene Abrir, la radio (ver Radio), Carpeta de grabaciones y Salir.
 - Iniciar con Windows: inicia la aplicación en la bandeja al entrar en Windows (también activa la bandeja).
 
 ## Control parental

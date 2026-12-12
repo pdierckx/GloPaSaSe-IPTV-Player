@@ -158,6 +158,9 @@ class BackgroundController:
         self.commands = queue.Queue()
         self.icon = None
         self.told_still_running = False
+        self.radio = None                    # background_radio.BackgroundRadio (set by main())
+        self.hidden = False                  # the window is closed (radio items in the menu)
+        self.radio_favourites = []           # [(name, url)] for the tray's Radio favourites
 
     # ---- tray ----
     def tray_wanted(self):
@@ -176,14 +179,59 @@ class BackgroundController:
             count = len(self.scheduler.active_recordings()) if self.scheduler else 0
             return T("Exit (stops the recording in progress)") if count else T("Exit")
 
-        menu = pystray.Menu(
-            pystray.MenuItem(T("Open {app}", app="GloPaSaSe"), lambda: self.commands.put("open"), default=True),
-            pystray.MenuItem(T("Recordings folder"), lambda: self.commands.put("recordings")),
-            pystray.Menu.SEPARATOR,
-            pystray.MenuItem(exit_text, lambda: self.commands.put("exit")),
-        )
-        self.icon = pystray.Icon("glopasase", tray_image(), APP_NAME, menu)
+        def items():
+            yield pystray.MenuItem(T("Open {app}", app="GloPaSaSe"), lambda: self.commands.put("open"),
+                                   default=True)
+            yield from self._radio_items(pystray)
+            yield pystray.MenuItem(T("Recordings folder"), lambda: self.commands.put("recordings"))
+            yield pystray.Menu.SEPARATOR
+            yield pystray.MenuItem(exit_text, lambda: self.commands.put("exit"))
+
+        self.icon = pystray.Icon("glopasase", tray_image(), APP_NAME, pystray.Menu(lambda: tuple(items())))
         threading.Thread(target=self.icon.run, name="TrayIcon", daemon=True).start()
+
+    def _radio_items(self, pystray):
+        """While the window is closed: stop the station playing, or play the last one, and the
+        favourite radio stations (background_radio.py)."""
+        radio = self.radio
+        if radio is None or not self.hidden:
+            return
+        # pystray passes (icon, item) to actions that take arguments: build closures without any
+        def play(name, url):
+            return lambda: self.commands.put(("radio", name, url))
+
+        def is_playing(name):
+            return lambda item: bool(radio.station) and radio.station[0] == name
+
+        if radio.playing:
+            yield pystray.MenuItem(T("⏹ Stop radio: {name}", name=radio.station[0]),
+                                   lambda: self.commands.put("radio_stop"))
+        else:
+            from background_radio import last_station
+            last = last_station()
+            if last:
+                yield pystray.MenuItem(T("▶ Play radio: {name}", name=last), play(last, None))
+        if self.radio_favourites:
+            stations = [pystray.MenuItem(name, play(name, url), checked=is_playing(name), radio=True)
+                        for name, url in self.radio_favourites]
+            yield pystray.MenuItem(T("Radio favourites"), pystray.Menu(*stations))
+        yield pystray.Menu.SEPARATOR
+
+    def refresh_menu(self):
+        """Rebuild the tray menu (radio playing / stopped, window opened / closed)."""
+        if self.icon:
+            try:
+                self.icon.update_menu()
+            except Exception:
+                pass
+
+    def load_radio_favourites(self):
+        """Read the favourite radio stations for the tray menu (in a thread: Live.m3u is parsed)."""
+        def work():
+            from background_radio import radio_favourites
+            self.radio_favourites = radio_favourites()
+            self.refresh_menu()
+        threading.Thread(target=work, name="RadioFavourites", daemon=True).start()
 
     def stop_tray(self):
         icon, self.icon = self.icon, None
@@ -220,6 +268,8 @@ class BackgroundController:
                         self.exit_requested = True
                         on_exit()
                         return
+                    if not isinstance(command, str):
+                        continue                 # a radio command from a menu built while hidden
                     if command == "open":
                         show_windows(window)
                     elif command == "recordings":
