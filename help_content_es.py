@@ -5,8 +5,8 @@ ES = [
 GloPaSaSe IPTV-Player reproduce los canales en directo, películas y series de tu suscripción IPTV. Todo ocurre en una sola ventana: la pantalla de inicio, el reproductor y páginas como Ajustes o esta ayuda.
 
 ## La primera vez
-- Abre Ajustes (arriba a la derecha en la pantalla de inicio) y haz clic en Inicio de sesión del proveedor… Rellena el servidor, el usuario y la contraseña de tu proveedor, o el enlace M3U que te dieron. Los datos se guardan cifrados en el Administrador de credenciales de Windows, solo para tu cuenta de Windows.
-- Haz clic en Elegir países… y marca los países cuyos canales, películas y series quieres. Aplicar crea las listas; tarda unos 5 minutos y mientras tanto puedes seguir usando la aplicación.
+- En el primer inicio, una página de bienvenida pide el acceso de tu proveedor: el servidor, el usuario y la contraseña, o el enlace M3U que te dieron. Comprobar y continuar pregunta al proveedor si es correcto; después se guarda cifrado en el Administrador de credenciales de Windows, solo para tu cuenta de Windows. Los botones de idioma de arriba cambian el idioma de la interfaz.
+- Luego marca los países cuyos canales, películas y series quieres (los de tu idioma ya están marcados) y haz clic en Crear mis listas. Descargar y ordenar tarda unos 5 minutos; la página muestra el progreso y puedes cerrarla mientras tanto. Más tarde omite la bienvenida; vuelve en el siguiente inicio. Ajustes → Inicio de sesión del proveedor… y Elegir países… cambian ambos después.
 - Después, las listas se actualizan solas: los canales en directo cada semana, las películas y series cada día.
 
 ## La pantalla de inicio

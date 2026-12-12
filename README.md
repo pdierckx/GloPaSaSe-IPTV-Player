@@ -18,6 +18,9 @@ data. Installed copies check for new versions themselves (Settings → Updates).
 **Needed:** Windows 10 or 11 and the 64-bit [VLC media player](https://www.videolan.org/vlc/)
 in its standard folder. The setup warns when VLC is missing.
 
+On the first start a welcome page asks for your provider's login and the countries you want,
+then builds your playlists (about 5 minutes).
+
 ## Features
 
 **Watching**
@@ -86,8 +89,8 @@ python IPTV_Player.py
 ```
 
 Run it from the folder that holds the data files: playlists, guide copies and settings are
-read from the current folder. Enter your provider login in Settings → Provider login; the
-playlists for the countries you choose are then downloaded and split into `Live.m3u`,
+read from the current folder. The first start asks for your provider login and countries (or
+use Settings → Provider login); the playlists for those countries are then downloaded and split into `Live.m3u`,
 `Movies.m3u` and `Series.m3u`, and refreshed automatically.
 
 `python IPTV_Player.py --background` starts straight into the tray.

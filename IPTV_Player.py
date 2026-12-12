@@ -49,6 +49,7 @@ from movie_view import MovieView
 from i18n import T
 from player_util import list_title, release_tk_variables, cancel_pending_afters, load_app_settings, Tooltip, local_hm
 from player_playback import PlaybackMixin, SleepAndLevelMixin
+from player_welcome import WelcomeMixin, needs_welcome
 from player_browse import BrowseMixin
 from player_epg import EpgMixin
 from player_scheduler import SchedulerMixin
@@ -56,7 +57,7 @@ from player_settings import SettingsMixin
 from player_share import ShareMixin
 
 
-class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsMixin, ShareMixin, ctk.CTk):
+class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, WelcomeMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsMixin, ShareMixin, ctk.CTk):
     def on_closing(self):
         self.running = False
         if self.player:
@@ -110,6 +111,9 @@ class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, BrowseMixin, EpgMixin, Sched
         self.help_only = dialog == "help_only"
         self.guide_only = dialog == "guide_only"
         self.current_category = category
+        if dialog == "welcome_only":         # first start: no playlists to load yet
+            self.after(100, self.open_welcome)
+            return
         self.open_scheduler_when_loaded = dialog in ("scheduler", "scheduler_only")
         self.open_item_when_loaded = open_item   # start-screen search result (global_search.py)
         self.set_content_type(content)
@@ -369,7 +373,9 @@ class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, BrowseMixin, EpgMixin, Sched
         self.on_start = False
         LOCK.reload()                        # parental_lock.json of the data folder
         self.after(3000, self.start_update_check)    # update_check.py, at most once a day
-        if start_screen:
+        if start_screen and needs_welcome():
+            self.enter_mode(initial_content, "All", "welcome_only")   # first start: player_welcome.py
+        elif start_screen:
             self.show_start()
         else:
             self.enter_mode(initial_content, initial_category, open_dialog, open_item)

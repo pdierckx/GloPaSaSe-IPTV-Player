@@ -14,8 +14,8 @@ EN = [
 GloPaSaSe IPTV-Player plays the live channels, movies and series of your IPTV subscription. Everything happens in one window: the start screen, the player, and pages such as Settings or this help.
 
 ## The first time
-- Open Settings (top right of the start screen) and click Provider login… Fill in the server, username and password from your provider, or the M3U link they gave you. The login is stored encrypted in Windows Credential Manager, for your Windows account only.
-- Click Choose countries… and tick the countries whose channels, movies and series you want. Apply builds the playlists; this takes about 5 minutes and you can keep using the app meanwhile.
+- On the first start a welcome page asks for the login from your provider: the server, username and password, or the M3U link they gave you. Check and continue asks the provider whether it is right; it is then stored encrypted in Windows Credential Manager, for your Windows account only. The language buttons at the top switch the interface language.
+- Next, tick the countries whose channels, movies and series you want (those of your language are ticked already) and click Build my playlists. Downloading and sorting takes about 5 minutes; the page shows the progress, and you can close it meanwhile. Later skips the welcome; it comes back at the next start. Settings → Provider login… and Choose countries… change both afterwards.
 - After that the playlists update by themselves: live channels every week, movies and series every day.
 
 ## The start screen

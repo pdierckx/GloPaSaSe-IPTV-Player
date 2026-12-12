@@ -32,6 +32,7 @@ from theme import C
 
 COUNTRIES = {"BE", "NL", "UK", "US", "EN"}   # default when nothing is chosen in Settings
 FILTER_SETTINGS = "filter_settings.json"     # {"countries": chosen, "active_countries": used for the current files}
+PROGRESS_EVERY = 5000                        # entries between progress reports of an update
 OUTPUTS = {"Live": "Live.m3u", "Movies": "Movies.m3u", "Series": "Series.m3u"}
 MAX_AGE = {"Live": timedelta(days=7), "Movies": timedelta(days=1), "Series": timedelta(days=1)}
 CHECK_EVERY = timedelta(hours=1)             # how often the running app checks whether an update is due
@@ -70,14 +71,33 @@ def read_provider_login(path=None):
         raise ValueError(T(NO_LOGIN))
     host, user, password = login["host"], login["username"], login["password"]
     if not (host and user and password) and login["m3u_link"]:
-        link = urlparse(login["m3u_link"])
-        query = parse_qs(link.query)
-        host = host or f"{link.scheme}://{link.netloc}"
-        user = user or query.get("username", [""])[0]
-        password = password or query.get("password", [""])[0]
+        link_host, link_user, link_password = login_from_link(login["m3u_link"])
+        host, user, password = host or link_host, user or link_user, password or link_password
     if not (host and user and password):
         raise ValueError(T(NO_LOGIN))
     return host.rstrip("/"), user, password
+
+
+def login_from_link(link):
+    """(host, username, password) from an Xtream M3U link (get.php?username=…&password=…);
+    empty strings for what it doesn't hold."""
+    parts = urlparse((link or "").strip())
+    if not parts.scheme or not parts.netloc:
+        return "", "", ""
+    query = parse_qs(parts.query)
+    return (f"{parts.scheme}://{parts.netloc}", query.get("username", [""])[0],
+            query.get("password", [""])[0])
+
+
+# Countries ticked in advance on the welcome page, by interface language (i18n)
+LANGUAGE_COUNTRIES = {"nl": ("NL", "BE", "EN"), "de": ("DE", "AT", "CH", "EN"),
+                      "es": ("ES", "LAT", "EN"), "en": ("UK", "US", "EN")}
+
+
+def suggested_countries(language, available):
+    """The language's countries that the provider has; the defaults (COUNTRIES) when none."""
+    wanted = [c for c in LANGUAGE_COUNTRIES.get(language, ()) if c in available]
+    return set(wanted) or (COUNTRIES & set(available)) or set(COUNTRIES)
 
 
 # ---------------------------------------------------------------- filtering
@@ -213,9 +233,10 @@ def country_label(code):
     return f"{code}  {T(name)}" if name else code
 
 
-def update_playlists(source=None, countries=None, folder="."):
+def update_playlists(source=None, countries=None, folder=".", progress=None):
     """Download (or read) the full playlist and rewrite the three filtered files with the
-    entries of these countries (default: the ones chosen in Settings). Returns counts per type."""
+    entries of these countries (default: the ones chosen in Settings). Returns counts per type.
+    progress(entries read, entries kept) is called every PROGRESS_EVERY entries."""
     countries = set(countries or selected_countries(folder))
     source = source or read_provider_url()
     finals = {kind: os.path.join(folder, name) for kind, name in OUTPUTS.items()}
@@ -226,11 +247,15 @@ def update_playlists(source=None, countries=None, folder="."):
         for f in files.values():
             f.write("#EXTM3U\n")
         info = None
+        read = 0
         for line in _source_lines(source):
             line = line.strip()
             if line.startswith("#EXTINF"):
                 info = line
             elif info and line and not line.startswith("#"):
+                read += 1
+                if progress and read % PROGRESS_EVERY == 0:
+                    progress(read, sum(counts.values()))
                 if is_wanted(info, countries):
                     kind = classify(line)
                     files[kind].write(f"{info}\n{line}\n")
@@ -271,8 +296,15 @@ def fetch_account_info(max_age=3600):
     max_connections, is_trial}. Cached for max_age seconds; raises on network/login errors."""
     if _account_cache["info"] and time.time() - _account_cache["time"] < max_age:
         return _account_cache["info"]
+    info = check_login(*read_provider_login())
+    _account_cache.update(time=time.time(), info=info)
+    return info
+
+
+def check_login(host, user, password):
+    """Ask the provider about this login (nothing is stored): the subscription details as
+    fetch_account_info gives them; raises ValueError when refused, requests errors otherwise."""
     import requests
-    host, user, password = read_provider_login()
     response = requests.get(f"{host}/player_api.php", params={"username": user, "password": password},
                             timeout=20, headers={"User-Agent": "IPTV-Player"})
     response.raise_for_status()
@@ -286,7 +318,6 @@ def fetch_account_info(max_age=3600):
         "max_connections": user_info.get("max_connections") or "?",
         "is_trial": str(user_info.get("is_trial")) == "1",
     }
-    _account_cache.update(time=time.time(), info=info)
     return info
 
 
@@ -404,6 +435,9 @@ class PlaylistUpdater:
         self.notify = None          # optional callable(title, message)
         self.busy = False
         self.last_result = None
+        self.last_error = None      # the exception of the last failed update
+        self.progress = None        # (entries read, entries kept) while an update runs
+        self.phase = None           # "playlist", then "series" (series details) while it runs
         self._lock = threading.Lock()
 
     def start(self):
@@ -414,7 +448,9 @@ class PlaylistUpdater:
     def _run(self):
         while True:
             due = due_types(self.folder)
-            if due:
+            if due and not provider_login.load():
+                pass                     # first start: the welcome page asks for the login first
+            elif due:
                 self.update_now(reason=", ".join(due))
             elif not os.path.exists(os.path.join(self.folder, series_catalog.SERIES_INFO_FILE)):
                 self._update_series_info()
@@ -428,11 +464,14 @@ class PlaylistUpdater:
                 return None
             self.busy = True
         started = datetime.now()
+        self.last_error, self.progress, self.phase = None, (0, 0), "playlist"
         self._message("Updating Playlists", T("Downloading the provider playlist…"))
         try:
-            counts = update_playlists(folder=self.folder)
+            counts = update_playlists(folder=self.folder,
+                                      progress=lambda read, kept: setattr(self, "progress", (read, kept)))
             seconds = (datetime.now() - started).seconds
             self.last_result = counts
+            self.phase = "series"
             self._update_series_info()
             self._message("Playlists Updated",
                           T("Live {live}, Movies {movies}, Series {series} in {time}.\n"
@@ -441,10 +480,12 @@ class PlaylistUpdater:
                             time=f"{seconds // 60}m{seconds % 60:02d}s"))
             return counts
         except Exception as e:
+            self.last_error = e
             self._message("Playlist Update Failed", T("{error}\nThe current playlists are kept.", error=e))
             return None
         finally:
             self.busy = False
+            self.progress = self.phase = None
 
     def wait_until_idle(self, timeout=None):
         """Wait for a running update to finish (True) or the timeout to pass (False)."""

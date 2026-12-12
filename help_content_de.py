@@ -5,8 +5,8 @@ DE = [
 GloPaSaSe IPTV-Player spielt die Live-Sender, Filme und Serien deines IPTV-Abos ab. Alles geschieht in einem Fenster: der Startbildschirm, der Player und Seiten wie die Einstellungen oder diese Hilfe.
 
 ## Beim ersten Mal
-- Öffne die Einstellungen (oben rechts auf dem Startbildschirm) und klicke auf Anbieter-Anmeldung… Trage Server, Benutzername und Passwort deines Anbieters ein, oder den M3U-Link, den du bekommen hast. Die Anmeldung wird verschlüsselt in der Windows-Anmeldeinformationsverwaltung gespeichert, nur für dein Windows-Konto.
-- Klicke auf Länder auswählen… und hake die Länder an, deren Sender, Filme und Serien du möchtest. Übernehmen erstellt die Wiedergabelisten; das dauert etwa 5 Minuten, und du kannst die App währenddessen weiter benutzen.
+- Beim ersten Start fragt eine Willkommensseite nach der Anmeldung deines Anbieters: Server, Benutzername und Passwort, oder den M3U-Link, den du bekommen hast. Prüfen und weiter fragt den Anbieter, ob sie stimmt; dann wird sie verschlüsselt in der Windows-Anmeldeinformationsverwaltung gespeichert, nur für dein Windows-Konto. Die Sprachknöpfe oben wechseln die Sprache der Oberfläche.
+- Danach hakst du die Länder an, deren Sender, Filme und Serien du möchtest (die deiner Sprache sind schon angehakt), und klickst auf Meine Playlists erstellen. Herunterladen und Sortieren dauert etwa 5 Minuten; die Seite zeigt den Fortschritt, und du kannst sie inzwischen schließen. Später überspringt die Begrüßung; sie kommt beim nächsten Start wieder. Einstellungen → Anbieter-Anmeldung… und Länder auswählen… ändern beides später.
 - Danach aktualisieren sich die Listen von selbst: Live-Sender jede Woche, Filme und Serien jeden Tag.
 
 ## Der Startbildschirm

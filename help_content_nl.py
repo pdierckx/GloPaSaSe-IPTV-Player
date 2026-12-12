@@ -5,8 +5,8 @@ NL = [
 GloPaSaSe IPTV-Player speelt de livezenders, films en series van je IPTV-abonnement af. Alles gebeurt in één venster: het startscherm, de speler en pagina's zoals Instellingen of deze help.
 
 ## De eerste keer
-- Open Instellingen (rechtsboven op het startscherm) en klik op Providerlogin… Vul de server, gebruikersnaam en het wachtwoord van je provider in, of de M3U-link die je kreeg. De login wordt versleuteld bewaard in Windows Referentiebeheer, alleen voor jouw Windows-account.
-- Klik op Landen kiezen… en vind de landen aan waarvan je de zenders, films en series wilt. Toepassen maakt de afspeellijsten; dat duurt ongeveer 5 minuten en je kunt de app ondertussen gewoon gebruiken.
+- Bij de eerste start vraagt een welkomstpagina om de login van je provider: de server, gebruikersnaam en het wachtwoord, of de M3U-link die je kreeg. Controleren en verder vraagt de provider of die klopt; daarna wordt hij versleuteld bewaard in Windows Referentiebeheer, alleen voor jouw Windows-account. Met de taalknoppen bovenaan kies je de taal van het programma.
+- Kies daarna de landen waarvan je de zenders, films en series wilt (die van je taal staan al aangeduid) en klik op Mijn afspeellijsten maken. Downloaden en sorteren duurt ongeveer 5 minuten; de pagina toont de voortgang en je kunt ze intussen sluiten. Later slaat het welkom over; het komt terug bij de volgende start. Instellingen → Providerlogin… en Landen kiezen… wijzigen beide achteraf.
 - Daarna werken de lijsten zichzelf bij: livezenders elke week, films en series elke dag.
 
 ## Het startscherm
