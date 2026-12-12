@@ -32,7 +32,7 @@ then builds your playlists (about 5 minutes).
 - Continue watching: movies and episodes resume where you stopped, the next episode is offered
   when one ends, and watched items are marked ✓.
 - Favourites for live channels and stations, in your own order; My list for movies and series.
-- Preferred audio and subtitle language, subtitle size, and playback controls over the video.
+- Preferred audio and subtitle language, subtitle size, and playback controls over the video, with audio and subtitle track menus.
 - Automatic reconnect when a live stream drops.
 - Even volume across channels: loud channels are turned down and quiet ones up, per channel.
 - A sleep timer that stops playback after a set time or at the end of the programme or movie.
