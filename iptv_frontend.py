@@ -176,6 +176,13 @@ class IPTVPlayerUI:
         self.account_label = tk.Label(footer, text=T("Subscription: checking…"), fg=C.text_faint, bg=C.window,
                                       font=self.font_small)
         self.account_label.pack(side="left", padx=15)
+        # The radio station still playing after Home, with ⏹ (show_playing_radio)
+        self.radio_box = tk.Frame(footer, bg=C.window)
+        self.radio_label = tk.Label(self.radio_box, text="", fg=C.text, bg=C.window, font=self.font_small)
+        self.radio_label.pack(side="left")
+        self.radio_stop = tk.Label(self.radio_box, text="⏹ " + T("Stop"), fg=C.accent, bg=C.window,
+                                   font=self.font_small, cursor="hand2")
+        self.radio_stop.pack(side="left", padx=(10, 0))
         self._account_result = None
         threading.Thread(target=self._fetch_account, daemon=True).start()
         self.root.after(200, self._show_account)
@@ -199,6 +206,15 @@ class IPTVPlayerUI:
         self.update_datetime()
         self.build_results(buttons_area)
     
+    def show_playing_radio(self, text, on_stop=None):
+        """Footer: the radio station still playing (text) with ⏹ calling on_stop; None hides it."""
+        if not text:
+            self.radio_box.pack_forget()
+            return
+        self.radio_label.configure(text=text)
+        self.radio_stop.bind("<Button-1>", lambda e: on_stop and on_stop())
+        self.radio_box.pack(side="left", padx=15, after=self.account_label)
+
     def show_update(self, version, on_click):
         """Footer: "⬆ Version x available" (update_check.py); version None puts back the version."""
         if version:

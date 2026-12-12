@@ -1198,5 +1198,5 @@ class SleepAndLevelMixin:
         self.sleep_timer.cancel()
         self._close_sleep_card()
         if self.video_active:
-            self.go_home()
+            self.go_home(keep_radio=False)
         self.apply_volume()

@@ -81,6 +81,7 @@ class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, WelcomeMixin, BrowseMixin, E
         if not self.on_start:
             return
         self.on_start = False
+        self.start_ui.show_playing_radio(None)
         self.start_frame.pack_forget()
         self.top_bar.pack(side="top", fill="x", padx=10, pady=8)
         self.main_container.pack(fill="both", expand=True, padx=10, pady=5)
@@ -130,15 +131,18 @@ class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, WelcomeMixin, BrowseMixin, E
         if dialog == "recordings":
             self.show_recordings()
 
-    def go_home(self):
-        """Back to the start screen: stop what plays (its position is kept) and sharing."""
+    def go_home(self, keep_radio=True):
+        """Back to the start screen: stop what plays (its position is kept) and sharing. A radio
+        station keeps playing (keep_radio; not while shared): the start screen shows it with ⏹,
+        and closing the window from there hands it to the tray (background_radio.py)."""
+        radio_on = self._radio_playing() and keep_radio and not self.share_relay
         self.pages.close_all()
         if self.is_fullscreen:
             self.exit_fullscreen()
         self._cancel_zap()
         self._close_next_prompt()
         self._stop_relay()
-        if self.video_active:
+        if self.video_active and not radio_on:
             self.stop_playback()
         self.playback_overlay.hide()
         self.channel_banner.hide()
@@ -153,6 +157,19 @@ class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, WelcomeMixin, BrowseMixin, E
         self.open_scheduler_when_loaded = False
         self.open_item_when_loaded = None
         self.show_start()
+        if radio_on:
+            self.start_ui.show_playing_radio("📻 " + self.current_channel["name"], self._stop_home_radio)
+
+    def _radio_playing(self):
+        """A radio station is playing (not paused)."""
+        ch = self.current_channel
+        return bool(self.player and ch and self.video_active and self.is_live(ch)
+                    and channel_is_radio(ch) and self.player.is_playing())
+
+    def _stop_home_radio(self):
+        """⏹ next to the station on the start screen."""
+        self.stop_playback()
+        self.start_ui.show_playing_radio(None)
 
     def close_window(self):
         """End this window's mainloop (main() then rebuilds it, goes to the tray or exits)."""
@@ -173,8 +190,7 @@ class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, WelcomeMixin, BrowseMixin, E
         # A radio station playing: main() may keep it going in the tray (background_radio.py)
         ch = self.current_channel
         self.radio_handover = None
-        if (self.player and ch and self.video_active and self.is_live(ch) and channel_is_radio(ch)
-                and self.player.is_playing()):
+        if self._radio_playing():
             self.radio_handover = (ch["name"], ch["url"], self.current_volume)
         if self.player:
             self.player.stop()
@@ -398,7 +414,8 @@ class IPTVPlayer(PlaybackMixin, SleepAndLevelMixin, WelcomeMixin, BrowseMixin, E
         threading.Thread(target=self.epg_updater_loop, daemon=True).start()
         # Scheduled recordings are run by recording_scheduler.RecordingScheduler, started in main().
 
-        #self.protocol("WM_DELETE_WINDOW", self.on_closing)
+        # ✕ closes like Exit: stop playback, save positions, hand a radio station to the tray
+        self.protocol("WM_DELETE_WINDOW", self.close_window)
 
     def create_widgets(self):
         self.top_bar = ctk.CTkFrame(self, height=60)

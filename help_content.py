@@ -47,7 +47,7 @@ When you zap quickly, the channel only starts once you stop pressing for a momen
 ## Radio
 📻 Radio (a tile on the start screen and a button in the top bar) lists the radio stations of your playlist, by category, like Live; Live then shows only TV channels. Zapping, favourites, recording, the guide and the remote work the same. Most stations send only sound: the video area then shows the station's logo and name. A station counts as radio when the provider marks it as radio, its category name contains RADIO, or its name contains RADIO, FM or QMUSIC.
 
-Radio in the background: with Keep running in the tray on (Settings), a station that is playing when you close the window keeps playing. Right-click the tray icon for ⏹ Stop radio, ▶ Play radio (the last station) and Radio favourites (your favourite stations). Opening the window continues the station there. With a subscription of one connection, a scheduled recording stops the radio, since it needs the connection; downloads wait while the radio plays.
+Radio in the background: with Keep running in the tray on (Settings), a station that is playing when you close the window keeps playing. Right-click the tray icon for ⏹ Stop radio, ▶ Play radio (the last station) and Radio favourites (your favourite stations). 🏠 Home keeps a radio station playing: the start screen shows it with ⏹ Stop, and Exit or ✕ there hands it to the tray too. Opening the window continues the station there. With a subscription of one connection, a scheduled recording stops the radio, since it needs the connection; downloads wait while the radio plays.
 
 ## Channel management
 Right-click a channel in Live or Radio, or a category, for these choices. Hidden items leave the lists, All and zapping; the search still finds them.
