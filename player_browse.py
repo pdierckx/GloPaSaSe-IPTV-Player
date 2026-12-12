@@ -335,6 +335,9 @@ class BrowseMixin:
                 return
         else:
             channel = next((ch for ch in self.filtered_channels if ch.get("url") == item["key"]), None)
+            if channel is None and item["kind"] in LIVE_KINDS:   # e.g. a hidden channel (guide search)
+                channel = next((ch for ch in self.channels if ch.get("url") == item["key"]
+                                and self.channel_matches_content_type(ch)), None)
             if channel:
                 self._select_list_item(channel)
                 if item["kind"] in LIVE_KINDS:

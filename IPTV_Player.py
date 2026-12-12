@@ -31,6 +31,7 @@ import error_log
 import provider_login
 import m3u
 import track_prefs
+import reminders
 from PIL import Image
 from recording_scheduler import RecordingScheduler
 from epg import GUIDE
@@ -46,7 +47,7 @@ from my_list import MyList
 from series_view import SeriesView
 from movie_view import MovieView
 from i18n import T
-from player_util import list_title, release_tk_variables, cancel_pending_afters, load_app_settings, Tooltip
+from player_util import list_title, release_tk_variables, cancel_pending_afters, load_app_settings, Tooltip, local_hm
 from player_playback import PlaybackMixin
 from player_browse import BrowseMixin
 from player_epg import EpgMixin
@@ -85,6 +86,9 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         """A tile or search result on the start screen (iptv_frontend.IPTVPlayerUI.on_select)."""
         if value == "Exit":
             self.close_window()              # like ✕: main() goes to the tray or exits
+        elif isinstance(value, dict) and "guide" in value:    # "search the guide for …"
+            self.guide_query = value["guide"]
+            self.enter_mode("Live", "All", "guide_only")
         elif isinstance(value, dict) and "resume" in value:   # a Continue watching card
             item = value["resume"]
             self.enter_mode(item["kind"], "All", open_item={**item, "resume": True})
@@ -104,6 +108,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.scheduler_only = dialog == "scheduler_only"
         self.downloads_only = dialog == "downloads_only"
         self.help_only = dialog == "help_only"
+        self.guide_only = dialog == "guide_only"
         self.current_category = category
         self.open_scheduler_when_loaded = dialog in ("scheduler", "scheduler_only")
         self.open_item_when_loaded = open_item   # start-screen search result (global_search.py)
@@ -112,6 +117,8 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
             self.after(300, self.open_downloads)
         if self.help_only:
             self.after(300, lambda: self.show_help("start"))
+        if self.guide_only:
+            self.after(300, lambda: self.open_guide_search(getattr(self, "guide_query", "")))
         if dialog in ("settings", "settings_only"):
             self.after(300, self.open_settings)
         if dialog == "recordings":
@@ -135,6 +142,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         self.open_movie = self.open_series = None
         self.open_recordings = False
         self.settings_only = self.scheduler_only = self.downloads_only = self.help_only = False
+        self.guide_only = False
         LOCK.relock()                        # parental lock: a PIN again after Home
         self.open_scheduler_when_loaded = False
         self.open_item_when_loaded = None
@@ -283,6 +291,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
         open_dialog (see enter_mode), as after a language or theme change."""
         super().__init__()
         self.settings_only = self.scheduler_only = self.downloads_only = self.help_only = False
+        self.guide_only = False
         self.initial_content = initial_content
         self.title("GloPaSaSe IPTV-Player")
         self.geometry("2200x1200")
@@ -559,6 +568,7 @@ class IPTVPlayer(PlaybackMixin, BrowseMixin, EpgMixin, SchedulerMixin, SettingsM
                                  font=("Segoe UI", 11), bd=1, relief="solid")
         for label, command in (
             ("📊  Graph EPG", self.show_graphical_epg),
+            ("🔎  Search the guide", self.open_guide_search),
             ("🗓  Schedule recording", self.show_scheduler),
             ("📼  Recordings", self.show_recordings),
             ("⬇  Downloads", self.open_downloads),
@@ -628,6 +638,12 @@ def main(start_hidden=False):
     # series recording: every broadcast of a chosen title, taken from the programme guide
     scheduler.extra_schedules = lambda existing: series_recordings.schedules(GUIDE, existing)
     scheduler.start()
+    reminder_watch = reminders.RUNNING = reminders.ReminderWatcher()
+    reminder_watch.start()
+
+    def reminder_toast(reminder):
+        controller.notify("Reminder", f"🔔 {reminder['title']}\n{reminder['channel']}  ·  "
+                          + local_hm(reminders.start_of(reminder)))
     controller = background.CONTROLLER = background.BackgroundController(scheduler, force_tray=start_hidden)
     controller.update_tray()
     # Refresh Live.m3u weekly and Movies/Series.m3u daily from the provider (in the background)
@@ -657,6 +673,7 @@ def main(start_hidden=False):
             if hidden:
                 # In the tray: recordings are reported as Windows notifications
                 scheduler.notify = downloads.get().notify = controller.notify
+                reminder_watch.notify = reminder_toast
                 command = controller.commands.get()
                 if command == "exit":
                     return
@@ -667,6 +684,7 @@ def main(start_hidden=False):
                 load_guide()
                 continue
             scheduler.notify = downloads.get().notify = controller.notify if controller.icon else None
+            reminder_watch.notify = reminder_toast if controller.icon else None
             theme.load()                        # it may have been changed in Settings
             if reopen:                          # language or theme changed: same mode, Settings open
                 (content, category, dialog), reopen = reopen, None
@@ -676,10 +694,12 @@ def main(start_hidden=False):
             # Show scheduler messages in the window while it is open
             notify = lambda title, msg, app=app: app.safe_after(0, lambda: app.show_auto_message(title, msg))
             scheduler.notify = updater.notify = downloads.get().notify = notify
+            reminder_watch.notify = lambda reminder, app=app: app.safe_after(0, lambda: app.show_reminder(reminder))
             controller.watch(app, app.close_window)
             app.mainloop()
             app._stop_relay()                   # closed with ✕: free the shared address too
             scheduler.notify = updater.notify = downloads.get().notify = None
+            reminder_watch.notify = None
             _closed_windows.append(app)
             reopen = app.reopen_with
             try:

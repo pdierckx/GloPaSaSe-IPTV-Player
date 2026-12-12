@@ -1,5 +1,5 @@
-"""The programme guide: Now/Next in the bottom bar, the EPG text view and timeline, and recording
-a programme from the guide.
+"""The programme guide: Now/Next in the bottom bar, the EPG text view and timeline, recording
+a programme from the guide, searching the guide (guide_search.py) and reminders (reminders.py).
 
 Mixin of IPTVPlayer: methods use the player's attributes through self."""
 import threading
@@ -9,12 +9,20 @@ import customtkinter as ctk
 from datetime import datetime, timezone, timedelta
 from recording_scheduler import programme_schedule, covering_schedule, GUIDE_MARGIN_AFTER, GUIDE_MARGIN_BEFORE
 from epg import GUIDE
+import guide_search
+import reminders
+from channel_prefs import PREFS
+from parental_lock import LOCK
+from radio import channel_is_radio
 from catchup import ARCHIVE
 import series_recordings
 import error_log
 from theme import C
 from i18n import format_date, T
 from player_util import resolution_label, local_hm
+
+
+SEARCH = guide_search.GuideSearch(GUIDE)   # the guide linked to Live.m3u, for open_guide_search
 
 
 class EpgMixin:
@@ -76,7 +84,12 @@ class EpgMixin:
         hint = (T("⏪ Catch-up: programmes of the last {days} days can be watched again (▶). "
                   "Click a programme to watch or record it.", days=days) if days
                 else T("Click a programme to record it"))
-        ctk.CTkLabel(modal, text=hint, text_color=C.text_muted, wraplength=820).pack(pady=(10, 0))
+        top = ctk.CTkFrame(modal, fg_color="transparent")
+        top.pack(fill="x", padx=15, pady=(10, 0))
+        ctk.CTkButton(top, text="🔎 " + T("Search the guide"), width=170, fg_color=C.button,
+                      hover_color=C.button_hover, text_color=C.text,
+                      command=self.open_guide_search).pack(side="right")
+        ctk.CTkLabel(top, text=hint, text_color=C.text_muted, wraplength=640, justify="left").pack(side="left")
         text = tk.Text(modal, wrap="word", font=("Segoe UI", 11), bg=C.panel, fg=C.text,
                        relief="flat", padx=15, pady=10, highlightthickness=0, cursor="arrow")
         text.pack(fill="both", expand=True, padx=15, pady=(6, 15))
@@ -85,6 +98,7 @@ class EpgMixin:
         text.tag_configure("title", font=("Segoe UI", 11, "bold"))
         text.tag_configure("now", background=C.accent, foreground=C.accent_text)
         text.tag_configure("rec", foreground="#ff4444", font=("Segoe UI", 11, "bold"))
+        text.tag_configure("bell", foreground=C.highlight, font=("Segoe UI", 11, "bold"))
         text.tag_configure("desc", foreground=C.text_muted, lmargin1=110, lmargin2=110, spacing3=6)
         text.tag_configure("past", foreground=C.text_soft)
         text.tag_configure("play", foreground=C.ok, font=("Segoe UI", 11, "bold"))
@@ -125,6 +139,7 @@ class EpgMixin:
                     text.tag_bind(tag, "<Enter>", lambda e: text.configure(cursor="hand2"))
                     text.tag_bind(tag, "<Leave>", lambda e: text.configure(cursor="arrow"))
             now_index = None
+            reminded = reminders.load()
             for i, p in enumerate(GUIDE.upcoming(channel, now)):
                 start = p.start.astimezone()
                 day = format_date(start, "day")
@@ -139,6 +154,8 @@ class EpgMixin:
                 text.insert("end", f"{local_hm(p.start)} – {local_hm(p.stop)}   ", ("time", tag) + extra)
                 if self.programme_recording(channel, p):
                     text.insert("end", "⏺ ", ("rec", tag))
+                if reminders.find(reminded, channel["name"], p.start):
+                    text.insert("end", "🔔 ", ("bell", tag))
                 text.insert("end", p.title + ("   ● " + T("NOW") if is_now else "") + "\n", ("title", tag) + extra)
                 if p.desc:
                     text.insert("end", p.desc + "\n", ("desc", tag))
@@ -256,9 +273,11 @@ class EpgMixin:
         rule = series_recordings.find_rule(series_recordings.load_rules(), channel["name"], programme.title)
         return dict(rule, rule=True) if rule else None
 
-    def programme_menu(self, event, channel, programme, redraw, archived=False):
+    def programme_menu(self, event, channel, programme, redraw, archived=False, watch=False):
         """Pop-up menu at the click: watch an archived programme again (catch-up), watch the
-        running one from its start, record the programme, or cancel its recording."""
+        running one from its start, record the programme, or cancel its recording, and a
+        reminder for a programme still to come. watch: offer ▶ Watch for a running programme
+        (the guide search; the guide pages belong to the channel already playing)."""
         menu = tk.Menu(self, tearoff=0, bg=C.panel, fg=C.text, activebackground=C.accent,
                        activeforeground=C.accent_text, font=("Segoe UI", 11))
         times = f"{local_hm(programme.start)}–{local_hm(programme.stop)}"
@@ -268,6 +287,11 @@ class EpgMixin:
                              command=lambda: self.play_catchup(channel, programme))
             self._popup(menu, event)
             return
+        if watch and programme.start <= now < programme.stop:
+            menu.add_command(label="▶  " + T("Watch {channel}", channel=channel["name"]),
+                             command=lambda: self.play_live(channel))
+            if not ARCHIVE.archive_days(channel):
+                menu.add_separator()
         if ARCHIVE.archive_days(channel) and programme.start <= now < programme.stop:
             menu.add_command(label="⏮  " + T("Watch \"{title}\" from the start", title=programme.title),
                              command=lambda: self.play_catchup(channel, programme))
@@ -290,7 +314,182 @@ class EpgMixin:
                              command=lambda: (self.cancel_schedule(existing), redraw()))
         else:                                   # covered by a schedule made in the scheduler
             menu.add_command(label="⏺  " + T("Already recorded by a scheduled recording"), state="disabled")
+        if programme.start > now:
+            menu.add_separator()
+            if reminders.find(reminders.load(), channel["name"], programme.start):
+                menu.add_command(label="🔕  " + T("Cancel the reminder"),
+                                 command=lambda: (reminders.remove(channel["name"], programme.start), redraw()))
+            else:
+                menu.add_command(label="🔔  " + T("Remind me 5 minutes before it starts"),
+                                 command=lambda: (self.remind_programme(channel, programme), redraw()))
         self._popup(menu, event)
+
+    # ---------- reminders (reminders.py) ----------
+    def remind_programme(self, channel, programme):
+        reminders.add(channel["name"], programme.title, programme.start, programme.stop)
+        start = programme.start.astimezone()
+        self.show_auto_message("🔔 " + T("Reminder"),
+                               T("You get a reminder 5 minutes before \"{title}\" starts ({day}, {time}).",
+                                 title=programme.title, day=format_date(start, "day"), time=local_hm(programme.start)),
+                               duration_ms=3500)
+
+    def show_reminder(self, reminder):
+        """A reminder came due (ReminderWatcher, through main()): ask to switch to the channel."""
+        from choice_dialog import ChoiceDialog
+        start = reminders.start_of(reminder)
+        now = datetime.now(timezone.utc)
+        when = (T("starts at {time}", time=local_hm(start)) if start > now
+                else T("started at {time}", time=local_hm(start)))
+        ChoiceDialog(self, "🔔 " + T("Reminder"), f"{reminder['title']}\n{reminder['channel']}  ·  {when}",
+                     [("▶ " + T("Watch"), lambda: self.watch_reminder(reminder)), (T("Close"), lambda: None)])
+
+    def watch_reminder(self, reminder):
+        from recording_scheduler import find_stream_url
+        url = find_stream_url(reminder["channel"])
+        if not url:
+            self.show_auto_message("🔔 " + T("Reminder"),
+                                   T("\"{name}\" is no longer in the playlist.", name=reminder["channel"]))
+            return
+        self.play_live({"name": reminder["channel"], "url": url, "group": ""})
+
+    def play_live(self, channel):
+        """Play a live channel or station from anywhere (guide search, a reminder): in the list
+        already shown, or after switching to Live / Radio."""
+        self.pages.close_all()
+        kind = "Radio" if channel_is_radio(channel) else "Live"
+        self._remote_open(kind, {"kind": kind, "key": channel["url"], "name": channel["name"]})
+
+    # ---------- searching the guide (guide_search.py) ----------
+    def _guide_channel_allowed(self, channel):
+        kind = "Radio" if channel_is_radio(channel) else "Live"
+        return not PREFS.is_hidden(kind, channel) and not LOCK.is_locked(channel, kind)
+
+    def open_guide_search(self, query=""):
+        from tkinter import ttk
+        page = self.pages.open()
+        page.help_topic = "guide"
+        page.title("🔎 " + T("Search the guide"))
+        page.geometry("900x700")
+        if self.guide_only:                     # opened from the start screen: Back returns there
+            page.protocol("WM_DELETE_WINDOW", self.go_home)
+        entry = ctk.CTkEntry(page, height=38, font=ctk.CTkFont(size=14),
+                             placeholder_text=T("A programme title, e.g. football or the name of a series"))
+        entry.pack(fill="x", padx=15, pady=(12, 4))
+        status = ctk.CTkLabel(page, text="", text_color=C.text_muted, anchor="w")
+        status.pack(fill="x", padx=17)
+
+        style = ttk.Style(page)
+        style.theme_use("clam")
+        style.configure("Guide.Treeview", background=C.panel, fieldbackground=C.panel, foreground=C.text,
+                        rowheight=30, font=("Segoe UI", 11), borderwidth=0)
+        style.map("Guide.Treeview", background=[("selected", C.accent)], foreground=[("selected", C.accent_text)])
+        style.configure("Guide.Treeview.Heading", background=C.button, foreground=C.text,
+                        font=("Segoe UI", 10, "bold"), relief="flat", borderwidth=0)
+        style.map("Guide.Treeview.Heading", background=[("active", C.button_hover)])
+        style.layout("Guide.Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
+        box = tk.Frame(page, bg=C.panel, highlightthickness=1, highlightbackground=C.border)
+        box.pack(fill="both", expand=True, padx=15, pady=(4, 15))
+        columns = (("when", T("When"), 230), ("mark", "", 44), ("title", T("Programme"), 360),
+                   ("channel", T("Channel"), 230))
+        tree = ttk.Treeview(box, columns=[c[0] for c in columns], show="headings", style="Guide.Treeview",
+                            selectmode="browse")
+        for key, heading, width in columns:
+            tree.heading(key, text=heading, anchor="w")
+            tree.column(key, width=width, anchor="center" if key == "mark" else "w", stretch=key == "title")
+        tree.tag_configure("now", foreground=C.highlight)
+        scrollbar = ctk.CTkScrollbar(box, command=tree.yview)
+        tree.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        tree.pack(fill="both", expand=True)
+        hits = []
+        job = {"id": None}
+
+        def run():
+            job["id"] = None
+            if not tree.winfo_exists():
+                return
+            query = entry.get().strip()
+            selected = tree.selection()
+            tree.delete(*tree.get_children())
+            hits.clear()
+            if GUIDE.state != "ready":
+                status.configure(text=T("The guide is still loading…"))
+                job["id"] = self.safe_after(2000, run)
+                return
+            if not SEARCH.ready:
+                status.configure(text=T("Preparing the search…"))
+                SEARCH.prepare_async(lambda: self.safe_after(0, run))
+                return
+            if not query:
+                status.configure(text=T("Type a title: the guide of your channels for the next days is searched."))
+                return
+            hits.extend(SEARCH.search(query, allowed=self._guide_channel_allowed, favourites=self.favorites))
+            now = datetime.now(timezone.utc)
+            reminded = reminders.load()
+            for i, (p, ch) in enumerate(hits):
+                running = p.start <= now < p.stop
+                when = (f"{T('Now')}  ({local_hm(p.start)}–{local_hm(p.stop)})" if running
+                        else f"{format_date(p.start.astimezone(), 'day')}  {local_hm(p.start)}")
+                mark = ("⏺" if self.programme_recording(ch, p)
+                        else "🔔" if reminders.find(reminded, ch["name"], p.start) else "")
+                tree.insert("", "end", iid=str(i), values=(when, mark, p.title, ch["name"]),
+                            tags=("now",) if running else ())
+            if not hits:
+                status.configure(text=T("Nothing found for \"{query}\".", query=query))
+            elif len(hits) == guide_search.LIMIT:
+                status.configure(text=T("The first {count} programmes: type more words to narrow it down.",
+                                        count=len(hits)))
+            else:
+                status.configure(text=(T("1 programme") if len(hits) == 1
+                                       else T("{count} programmes", count=len(hits)))
+                                 + "   ·   " + T("Double-click or right-click a programme to watch, record or be reminded"))
+            if selected and tree.exists(selected[0]):
+                tree.selection_set(selected[0])
+                tree.see(selected[0])
+
+        def typed(event=None):
+            if job["id"]:
+                self.after_cancel(job["id"])
+            job["id"] = self.safe_after(300, run)
+
+        def menu_for(row, event):
+            if row and row.isdigit() and int(row) < len(hits):
+                programme, channel = hits[int(row)]
+                self.programme_menu(event, channel, programme, run, watch=True)
+
+        def at_row(event):
+            row = tree.identify_row(event.y)
+            if row:
+                tree.selection_set(row)
+            menu_for(row, event)
+
+        def keyboard_menu(event=None):
+            selection = tree.selection()
+            if not selection:
+                return "break"
+            x, y, _, height = tree.bbox(selection[0]) or (0, 0, 0, 0)
+            spot = type("Spot", (), {"x_root": tree.winfo_rootx() + x + 60, "y_root": tree.winfo_rooty() + y + height})
+            menu_for(selection[0], spot)
+            return "break"
+
+        def into_list(event=None):
+            children = tree.get_children()
+            if children:
+                tree.focus_set()
+                tree.selection_set(children[0])
+                tree.focus(children[0])
+            return "break"
+
+        entry.bind("<KeyRelease>", lambda e: None if e.keysym in ("Down", "Up", "Return", "Escape") else typed())
+        entry.bind("<Return>", lambda e: (run(), "break")[1])
+        entry.bind("<Down>", into_list)
+        tree.bind("<Double-Button-1>", at_row)
+        tree.bind("<Button-3>", at_row)
+        tree.bind("<Return>", keyboard_menu)
+        if query:
+            entry.insert(0, query)
+        run()
+        self.after(100, entry.focus_set)
 
     @staticmethod
     def _popup(menu, event):

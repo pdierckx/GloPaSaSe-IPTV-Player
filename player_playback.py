@@ -983,6 +983,7 @@ class PlaybackMixin:
             self.bind(f"<KeyPress-KP_{digit}>", lambda e, d=digit: self.number_key(d))
         self.bind("<space>", lambda e: self.toggle_pause())
         self.bind("<F1>", lambda e: self.show_help())
+        self.bind("<Control-g>", lambda e: self.open_guide_search())
         self.bind("<Left>", lambda e: self.seek_relative(-10))
         self.bind("<Right>", lambda e: self.seek_relative(10))
         self.bind("<Up>", lambda e: self.change_volume(5))

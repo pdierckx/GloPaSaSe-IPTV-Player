@@ -102,6 +102,14 @@ Haz clic en un programa de la guía y elige ⏺⏺ Grabar todos los episodios: s
 ## TV a la carta (volver a ver)
 Unos 450 canales (sobre todo de UK, US, NL y BE) guardan los últimos 1 a 3 días. En la guía de esos canales (📅 EPG) los programas pasados aparecen encima de los de hoy, marcados con ▶. Haz clic en uno y elige ▶ Ver: se reproduce como una película, con pausa, 10 s atrás/adelante y la barra de progreso para saltar. Un programa que se emite ahora se puede ver desde el principio: haz clic en él y elige ⏮ Ver desde el principio. Al final del programa la reproducción se detiene. Qué canales tienen archivo se consulta al proveedor una vez al día.
 
+## Buscar en la guía
+🔎 Buscar en la guía (en ⋯ Más, en la página de guía de un canal o con Ctrl+G) encuentra programas por título en todos tus canales para los próximos días: escribe unas palabras, por ejemplo un deporte o el nombre de una serie. Primero salen los programas en emisión, luego el resto por hora de inicio. En la pantalla de inicio, la última línea de los resultados busca las mismas palabras en la guía.
+- Doble clic o clic derecho en un programa abre su menú: ▶ Ver (si está en emisión), grabarlo, grabar todos los episodios o un recordatorio.
+- Los canales ocultos y bloqueados no aparecen. Si varias versiones de un canal (HD, 4K…) emiten el mismo programa, se muestra una, primero un favorito.
+
+## Recordatorios
+🔔 Recordármelo 5 minutos antes de empezar, en el menú de un programa que aún no ha empezado (en la guía o en la búsqueda), muestra un mensaje 5 minutos antes con ▶ Ver para cambiar al canal. Con la ventana cerrada en la bandeja es una notificación de Windows. Los programas con recordatorio muestran 🔔 en la guía y en la búsqueda; 🔕 Quitar el recordatorio lo elimina.
+
 ## Sobre los datos de la guía
 La guía combina varias fuentes: la guía propia de tu proveedor, una guía en línea y las guías de open-epg.com de los países elegidos (Bélgica, Países Bajos, Reino Unido y Estados Unidos). Las dos primeras se descargan al iniciar la aplicación y se actualizan cada 6 horas; las de open-epg se descargan como mucho una vez al día y se guardan en la carpeta EPG de tu carpeta de datos. Juntas cubren los canales de televisión normales de la mayoría de los países; los canales de eventos de pago, los bucles de películas 24/7 y la radio no suelen tener datos, así que no muestran programas. En Ajustes puedes indicar otro archivo o dirección en línea.
 """),
@@ -213,6 +221,7 @@ Barra espaciadora :: pausa / reproducir
 ↑ / ↓ :: subir / bajar el volumen
 Esc :: cerrar la página o pregunta de encima; salir de pantalla completa
 F1 :: esta ayuda, en la sección de lo que hay en pantalla
+Ctrl+G :: buscar en la guía de programas
 
 ## TV en directo
 Av Pág / Re Pág :: canal siguiente / anterior

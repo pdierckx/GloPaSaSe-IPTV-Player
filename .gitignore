@@ -68,3 +68,7 @@ channel_prefs.json.tmp
 
 # open-epg guides kept for a day (epg.daily_copy)
 EPG/
+
+# Programme reminders (reminders.py)
+reminders.json
+reminders.json.tmp

@@ -330,6 +330,7 @@ class IPTVPlayerUI:
         results = INDEX.search(query, allowed=LOCK.allows_entry if LOCK.active else None)
         if not any(total for _, total in results.values()):
             self._add_row("   " + T("Nothing found for \"{query}\".", query=query), None, C.text_muted)
+            self._add_guide_row(query)
             return
         for kind in KINDS:
             shown, total = results[kind]
@@ -349,6 +350,13 @@ class IPTVPlayerUI:
             if total > len(shown):
                 self._add_row("      " + T("… {count} more: type more words to narrow it down",
                                          count=total - len(shown)), None, C.text_faint)
+        self._add_guide_row(query)
+
+    def _add_guide_row(self, query):
+        """Last row: the same words in the programme guide (player_epg.open_guide_search)."""
+        self._add_row("", None, C.text)
+        self._add_row("🔎  " + T("Search the programme guide for \"{query}\"", query=query),
+                      {"guide": query}, C.highlight)
 
     def _add_row(self, text, entry, colour):
         lb = self.results_list
@@ -398,7 +406,9 @@ class IPTVPlayerUI:
             self.results_list.selection_clear(0, tk.END)
 
     def _open_result(self, entry):
-        if entry:
+        if entry and "guide" in entry:
+            self._select(entry)
+        elif entry:
             self._select({"search": entry})
         return "break"
 

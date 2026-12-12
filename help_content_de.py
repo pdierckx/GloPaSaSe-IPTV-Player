@@ -102,6 +102,14 @@ Klicke im Programmführer eine Sendung an und wähle ⏺⏺ Alle Folgen aufnehme
 ## Catch-up-TV (nochmal ansehen)
 Etwa 450 Sender (vor allem UK, US, NL und BE) speichern die letzten 1 bis 3 Tage. Im Programmführer eines solchen Senders (📅 EPG) stehen die vergangenen Sendungen über denen von heute, mit ▶ markiert. Klicke eine an und wähle ▶ Ansehen: Sie läuft wie ein Film, mit Pause, 10 s zurück/vor und dem Fortschrittsbalken zum Springen. Eine Sendung, die gerade läuft, kannst du von Anfang an sehen: anklicken und ⏮ Von Anfang an ansehen wählen. Am Ende der Sendung stoppt die Wiedergabe. Welche Sender ein Archiv haben, wird einmal täglich beim Anbieter abgefragt.
 
+## Den Programmführer durchsuchen
+🔎 Programmführer durchsuchen (unter ⋯ Mehr, auf der Programmseite eines Senders oder mit Strg+G) findet Sendungen nach Titel auf allen deinen Sendern für die nächsten Tage: Tippe ein paar Wörter, zum Beispiel eine Sportart oder den Namen einer Serie. Laufende Sendungen stehen oben, danach der Rest nach Beginn. Auf dem Startbildschirm durchsucht die letzte Zeile der Suchergebnisse den Programmführer nach denselben Wörtern.
+- Doppel- oder Rechtsklick auf eine Sendung öffnet ihr Menü: ▶ Ansehen (wenn sie gerade läuft), aufnehmen, alle Folgen aufnehmen oder eine Erinnerung.
+- Ausgeblendete und gesperrte Sender werden weggelassen. Zeigen mehrere Versionen eines Senders (HD, 4K…) dieselbe Sendung, erscheint eine davon, ein Favorit zuerst.
+
+## Erinnerungen
+🔔 5 Minuten vor Beginn erinnern, im Menü einer kommenden Sendung (im Programmführer oder in der Suche), zeigt 5 Minuten vor Beginn eine Meldung mit ▶ Ansehen, um zum Sender zu wechseln. Ist das Fenster in den Infobereich geschlossen, kommt stattdessen eine Windows-Benachrichtigung. Sendungen mit Erinnerung zeigen 🔔 im Programmführer und in der Suche; 🔕 Erinnerung entfernen löscht sie.
+
 ## Über die Programmdaten
 Der Programmführer kombiniert mehrere Quellen: den eigenen Programmführer deines Anbieters, einen Online-Programmführer und die open-epg.com-Programmführer deiner gewählten Länder (Belgien, Niederlande, Großbritannien und USA). Die ersten beiden werden beim Start geladen und alle 6 Stunden erneuert; die open-epg-Programmführer werden höchstens einmal am Tag geladen und im Ordner EPG deines Datenordners aufbewahrt. Zusammen decken sie die normalen Fernsehsender der meisten Länder ab; Pay-per-View-Event-Sender, 24/7-Filmschleifen und Radio haben meist keine Daten und zeigen keine Sendungen. In den Einstellungen kannst du eine andere Online-Datei oder Adresse angeben.
 """),
@@ -213,6 +221,7 @@ Leertaste :: Pause / Abspielen
 ↑ / ↓ :: lauter / leiser
 Esc :: die oberste Seite oder Frage schließen; Vollbild beenden
 F1 :: diese Hilfe, beim Abschnitt zu dem, was gerade zu sehen ist
+Strg+G :: den Programmführer durchsuchen
 
 ## Live-TV
 Bild↓ / Bild↑ :: nächster / vorheriger Sender
