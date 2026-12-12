@@ -31,6 +31,8 @@ in its standard folder. The setup warns when VLC is missing.
 - Favourites for live channels and stations, in your own order; My list for movies and series.
 - Preferred audio and subtitle language, subtitle size, and playback controls over the video.
 - Automatic reconnect when a live stream drops.
+- Even volume across channels: loud channels are turned down and quiet ones up, per channel.
+- A sleep timer that stops playback after a set time or at the end of the programme or movie.
 
 **Programme guide**
 - Now/Next in the bottom bar, a guide page and a timeline.
