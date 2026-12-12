@@ -67,6 +67,8 @@ then builds your playlists (about 5 minutes).
   (F1 opens the section for what is on screen).
 - Runs in the tray, and can start with Windows, so scheduled recordings happen without the
   window open.
+- A radio station keeps playing when the window is closed to the tray, with play/stop and
+  your favourite stations in the tray menu.
 
 ## Your data and privacy
 
