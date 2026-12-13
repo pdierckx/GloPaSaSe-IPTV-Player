@@ -76,3 +76,6 @@ reminders.json.tmp
 # Remembered volume per channel (volume_level.py)
 volume_levels.json
 volume_levels.json.tmp
+
+# Live/radio favourites (personal channel list)
+favorites.json

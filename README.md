@@ -133,3 +133,18 @@ release of the public releases repository, which installed copies check for upda
 | Interface | `pages.py`, `theme.py`, `i18n.py`, `help_content*.py`, `poster_grid.py`, `movie_view.py`, `series_view.py` |
 
 `CLAUDE.md` describes the architecture in detail.
+
+## Disclaimer
+
+GloPaSaSe is a media player only. It does not provide, host or sell any channels, films,
+series or other content, and it is not affiliated with any IPTV provider. You need your own
+subscription from a provider, and you are responsible for making sure that subscription and
+your use of it are legal where you live. Use it only with content you have the right to watch.
+
+VLC is a trademark of VideoLAN; this project is not affiliated with VideoLAN.
+
+## License
+
+Released under the [MIT License](LICENSE): you may use, copy, change and share it freely,
+as long as the copyright and license notice are kept. It comes "as is", without warranty of
+any kind; the author is not liable for any damage or loss from its use.
